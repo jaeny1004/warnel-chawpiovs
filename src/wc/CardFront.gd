@@ -1,5 +1,7 @@
 extends CardFront
 
+const KoreanCardOverlay = preload("res://src/wc/KoreanCardOverlay.gd")
+
 onready var art := $Art
 onready var art_transition := $Art2
 var art_filename:= ""
@@ -130,6 +132,33 @@ func set_texture(receiver, texture):
 	receiver.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	# In case the generic art has been modulated, we switch it back to normal colour
 	receiver.self_modulate = Color(1,1,1)	
+	if receiver == art:
+		_refresh_korean_overlay()
+
+#PROTOTYPE: Korean name and text drawn over the card image, in KO only, for
+#the cards listed in KoreanCardLayout.gd (see KoreanCardOverlay.gd)
+func _refresh_korean_overlay():
+	var overlay = get_node_or_null("KoreanCardOverlay")
+	#only over the card image itself (text_enabled can't be used: it stays
+	#true once a card was in text mode, even after its image arrives)
+	var shows_card_image = art.texture and \
+			(art.texture == color_texture or art.texture == grayscale_texture)
+	var wanted = shows_card_image and card_owner \
+			and KoreanCardOverlay.is_enabled_for(card_owner.canonical_id)
+	#card duplicates (get_duplicate(): no scripts) carry a copy of the node
+	#without its script: drop it. Removed nodes leave the tree right away,
+	#so that a new overlay can take the name
+	if overlay and (!wanted or !(overlay is KoreanCardOverlay)):
+		remove_child(overlay)
+		overlay.queue_free()
+		overlay = null
+	if !wanted:
+		return
+	if !overlay:
+		overlay = KoreanCardOverlay.new()
+		overlay.name = "KoreanCardOverlay"
+		add_child(overlay)
+	overlay.setup(card_owner.canonical_id, art)
 
 func _transition_texture(texture):
 	set_texture(art_transition, art.texture)	
@@ -228,11 +257,13 @@ func to_grayscale():
 	if !grayscale_texture:
 		grayscale_texture = WCUtils.to_grayscale(color_texture)
 	art.texture = grayscale_texture
+	_refresh_korean_overlay()
 
 func to_color():
 	if !color_texture:
 		return
 	art.texture = color_texture	
+	_refresh_korean_overlay()
 
 func set_label_text(node: Label, value, scale: float = 1):
 	if !text_enabled:
