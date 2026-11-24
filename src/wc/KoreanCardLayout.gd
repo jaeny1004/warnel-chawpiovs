@@ -1,7 +1,8 @@
 # PROTOTYPE: layout of the Korean card overlay (see KoreanCardOverlay.gd).
 #
 # Instead of per-card coordinates, a card uses its type's template, which
-# only gives the regions of the card image (title band, type tag, text box).
+# only gives the regions of the card image (title band, type tag, text box)
+# and the parts that must never be covered (keep_out: e.g. an ally's health).
 # Where the English text actually is inside those regions, and which parts
 # of the regions are free of text (used to hide it), is measured on the
 # card image itself. Per-card overrides are possible but should stay rare.
@@ -16,7 +17,17 @@ const MAX_ASPECT_DIFFERENCE := 0.02
 
 #cards that get the overlay (rollout list, not coordinates). The template
 #comes from the card's type_code
-const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087"]
+const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "01091", "01008"]
+
+#shared styles (card units). The text box of allies, supports and upgrades
+#ends at x 274: their frame has a dark line at x 284+ (events: none)
+const NAME_STYLE := {"size": 18.5, "min_size": 12.0, "color": Color("3a3637"), "max_width": 210}
+const TYPE_STYLE := {"size": 10.0, "color": Color("f4f2f0")}
+const TRAITS_STYLE := {"size": 10.5, "color": Color("1e1d1b")}
+const ABILITY_STYLE := {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 27, "right": 278, "color": Color("1e1d1b"), "paragraph_gap": 0.35}
+const FLAVOR_STYLE := {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 29, "right": 278, "color": Color("3c3a38"), "gap": 6}
+#black type tag (EVENT, ALLY, SUPPORT): same place on these frames
+const TYPE_TAG := {"region": Rect2(2, 57, 64, 13), "ink": "light"}
 
 const TEMPLATES := {
 	#measured on the core set event cards (hero, justice, basic aspects):
@@ -25,15 +36,62 @@ const TEMPLATES := {
 		#white title band (from its slanted left end); the English name is
 		#centered in it, long names start at the left end (Great Responsibility)
 		"title": {"region": Rect2(62, 15, 236, 21), "ink_rows": Vector2(17, 34), "ink": "dark"},
-		#black "EVENT" tag; the clean part of the tag is used to hide the text
-		"type_tag": {"region": Rect2(2, 57, 64, 13), "ink": "light"},
+		"type_tag": TYPE_TAG,
 		#text box: traits, ability text and flavor, top to bottom
 		"text_box": {"region": Rect2(22, 254, 268, 108), "ink_columns": Vector2(26, 286), "ink": "dark"},
-		"name_style": {"size": 18.5, "min_size": 12.0, "color": Color("3a3637"), "max_width": 210},
-		"type_style": {"size": 10.0, "color": Color("f4f2f0")},
-		"traits_style": {"size": 10.5, "color": Color("1e1d1b")},
-		"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 27, "right": 278, "color": Color("1e1d1b")},
-		"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 29, "right": 278, "color": Color("3c3a38"), "gap": 6},
+		"name_style": NAME_STYLE,
+		"type_style": TYPE_STYLE,
+		"traits_style": TRAITS_STYLE,
+		"ability_style": ABILITY_STYLE,
+		"flavor_style": FLAVOR_STYLE,
+	},
+	#measured on Nick Fury, Black Cat: stats (THW/ATK) on the left side, out of
+	#the regions; the health badge overlaps the top right of the text box
+	"ally": {
+		#the band darkens from x ~268 (shadow, then a dark frame at x 283):
+		#the region stops at x 265 so that its clean part, stretched over the
+		#text, stays white. Unique allies have a printed star before the
+		#name, moved next to the Korean name
+		"title": {"region": Rect2(62, 15, 204, 21), "ink_rows": Vector2(17, 34), "ink": "dark", "unique_marker": true, "source_uniform": true},
+		"type_tag": TYPE_TAG,
+		#text goes lower than on events (down to y 375: region ends at 377)
+		"text_box": {"region": Rect2(22, 254, 256, 123), "ink_columns": Vector2(26, 274), "ink": "dark",
+				#health badge (measured x 226-268, y 232-268)
+				"keep_out": [Rect2(222, 228, 50, 42)]},
+		"name_style": NAME_STYLE,
+		"type_style": TYPE_STYLE,
+		"traits_style": TRAITS_STYLE,
+		"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 27, "right": 272, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+		"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 29, "right": 272, "color": Color("3c3a38"), "gap": 6},
+	},
+	#measured on Avengers Mansion, Helicarrier: event frame, but the title band
+	#darkens from x ~268 like on allies
+	"support": {
+		"title": {"region": Rect2(62, 15, 204, 21), "ink_rows": Vector2(17, 34), "ink": "dark", "source_uniform": true},
+		"type_tag": TYPE_TAG,
+		"text_box": {"region": Rect2(22, 254, 256, 123), "ink_columns": Vector2(26, 274), "ink": "dark"},
+		"name_style": NAME_STYLE,
+		"type_style": TYPE_STYLE,
+		"traits_style": TRAITS_STYLE,
+		"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 27, "right": 272, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+		"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 29, "right": 272, "color": Color("3c3a38"), "gap": 6},
+	},
+	#measured on Web-Shooter, Spider-Tracer: the name is printed vertically
+	#(reading upwards) in a white band on the left, ending at the same height
+	#for every card; the text box starts right of that band
+	"upgrade": {
+		"title": {"region": Rect2(8, 88, 26, 228), "ink_columns": Vector2(12, 32), "ink": "dark", "orientation": "vertical", "align": "end"},
+		#the UPGRADE tag is higher than on the other frames (black y 48-63,
+		#text y 52-59, white border line at y 46)
+		"type_tag": {"region": Rect2(2, 49, 64, 13), "ink": "light"},
+		#ink from x 48 and down to y 371: below, the box's rounded corners
+		#(text ends at y 371 on Web-Shooter)
+		"text_box": {"region": Rect2(38, 254, 240, 118), "ink_columns": Vector2(48, 274), "ink": "dark"},
+		"name_style": {"size": 15.0, "min_size": 10.0, "color": Color("3a3637"), "max_width": 220},
+		"type_style": TYPE_STYLE,
+		"traits_style": TRAITS_STYLE,
+		"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 45, "right": 272, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+		"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 47, "right": 272, "color": Color("3c3a38"), "gap": 6},
 	},
 }
 
@@ -73,7 +131,10 @@ static func analyze(card_id: String, texture: Texture, template: Dictionary) -> 
 	image.lock()
 	var k = size / CARD_UNITS
 	var result = {}
-	result["title"] = _analyze_band(image, k, template["title"])
+	if template["title"].get("orientation", "") == "vertical":
+		result["title"] = _analyze_vertical_band(image, k, template["title"])
+	else:
+		result["title"] = _analyze_band(image, k, template["title"])
 	result["type_tag"] = _analyze_band(image, k, template["type_tag"])
 	result["text_box"] = _analyze_text_box(image, k, template["text_box"])
 	image.unlock()
@@ -82,15 +143,42 @@ static func analyze(card_id: String, texture: Texture, template: Dictionary) -> 
 	cache[key] = result
 	return result
 
-static func _is_ink(image: Image, k: Vector2, x: float, y: float, ink: String) -> bool:
+static func _is_ink(image: Image, k: Vector2, x: float, y: float, ink: String, keep_out := []) -> bool:
+	for r in keep_out:
+		if r.has_point(Vector2(x, y)):
+			return false
 	var c = image.get_pixel(int(x * k.x), int(y * k.y))
 	var lum = (c.r + c.g + c.b) / 3.0
 	if ink == "light":
 		return lum > 0.72
 	return lum < 0.45
 
+#runs of consecutive true / false values: [[start, end, value], ...]
+static func _runs(flags: Array) -> Array:
+	var result = []
+	var start = 0
+	for i in range(1, flags.size() + 1):
+		if i == flags.size() or flags[i] != flags[start]:
+			result.append([start, i - 1, flags[start]])
+			start = i
+	return result
+
+#widest text-free run (at least 3 long), with one unit margin on each side
+#(anti-aliasing). Returns [start, length] or [] if none
+static func _widest_clean_run(ink_flags: Array) -> Array:
+	var best = []
+	for r in _runs(ink_flags):
+		if !r[2] and r[1] - r[0] + 1 >= 3:
+			if !best or r[1] - r[0] > best[1] - best[0]:
+				best = r
+	if !best:
+		return []
+	return [best[0] + 1, max(1, best[1] - best[0] - 1)]
+
 #a horizontal band (title, tag): text extent, and the widest text-free
-#column range (stretched over the text to hide it)
+#column range (stretched over the text to hide it).
+#With unique_marker, a narrow first ink group followed by a wider gap than
+#between letters (the printed unique star) is also returned as "marker"
 static func _analyze_band(image: Image, k: Vector2, spec: Dictionary) -> Dictionary:
 	var region: Rect2 = spec["region"]
 	var rows = spec.get("ink_rows", Vector2(region.position.y, region.end.y - 1))
@@ -106,40 +194,98 @@ static func _analyze_band(image: Image, k: Vector2, spec: Dictionary) -> Diction
 	var last = ink_columns.find_last(true)
 	if first < 0:
 		return {}
-	#widest run of text-free columns, at least 3 wide
-	var best_start = -1
-	var best_len = 0
-	var run_start = -1
-	for i in ink_columns.size() + 1:
-		var clean = i < ink_columns.size() and !ink_columns[i]
-		if clean and run_start < 0:
-			run_start = i
-		elif !clean and run_start >= 0:
-			if i - run_start > best_len:
-				best_len = i - run_start
-				best_start = run_start
-			run_start = -1
-	if best_len < 3:
+	var source_flags = ink_columns
+	if spec.get("source_uniform", false):
+		#bands with a horizontal gradient at their ends: only the columns as
+		#bright as the band's background can be stretched over the text
+		source_flags = _non_background_columns(image, k, region, rows, ink_columns)
+	var clean = _widest_clean_run(source_flags)
+	if !clean:
 		return {}
 	var x0 = region.position.x
-	#keep one column margin on each side of the clean run (anti-aliasing)
-	return {
+	var cover_start = max(region.position.x, x0 + first - 2)
+	var result = {
 		"text": Rect2(x0 + first, region.position.y, last - first + 1, region.size.y),
-		"cover": Rect2(max(region.position.x, x0 + first - 2), region.position.y,
-				min(region.end.x, x0 + last + 3) - max(region.position.x, x0 + first - 2), region.size.y),
-		"source": Rect2(x0 + best_start + 1, region.position.y, max(1, best_len - 2), region.size.y),
+		"cover": Rect2(cover_start, region.position.y, min(region.end.x, x0 + last + 3) - cover_start, region.size.y),
+		"source": Rect2(x0 + clean[0], region.position.y, clean[1], region.size.y),
+	}
+	if spec.get("unique_marker", false):
+		var runs = _runs(ink_columns)
+		#runs: [clean..] first ink group, gap, next ink group...
+		var ink_runs = []
+		var gaps_after = []
+		for i in runs.size():
+			if runs[i][2]:
+				ink_runs.append(runs[i])
+				gaps_after.append(runs[i + 1][1] - runs[i + 1][0] + 1 if i + 1 < runs.size() else 0)
+		if ink_runs.size() >= 2:
+			var w = ink_runs[0][1] - ink_runs[0][0] + 1
+			#star: 9-10 wide, 5-6 gap; letters are 2-3 apart (measured)
+			if w <= 12 and gaps_after[0] >= 4:
+				result["marker"] = Rect2(x0 + ink_runs[0][0] - 1, region.position.y, w + 2, region.size.y)
+				result["name_text"] = Rect2(x0 + ink_runs[1][0], region.position.y, last - ink_runs[1][0] + 1, region.size.y)
+	return result
+
+#true for the columns that can't be used to hide text: ink, or text-free
+#but darker than the band's background (its brightest text-free columns)
+static func _non_background_columns(image: Image, k: Vector2, region: Rect2, rows: Vector2, ink_columns: Array) -> Array:
+	var means = []
+	var best = 0.0
+	for i in ink_columns.size():
+		var total = 0.0
+		for y in range(int(rows.x), int(rows.y) + 1):
+			var c = image.get_pixel(int((region.position.x + i) * k.x), int(y * k.y))
+			total += (c.r + c.g + c.b) / 3.0
+		var mean = total / (rows.y - rows.x + 1)
+		means.append(mean)
+		if !ink_columns[i]:
+			best = max(best, mean)
+	var result = []
+	for i in ink_columns.size():
+		result.append(ink_columns[i] or means[i] < best - 0.03)
+	return result
+
+#a vertical band (upgrade names, printed reading upwards): same as
+#_analyze_band along the y axis
+static func _analyze_vertical_band(image: Image, k: Vector2, spec: Dictionary) -> Dictionary:
+	var region: Rect2 = spec["region"]
+	var cols = spec.get("ink_columns", Vector2(region.position.x, region.end.x - 1))
+	var ink_rows = []
+	for y in range(int(region.position.y), int(region.end.y)):
+		var has_ink = false
+		for x in range(int(cols.x), int(cols.y) + 1):
+			if _is_ink(image, k, x, y, spec["ink"]):
+				has_ink = true
+				break
+		ink_rows.append(has_ink)
+	var first = ink_rows.find(true)
+	var last = ink_rows.find_last(true)
+	if first < 0:
+		return {}
+	var clean = _widest_clean_run(ink_rows)
+	if !clean:
+		return {}
+	var y0 = region.position.y
+	var cover_start = max(region.position.y, y0 + first - 2)
+	return {
+		"text": Rect2(region.position.x, y0 + first, region.size.x, last - first + 1),
+		"cover": Rect2(region.position.x, cover_start, region.size.x, min(region.end.y, y0 + last + 3) - cover_start),
+		"source": Rect2(region.position.x, y0 + clean[0], region.size.x, clean[1]),
+		"vertical": true,
 	}
 
 #the text box: groups of text lines (clusters), the area to hide and the
-#text-free rows used to hide it (repeated vertically)
+#text-free rows used to hide it (repeated vertically). keep_out areas are
+#ignored when looking for text, and never covered (see KoreanCardOverlay)
 static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dictionary:
 	var region: Rect2 = spec["region"]
 	var cols = spec["ink_columns"]
+	var keep_out = spec.get("keep_out", [])
 	var ink_rows = []
 	for y in range(int(region.position.y), int(region.end.y)):
 		var count = 0
 		for x in range(int(cols.x), int(cols.y) + 1):
-			if _is_ink(image, k, x, y, spec["ink"]):
+			if _is_ink(image, k, x, y, spec["ink"], keep_out):
 				count += 1
 		ink_rows.append(count > 0)
 	#clusters = paragraphs: lines of a paragraph are 6-7 rows apart, while
@@ -167,7 +313,7 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		var max_x = -1
 		for y in range(int(c.x), int(c.y) + 1):
 			for x in range(int(cols.x), int(cols.y) + 1):
-				if _is_ink(image, k, x, y0 + y, spec["ink"]):
+				if _is_ink(image, k, x, y0 + y, spec["ink"], keep_out):
 					min_x = min(min_x, x)
 					max_x = max(max_x, x)
 		#ignore specks (frame corners...)
@@ -190,6 +336,13 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		for r in runs:
 			if below_only and r.x <= clusters.back().y:
 				continue
+			#source rows must not cross a keep_out area
+			var crosses = false
+			for ko in keep_out:
+				if y0 + r.y >= ko.position.y and y0 + r.x < ko.end.y:
+					crosses = true
+			if crosses:
+				continue
 			if r.y - r.x > best.y - best.x:
 				best = r
 		if best.y - best.x >= 4:
@@ -201,4 +354,5 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		"source_rows": Vector2(y0 + best.x, y0 + best.y),
 		"left": region.position.x,
 		"width": region.size.x,
+		"keep_out": keep_out,
 	}

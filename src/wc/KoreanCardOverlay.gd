@@ -101,11 +101,12 @@ func _get_texts(card_data: Dictionary) -> Dictionary:
 	if type_name and TranslationServer.translate(type_name) != type_name:
 		result["type"] = TranslationServer.translate(type_name)
 	var traits = []
-	for t in card_data.get("traits", "").split(".", false):
-		t = t.strip_edges()
+	var traits_str = card_data.get("traits", "")
+	for t in (cfc._split_traits(traits_str) if traits_str else []):
 		if !t:
 			continue
-		var key = "TRAIT_" + t.to_upper().replace(" ", "_").replace("-", "_")
+		#key: TRAIT_ + upper case trait, without dots (S.H.I.E.L.D. -> SHIELD)
+		var key = "TRAIT_" + t.to_upper().replace(".", "").replace("-", "_")
 		var translated = TranslationServer.translate(key)
 		if translated == key:
 			#one trait without translation: keep the English line
@@ -136,9 +137,14 @@ func _draw() -> void:
 	var clusters: Array = box["clusters"]
 	var has_traits = card_data.get("traits", "") != ""
 	var has_flavor = card_data.get("flavor", "") != ""
+	#at least: traits, ability (one or more paragraphs), flavor
 	var expected = 1 + int(has_traits) + int(has_flavor)
-	var box_ok = clusters.size() == expected and texts["ability"] != "" \
+	var box_ok = clusters.size() >= expected and texts["ability"] != "" \
 			and (!has_flavor or texts["flavor"] != "")
+	#a subname is printed inside the horizontal title band: not handled,
+	#the English title is kept
+	var title = analysis["title"]
+	var title_ok = texts["name"] != "" and (title.get("vertical", false) or card_data.get("subname", "") == "")
 	var traits_rect := Rect2()
 	var ability_rect := Rect2()
 	if box_ok:
@@ -147,8 +153,8 @@ func _draw() -> void:
 		ability_rect = clusters[int(has_traits)]
 
 	#1. hide the English text
-	if texts["name"]:
-		_cover_stretch(texture, analysis["title"])
+	if title_ok:
+		_cover_stretch(texture, title)
 	if texts["type"] and analysis["type_tag"]:
 		_cover_stretch(texture, analysis["type_tag"])
 	if box_ok:
@@ -156,11 +162,11 @@ func _draw() -> void:
 		if has_traits and texts["traits"]:
 			top = traits_rect.position.y
 		var bottom = clusters.back().end.y
-		_cover_rows(texture, Rect2(box["left"], top - 2, box["width"], bottom - top + 4), box["source_rows"])
+		_cover_rows(texture, Rect2(box["left"], top - 2, box["width"], bottom - top + 4), box["source_rows"], box["keep_out"])
 
 	#2. Korean texts
-	if texts["name"]:
-		_draw_name(texts["name"], analysis["title"], template["name_style"])
+	if title_ok:
+		_draw_name(texts["name"], title, template["name_style"], texture, card_data.get("is_unique", false))
 	if texts["type"] and analysis["type_tag"]:
 		var tag_rect: Rect2 = analysis["type_tag"]["text"]
 		var type_style = template["type_style"]
@@ -173,42 +179,81 @@ func _draw() -> void:
 			var width = traits_font.get_string_size(texts["traits"]).x / _scale()
 			var center_x = traits_rect.position.x + traits_rect.size.x / 2.0
 			_draw_text(traits_font, _to_local(Vector2(center_x - width / 2.0, _baseline_for_center(traits_rect, traits_font))), texts["traits"], traits_style["color"], true, true)
-		_draw_ability_and_flavor(texts, template, ability_rect.position.y, template["text_box"]["region"].end.y - 2)
+		_draw_ability_and_flavor(texts, template, ability_rect.position.y, template["text_box"]["region"].end.y - 2, box["keep_out"])
 
 #stretches the text-free part of a band over its text
 func _cover_stretch(texture: Texture, band: Dictionary) -> void:
 	draw_texture_rect_region(texture, _to_local_rect(band["cover"]), _to_texture_rect(band["source"], texture))
 
-#repeats text-free rows of the text box over the text
-func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2) -> void:
+#repeats text-free rows of the text box over the text, around keep_out areas
+func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: Array) -> void:
 	var src_height = source_rows.y - source_rows.x
-	var y = dest.position.y
-	while y < dest.end.y:
-		var h = min(src_height, dest.end.y - y)
-		draw_texture_rect_region(texture,
-			_to_local_rect(Rect2(dest.position.x, y, dest.size.x, h)),
-			_to_texture_rect(Rect2(dest.position.x, source_rows.x, dest.size.x, h), texture))
-		y += h
+	for piece in _subtract_rects(dest, keep_out):
+		var y = piece.position.y
+		while y < piece.end.y:
+			var h = min(src_height, piece.end.y - y)
+			draw_texture_rect_region(texture,
+				_to_local_rect(Rect2(piece.position.x, y, piece.size.x, h)),
+				_to_texture_rect(Rect2(piece.position.x, source_rows.x, piece.size.x, h), texture))
+			y += h
+
+#rect minus some rects: the remaining parts, as rects
+static func _subtract_rects(rect: Rect2, holes: Array) -> Array:
+	var pieces = [rect]
+	for hole in holes:
+		var result = []
+		for p in pieces:
+			if !p.intersects(hole):
+				result.append(p)
+				continue
+			var i = p.clip(hole)
+			for part in [Rect2(p.position.x, p.position.y, p.size.x, i.position.y - p.position.y),
+					Rect2(p.position.x, i.end.y, p.size.x, p.end.y - i.end.y),
+					Rect2(p.position.x, i.position.y, i.position.x - p.position.x, i.size.y),
+					Rect2(i.end.x, i.position.y, p.end.x - i.end.x, i.size.y)]:
+				if part.size.x > 0 and part.size.y > 0:
+					result.append(part)
+		pieces = result
+	return pieces
 
 #baseline (card units) that vertically centers a font's text on a rect
 func _baseline_for_center(rect: Rect2, font: Font) -> float:
 	var s = _scale()
 	return rect.position.y + rect.size.y / 2.0 + (font.get_ascent() - font.get_descent()) / 2.0 / s
 
-#name: centered where the English name was, smaller if too wide
-func _draw_name(name_text: String, title: Dictionary, style: Dictionary) -> void:
+#name: where the English name was (centered, or for vertical titles ending
+#where it ended), smaller if too long. The printed star of unique cards is
+#copied from the image next to the Korean name
+func _draw_name(name_text: String, title: Dictionary, style: Dictionary, texture: Texture, is_unique: bool) -> void:
+	var s = _scale()
 	var size = style["size"]
 	var font = _get_font(size)
-	while size > style["min_size"] and font.get_string_size(name_text).x / _scale() > style["max_width"]:
+	while size > style["min_size"] and font.get_string_size(name_text).x / s > style["max_width"]:
 		size -= 0.5
 		font = _get_font(size)
-	var width = font.get_string_size(name_text).x / _scale()
+	var width = font.get_string_size(name_text).x / s
 	var english: Rect2 = title["text"]
+	if title.get("vertical", false):
+		#reads upwards: rotated -90 degrees, glyph tops towards the left
+		var vcenter_x = english.position.x + english.size.x / 2.0
+		var baseline_x = vcenter_x + (font.get_ascent() - font.get_descent()) / 2.0 / s
+		draw_set_transform(_to_local(Vector2(baseline_x, english.end.y)), -PI / 2, Vector2(1, 1))
+		_draw_text(font, Vector2.ZERO, name_text, style["color"], true, false)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	var center_x = english.position.x + english.size.x / 2.0
-	_draw_text(font, _to_local(Vector2(center_x - width / 2.0, _baseline_for_center(english, font))), name_text, style["color"], true, false)
+	var baseline = _baseline_for_center(english, font)
+	var marker = title.get("marker", null)
+	if is_unique and marker:
+		var gap = 4.0
+		var start_x = center_x - (marker.size.x + gap + width) / 2.0
+		draw_texture_rect_region(texture, _to_local_rect(Rect2(start_x, marker.position.y, marker.size.x, marker.size.y)), _to_texture_rect(marker, texture))
+		_draw_text(font, _to_local(Vector2(start_x + marker.size.x + gap, baseline)), name_text, style["color"], true, false)
+		return
+	_draw_text(font, _to_local(Vector2(center_x - width / 2.0, baseline)), name_text, style["color"], true, false)
 
 #ability text then flavor, shrunk together until they fit above bottom_y
-func _draw_ability_and_flavor(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: float) -> void:
+func _draw_ability_and_flavor(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: float, keep_out := []) -> void:
 	var ability_style = template["ability_style"]
 	var flavor_style = template["flavor_style"]
 	var ability_runs = _parse_runs(texts["ability"])
@@ -217,38 +262,37 @@ func _draw_ability_and_flavor(texts: Dictionary, template: Dictionary, top_y: fl
 		flavor_runs = _parse_runs("[i]" + texts["flavor"] + "[/i]")
 	var ratio = flavor_style["size"] / ability_style["size"]
 	var size = ability_style["size"]
-	var ability_lines = []
-	var flavor_lines = []
+	var ability_layout = {}
+	var flavor_layout = {}
 	var fsize = 0.0
 	while true:
-		ability_lines = _wrap(ability_runs, _get_font(size), ability_style["right"] - ability_style["left"])
-		var height = ability_lines.size() * size * ability_style["line_height"]
+		ability_layout = _layout(ability_runs, _get_font(size), ability_style["left"], ability_style["right"], top_y,
+				size * ability_style["line_height"], ability_style.get("paragraph_gap", 0.0), keep_out)
+		var bottom = ability_layout["bottom"]
 		if flavor_runs:
 			fsize = max(flavor_style["min_size"], size * ratio)
-			flavor_lines = _wrap(flavor_runs, _get_font(fsize), flavor_style["right"] - flavor_style["left"])
-			height += flavor_style["gap"] + flavor_lines.size() * fsize * flavor_style["line_height"]
-		if top_y + height <= bottom_y or size <= ability_style["min_size"]:
+			flavor_layout = _layout(flavor_runs, _get_font(fsize), flavor_style["left"], flavor_style["right"],
+					bottom + flavor_style["gap"], fsize * flavor_style["line_height"], 0.0, keep_out)
+			bottom = flavor_layout["bottom"]
+		if bottom <= bottom_y or size <= ability_style["min_size"]:
 			break
 		size -= 0.5
-	var y = _draw_lines(ability_lines, _get_font(size), ability_style["left"], top_y, size * ability_style["line_height"], ability_style["color"])
-	if flavor_lines:
-		var _end = _draw_lines(flavor_lines, _get_font(fsize), flavor_style["left"], y + flavor_style["gap"], fsize * flavor_style["line_height"], flavor_style["color"])
+	_draw_lines(ability_layout, _get_font(size), ability_style["left"], ability_style["color"])
+	if flavor_layout:
+		_draw_lines(flavor_layout, _get_font(fsize), flavor_style["left"], flavor_style["color"])
 
-#draws wrapped lines from top_y (card units); returns the y after the last line
-func _draw_lines(lines: Array, font: DynamicFont, left: float, top_y: float, line_height: float, color: Color) -> float:
-	var y = top_y
+#draws the lines of a layout (see _layout)
+func _draw_lines(layout: Dictionary, font: DynamicFont, left: float, color: Color) -> void:
 	var s = _scale()
-	for line in lines:
-		var baseline = y + font.get_ascent() / s
-		for run in line:
+	for line in layout["lines"]:
+		var baseline = line["y"] + font.get_ascent() / s
+		for run in line["runs"]:
 			var pos = _to_local(Vector2(left + run["x"], baseline))
 			if run.has("icon"):
 				var icon_size = font.get_height() * 0.95
 				draw_texture_rect(run["icon"], Rect2(pos - Vector2(0, font.get_ascent() * 0.9), Vector2(icon_size, icon_size)), false)
 			else:
 				_draw_text(font, pos, run["text"], color, run["bold"], run["italic"])
-		y += line_height
-	return y
 
 func _draw_text(font: Font, pos: Vector2, line_text: String, color: Color, bold: bool, italic: bool) -> void:
 	if italic:
@@ -260,14 +304,16 @@ func _draw_text(font: Font, pos: Vector2, line_text: String, color: Color, bold:
 	if italic:
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 
-#word wrap: returns lines of runs, each run with its x (card units)
-func _wrap(runs: Array, font: DynamicFont, max_width: float) -> Array:
+#word wrap (card units): lines of runs, each line with its y and each run
+#with its x. "\n" starts a new paragraph (extra space: paragraph_gap line).
+#Lines next to a keep_out area (e.g. an ally's health) are narrower
+func _layout(runs: Array, font: DynamicFont, left: float, right: float, top_y: float, line_height: float, paragraph_gap: float, keep_out: Array) -> Dictionary:
 	var s = _scale()
-	var lines = [[]]
+	var lines = [{"y": top_y, "runs": []}]
 	var x = 0.0
 	for run in runs:
 		if run.get("text", "") == "\n":
-			lines.append([])
+			lines.append({"y": lines.back()["y"] + line_height * (1.0 + paragraph_gap), "runs": []})
 			x = 0.0
 			continue
 		var width = 0.0
@@ -275,20 +321,29 @@ func _wrap(runs: Array, font: DynamicFont, max_width: float) -> Array:
 			width = font.get_height() * 1.05 / s
 		else:
 			width = font.get_string_size(run["text"]).x / s
-		if x > 0 and x + width > max_width:
-			lines.append([])
+		if x > 0 and x + width > _line_width(lines.back()["y"], line_height, left, right, keep_out):
+			lines.append({"y": lines.back()["y"] + line_height, "runs": []})
 			x = 0.0
 			if run.get("text", "") == " ":
 				continue
 		var placed = run.duplicate()
 		placed["x"] = x
-		lines.back().append(placed)
+		lines.back()["runs"].append(placed)
 		x += width
-	return lines
+	return {"lines": lines, "bottom": lines.back()["y"] + line_height}
+
+func _line_width(y: float, line_height: float, left: float, right: float, keep_out: Array) -> float:
+	var width = right - left
+	for area in keep_out:
+		if y < area.end.y and y + line_height > area.position.y and area.position.x > left:
+			width = min(width, area.position.x - 2 - left)
+	return width
 
 #BBCode -> runs of words / spaces / icons with bold and italic flags.
 #[b], [i] and resource icons ([mental]...) are handled, other tags dropped
 func _parse_runs(bbcode: String) -> Array:
+	#the card text cleanup (CFControlExtended.cleanup_bb_code) turns "→" into "-->"
+	bbcode = bbcode.replace("-->", "→")
 	var result = []
 	var bold = false
 	var italic = false
