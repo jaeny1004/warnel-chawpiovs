@@ -78,10 +78,17 @@ signal json_parse_error(msg)
 
 signal locale_changed(new_locale)
 
+#adds a Hangul fallback to the game's fonts, see _ready()
+var korean_font_fallback = null
+
 func _ready():
 	TEXT_BOX_KEYWORDS = CFConst.AUTO_KEYWORDS.keys() + CFConst.EXTRA_TEXT_BOX_KEYWORDS
 	resize()
 	scale_grids()
+	#Hangul glyphs: fallback font for the game's fonts (see KoreanFontFallback.gd)
+	korean_font_fallback = preload("res://src/wc/KoreanFontFallback.gd").new()
+	korean_font_fallback.name = "KoreanFontFallback"
+	add_child(korean_font_fallback)
 	
 	
 #workers of a parallel test run share the settings file: never write it
@@ -213,6 +220,8 @@ func get_font(path, size) -> DynamicFont:
 	cache_dynamic_font.font_data = load(path)
 	cache_dynamic_font.size = size
 	cache_dynamic_font.set_use_filter(true)
+	if korean_font_fallback:
+		korean_font_fallback.add_fallback_to(cache_dynamic_font)
 	fonts[path] = cache_dynamic_font
 	return cache_dynamic_font
 
