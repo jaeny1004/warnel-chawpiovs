@@ -9,10 +9,19 @@
 # Where to draw comes from KoreanCardLayout.gd: a template per card type,
 # plus measurements made on the card image (no per-card coordinates).
 # What to draw comes from the translation data only:
-# - Lang/card_data_ko.json: Name, text, flavor
+# - Lang/card_data_ko.json: Name, subname, text, flavor
 # - Lang/translation.ko.csv: card type (same key as the UI, e.g. "Event")
 #   and traits (TRAIT_<NAME> keys)
 # A part without a Korean translation keeps the English printed text.
+#
+# Scale independence: every decision (line breaks, font size, does it fit)
+# is made in card units with a reference font (REF_PX_PER_UNIT pixels per
+# card unit), never with the font of the current display size. Drawing uses
+# that same reference font, scaled down by a transform: the text looks the
+# same, line for line, on small, normal and enlarged cards.
+#
+# compute_plan() holds all these decisions; _draw() only draws its result,
+# and KoreanCardChecker.gd uses the same compute_plan() for its reports.
 #
 # How the English text is hidden: parts of the same card image without
 # text are redrawn over it (stretched or repeated), so the backgrounds keep
@@ -36,6 +45,10 @@ const RESOURCE_ICONS := {
 #no Korean bold/italic font: bold = drawn twice, slightly shifted;
 #italic = drawn with a skew transform
 const ITALIC_SKEW := 0.18
+#text is measured and drawn with fonts of this many pixels per card unit,
+#then scaled to the display (font sizes in card units are multiples of 0.5,
+#so the reference pixel sizes are exact integers)
+const REF_PX_PER_UNIT := 4.0
 
 var card_id := ""
 var art: TextureRect = null
@@ -81,31 +94,38 @@ func _to_texture_rect(r: Rect2, texture: Texture) -> Rect2:
 	var k = texture.get_size() / Layout.CARD_UNITS
 	return Rect2(r.position * k, r.size * k)
 
-func _get_font(size_in_units: float) -> DynamicFont:
-	var pixel_size = int(max(6, round(size_in_units * _scale())))
+#the reference font of a size given in card units (independent of the
+#display: see REF_PX_PER_UNIT)
+func _ref_font(size_in_units: float) -> DynamicFont:
+	var pixel_size = int(max(6, round(size_in_units * REF_PX_PER_UNIT)))
 	if !_fonts.has(pixel_size):
 		var font = DynamicFont.new()
 		font.font_data = load(FONT_PATH)
 		font.size = pixel_size
 		font.use_filter = true
+		#drawn scaled down: mipmaps keep small text smooth
+		font.use_mipmaps = true
 		_fonts[pixel_size] = font
 	return _fonts[pixel_size]
+
+#width of a text in card units
+func _width(font: Font, text: String) -> float:
+	return font.get_string_size(text).x / REF_PX_PER_UNIT
 
 #
 # texts (translation data only)
 #
-func _get_texts(card_data: Dictionary) -> Dictionary:
-	var ko_data = cfc.card_translations.get(OVERLAY_LOCALE, {}).get(card_id, {})
+#ko_data: this card's entry of the Korean card data (already converted to
+#BBCode, as cfc.load_card_translations() does)
+func _get_texts(card_data: Dictionary, ko_data: Dictionary) -> Dictionary:
 	var result = {
 		"name": ko_data.get("Name", ""),
 		"subname": ko_data.get("subname", ""),
-		"ability": "",
+		"ability": ko_data.get("text", ""),
 		"flavor": ko_data.get("flavor", ""),
 		"type": "",
 		"traits": "",
 	}
-	if ko_data.has("text"):
-		result["ability"] = WCUtils.get_translated_property(card_id, "text", OVERLAY_LOCALE)
 	var type_name = card_data.get("type_name", "")
 	if type_name and TranslationServer.translate(type_name) != type_name:
 		result["type"] = TranslationServer.translate(type_name)
@@ -126,6 +146,99 @@ func _get_texts(card_data: Dictionary) -> Dictionary:
 	return result
 
 #
+# decisions (no drawing, independent of the display size)
+#
+#everything _draw() needs: which parts are drawn, the measurements, the text
+#layout, and why parts are kept in English (diagnostics). Used as is by
+#KoreanCardChecker.gd, so the report says exactly what the screen shows.
+#art_filename: path of the displayed image ("" to skip the English image check)
+func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, art_filename := "") -> Dictionary:
+	var plan = {"diagnostics": {}, "untranslated": [], "image_ok": false,
+			"title_ok": false, "subname_ok": false, "type_ok": false, "box_ok": false}
+	#only over English card images (images_fr, images_es... are printed in
+	#their language, and a Korean image would need no overlay)
+	if art_filename and !("Sets/images/" in art_filename):
+		plan["diagnostics"]["image"] = "not an English card image: " + str(art_filename)
+		return plan
+	var template = Layout.get_template(card_id, card_data.get("type_code", ""))
+	if !template:
+		plan["diagnostics"]["image"] = "no template for type " + str(card_data.get("type_code", ""))
+		return plan
+	var has_subname = card_data.get("subname", "") != ""
+	var analysis = Layout.analyze(card_id, texture, template, has_subname)
+	if analysis.has("error"):
+		plan["diagnostics"]["image"] = analysis["error"]
+		return plan
+	plan["image_ok"] = true
+	var texts = _get_texts(card_data, ko_data)
+	plan["template"] = template
+	plan["analysis"] = analysis
+	plan["texts"] = texts
+	var diag = plan["diagnostics"]
+
+	#printed English parts without a Korean translation (kept as printed)
+	var has_traits = card_data.get("traits", "") != ""
+	var has_flavor = card_data.get("flavor", "") != ""
+	for part in [["name", card_data.get("Name", "") != "" and !texts["name"]],
+			["subname", has_subname and !texts["subname"]],
+			["type", card_data.get("type_name", "") != "" and !texts["type"]],
+			["traits", has_traits and !texts["traits"]],
+			["text", card_data.get("text", "") != "" and !texts["ability"]],
+			["flavor", has_flavor and !texts["flavor"]]]:
+		if part[1]:
+			plan["untranslated"].append(part[0])
+
+	#title (and subname): only with a Korean name
+	var title = analysis.get("title", {})
+	plan["title_ok"] = texts["name"] != "" and Layout.part_ok(title)
+	if texts["name"] and !plan["title_ok"]:
+		diag["title"] = title.get("error", "not measured")
+	#subname: the English one stays printed unless a Korean subname exists
+	var subname = analysis.get("subname", {})
+	plan["subname_ok"] = plan["title_ok"] and texts["subname"] != "" and Layout.part_ok(subname)
+	if plan["title_ok"] and texts["subname"] and !plan["subname_ok"]:
+		diag["subname"] = subname.get("error", "not measured")
+	var tag = analysis.get("type_tag", {})
+	plan["type_ok"] = texts["type"] != "" and Layout.part_ok(tag)
+	if texts["type"] and !plan["type_ok"]:
+		diag["type"] = tag.get("error", "not measured")
+
+	#text box: which paragraph is which, from the card data; the Korean text
+	#must fit before anything is hidden
+	var box = analysis.get("text_box", {})
+	var box_ok = texts["ability"] != ""
+	if box_ok and !Layout.part_ok(box):
+		box_ok = false
+		diag["text_box"] = box.get("error", "not measured")
+	elif box_ok and has_flavor and !texts["flavor"]:
+		box_ok = false
+		diag["text_box"] = "flavor not translated"
+	if box_ok:
+		var clusters: Array = box["clusters"]
+		#at least: traits, ability (one or more paragraphs), flavor
+		var expected = 1 + int(has_traits) + int(has_flavor)
+		if clusters.size() < expected:
+			box_ok = false
+			diag["text_box"] = "%d paragraphs found, at least %d expected (paragraphs too close?)" % [clusters.size(), expected]
+		else:
+			plan["has_traits"] = has_traits
+			plan["traits_rect"] = clusters[0] if has_traits else Rect2()
+			var ability_rect: Rect2 = clusters[int(has_traits)]
+			var fit = _fit_text(texts, template, ability_rect.position.y, template["text_box"]["region"].end.y - 2, box["keep_out"])
+			plan["fit"] = fit
+			if !fit["ok"]:
+				box_ok = false
+				diag["text_box"] = "Korean text too long, even at the minimum font size"
+			else:
+				var top = ability_rect.position.y
+				if has_traits and texts["traits"]:
+					top = plan["traits_rect"].position.y
+				var bottom = clusters.back().end.y
+				plan["box_cover"] = Rect2(box["left"], top - 2, box["width"], bottom - top + 4)
+	plan["box_ok"] = box_ok
+	return plan
+
+#
 # drawing
 #
 func _draw() -> void:
@@ -135,107 +248,52 @@ func _draw() -> void:
 	var card_data = cfc.get_card_by_id(card_id)
 	if !card_data:
 		return
-	#only over English card images (images_fr, images_es... are printed in
-	#their language, and a Korean image would need no overlay)
+	var ko_data = cfc.card_translations.get(OVERLAY_LOCALE, {}).get(card_id, {})
 	var art_filename = get_parent().get("art_filename")
-	if art_filename and !("Sets/images/" in art_filename):
-		_fail("image", "not an English card image: " + str(art_filename))
+	var plan = compute_plan(card_data, ko_data, art.texture, art_filename if art_filename else "")
+	diagnostics = plan["diagnostics"]
+	if !plan["image_ok"]:
+		_report_diagnostics()
 		return
-	var template = Layout.get_template(card_id, card_data.get("type_code", ""))
-	var has_subname = card_data.get("subname", "") != ""
-	var analysis = Layout.analyze(card_id, art.texture, template, has_subname)
-	if analysis.has("error"):
-		_fail("image", analysis["error"])
-		return
-	var texts = _get_texts(card_data)
 	var texture = art.texture
-
-	#title (and subname): only with a Korean name
-	var title = analysis.get("title", {})
-	var title_ok = texts["name"] != "" and Layout.part_ok(title)
-	if texts["name"] and !title_ok:
-		_fail("title", title.get("error", "not measured"))
-	#subname: the English one stays printed unless a Korean subname exists
-	var subname = analysis.get("subname", {})
-	var subname_ok = title_ok and texts["subname"] != "" and Layout.part_ok(subname)
-	if title_ok and texts["subname"] and !subname_ok:
-		_fail("subname", subname.get("error", "not measured"))
-	var tag = analysis.get("type_tag", {})
-	var type_ok = texts["type"] != "" and Layout.part_ok(tag)
-	if texts["type"] and !type_ok:
-		_fail("type", tag.get("error", "not measured"))
-
-	#text box: which paragraph is which, from the card data; the Korean text
-	#must fit before anything is hidden
-	var box = analysis.get("text_box", {})
-	var box_ok = texts["ability"] != ""
-	var has_traits = card_data.get("traits", "") != ""
-	var has_flavor = card_data.get("flavor", "") != ""
-	var traits_rect := Rect2()
-	var ability_rect := Rect2()
-	var fit = {}
-	if box_ok and !Layout.part_ok(box):
-		box_ok = false
-		_fail("text_box", box.get("error", "not measured"))
-	elif box_ok and has_flavor and !texts["flavor"]:
-		box_ok = false
-		_fail("text_box", "flavor not translated")
-	if box_ok:
-		var clusters: Array = box["clusters"]
-		#at least: traits, ability (one or more paragraphs), flavor
-		var expected = 1 + int(has_traits) + int(has_flavor)
-		if clusters.size() < expected:
-			box_ok = false
-			_fail("text_box", "%d paragraphs found, at least %d expected (paragraphs too close?)" % [clusters.size(), expected])
-		else:
-			if has_traits:
-				traits_rect = clusters[0]
-			ability_rect = clusters[int(has_traits)]
-			fit = _fit_text(texts, template, ability_rect.position.y, template["text_box"]["region"].end.y - 2, box["keep_out"])
-			if !fit["ok"]:
-				box_ok = false
-				_fail("text_box", "Korean text too long, even at the minimum font size")
+	var template = plan["template"]
+	var analysis = plan["analysis"]
+	var texts = plan["texts"]
 
 	#1. hide the English text
-	if title_ok:
-		_cover_stretch(texture, title)
-	if subname_ok:
-		_cover_stretch(texture, subname)
-	if type_ok:
-		_cover_stretch(texture, tag)
-	if box_ok:
-		var top = ability_rect.position.y
-		if has_traits and texts["traits"]:
-			top = traits_rect.position.y
-		var bottom = box["clusters"].back().end.y
-		_cover_rows(texture, Rect2(box["left"], top - 2, box["width"], bottom - top + 4), box["source_rows"], box["keep_out"])
+	if plan["title_ok"]:
+		_cover_stretch(texture, analysis["title"])
+	if plan["subname_ok"]:
+		_cover_stretch(texture, analysis["subname"])
+	if plan["type_ok"]:
+		_cover_stretch(texture, analysis["type_tag"])
+	if plan["box_ok"]:
+		var box = analysis["text_box"]
+		_cover_rows(texture, plan["box_cover"], box["source_rows"], box["keep_out"])
 
 	#2. Korean texts
-	if title_ok:
-		_draw_name(texts["name"], title, template["name_style"], texture, card_data.get("is_unique", false))
-	if subname_ok:
-		var sub_style = template.get("subname_style", template["name_style"])
-		_draw_centered(texts["subname"], subname["text"], sub_style)
-	if type_ok:
-		var tag_rect: Rect2 = tag["text"]
+	if plan["title_ok"]:
+		_draw_name(texts["name"], analysis["title"], template["name_style"], texture, card_data.get("is_unique", false))
+	if plan["subname_ok"]:
+		_draw_centered(texts["subname"], analysis["subname"]["text"], template.get("subname_style", template["name_style"]))
+	if plan["type_ok"]:
+		var tag_rect: Rect2 = analysis["type_tag"]["text"]
 		var type_style = template["type_style"]
-		var type_font = _get_font(type_style["size"])
-		_draw_text(type_font, _to_local(Vector2(tag_rect.position.x, _baseline_for_center(tag_rect, type_font))), texts["type"], type_style["color"], true, false)
-	if box_ok:
-		if has_traits and texts["traits"]:
+		var type_font = _ref_font(type_style["size"])
+		_draw_text(type_font, Vector2(tag_rect.position.x, _baseline_for_center(tag_rect, type_font)), texts["type"], type_style["color"], true, false)
+	if plan["box_ok"]:
+		if plan["has_traits"] and texts["traits"]:
+			var traits_rect: Rect2 = plan["traits_rect"]
 			var traits_style = template["traits_style"]
-			var traits_font = _get_font(traits_style["size"])
-			var width = traits_font.get_string_size(texts["traits"]).x / _scale()
+			var traits_font = _ref_font(traits_style["size"])
+			var width = _width(traits_font, texts["traits"])
 			var center_x = traits_rect.position.x + traits_rect.size.x / 2.0
-			_draw_text(traits_font, _to_local(Vector2(center_x - width / 2.0, _baseline_for_center(traits_rect, traits_font))), texts["traits"], traits_style["color"], true, true)
-		_draw_lines(fit["ability_layout"], _get_font(fit["size"]), template["ability_style"]["left"], template["ability_style"]["color"])
+			_draw_text(traits_font, Vector2(center_x - width / 2.0, _baseline_for_center(traits_rect, traits_font)), texts["traits"], traits_style["color"], true, true)
+		var fit = plan["fit"]
+		_draw_lines(fit["ability_layout"], _ref_font(fit["size"]), template["ability_style"]["left"], template["ability_style"]["color"])
 		if fit["flavor_layout"]:
-			_draw_lines(fit["flavor_layout"], _get_font(fit["flavor_size"]), template["flavor_style"]["left"], template["flavor_style"]["color"])
+			_draw_lines(fit["flavor_layout"], _ref_font(fit["flavor_size"]), template["flavor_style"]["left"], template["flavor_style"]["color"])
 	_report_diagnostics()
-
-#a part kept in English, and why
-func _fail(part: String, reason: String) -> void:
-	diagnostics[part] = reason
 
 #printed once per card and reason set (draws happen often)
 func _report_diagnostics() -> void:
@@ -251,15 +309,14 @@ func _report_diagnostics() -> void:
 
 #a single line centered on where the English text was, smaller if too wide
 func _draw_centered(line_text: String, english: Rect2, style: Dictionary) -> void:
-	var s = _scale()
 	var size = style["size"]
-	var font = _get_font(size)
-	while size > style.get("min_size", size) and font.get_string_size(line_text).x / s > style.get("max_width", 999):
+	var font = _ref_font(size)
+	while size > style.get("min_size", size) and _width(font, line_text) > style.get("max_width", 999):
 		size -= 0.5
-		font = _get_font(size)
-	var width = font.get_string_size(line_text).x / s
+		font = _ref_font(size)
+	var width = _width(font, line_text)
 	var center_x = english.position.x + english.size.x / 2.0
-	_draw_text(font, _to_local(Vector2(center_x - width / 2.0, _baseline_for_center(english, font))), line_text, style["color"], false, false)
+	_draw_text(font, Vector2(center_x - width / 2.0, _baseline_for_center(english, font)), line_text, style["color"], false, false)
 
 #stretches the text-free part of a band over its text
 func _cover_stretch(texture: Texture, band: Dictionary) -> void:
@@ -298,28 +355,24 @@ static func _subtract_rects(rect: Rect2, holes: Array) -> Array:
 
 #baseline (card units) that vertically centers a font's text on a rect
 func _baseline_for_center(rect: Rect2, font: Font) -> float:
-	var s = _scale()
-	return rect.position.y + rect.size.y / 2.0 + (font.get_ascent() - font.get_descent()) / 2.0 / s
+	return rect.position.y + rect.size.y / 2.0 + (font.get_ascent() - font.get_descent()) / 2.0 / REF_PX_PER_UNIT
 
 #name: where the English name was (centered, or for vertical titles ending
 #where it ended), smaller if too long. The printed star of unique cards is
 #copied from the image next to the Korean name
 func _draw_name(name_text: String, title: Dictionary, style: Dictionary, texture: Texture, is_unique: bool) -> void:
-	var s = _scale()
 	var size = style["size"]
-	var font = _get_font(size)
-	while size > style["min_size"] and font.get_string_size(name_text).x / s > style["max_width"]:
+	var font = _ref_font(size)
+	while size > style["min_size"] and _width(font, name_text) > style["max_width"]:
 		size -= 0.5
-		font = _get_font(size)
-	var width = font.get_string_size(name_text).x / s
+		font = _ref_font(size)
+	var width = _width(font, name_text)
 	var english: Rect2 = title["text"]
 	if title.get("vertical", false):
 		#reads upwards: rotated -90 degrees, glyph tops towards the left
 		var vcenter_x = english.position.x + english.size.x / 2.0
-		var baseline_x = vcenter_x + (font.get_ascent() - font.get_descent()) / 2.0 / s
-		draw_set_transform(_to_local(Vector2(baseline_x, english.end.y)), -PI / 2, Vector2(1, 1))
-		_draw_text(font, Vector2.ZERO, name_text, style["color"], true, false)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
+		var baseline_x = vcenter_x + (font.get_ascent() - font.get_descent()) / 2.0 / REF_PX_PER_UNIT
+		_draw_text(font, Vector2(baseline_x, english.end.y), name_text, style["color"], true, false, -PI / 2)
 		return
 	var center_x = english.position.x + english.size.x / 2.0
 	var baseline = _baseline_for_center(english, font)
@@ -328,12 +381,13 @@ func _draw_name(name_text: String, title: Dictionary, style: Dictionary, texture
 		var gap = 4.0
 		var start_x = center_x - (marker.size.x + gap + width) / 2.0
 		draw_texture_rect_region(texture, _to_local_rect(Rect2(start_x, marker.position.y, marker.size.x, marker.size.y)), _to_texture_rect(marker, texture))
-		_draw_text(font, _to_local(Vector2(start_x + marker.size.x + gap, baseline)), name_text, style["color"], true, false)
+		_draw_text(font, Vector2(start_x + marker.size.x + gap, baseline), name_text, style["color"], true, false)
 		return
-	_draw_text(font, _to_local(Vector2(center_x - width / 2.0, baseline)), name_text, style["color"], true, false)
+	_draw_text(font, Vector2(center_x - width / 2.0, baseline), name_text, style["color"], true, false)
 
 #lays out the ability text then the flavor, shrunk together until they fit
-#above bottom_y. ok is false when they don't fit even at the minimum size
+#above bottom_y. ok is false when they don't fit even at the minimum size.
+#Card units only: the result doesn't depend on the display size
 func _fit_text(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: float, keep_out := []) -> Dictionary:
 	var ability_style = template["ability_style"]
 	var flavor_style = template["flavor_style"]
@@ -346,15 +400,17 @@ func _fit_text(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: 
 	var result = {}
 	while true:
 		result = {"ok": false, "size": size, "flavor_size": 0.0, "flavor_layout": {}}
-		result["ability_layout"] = _layout(ability_runs, _get_font(size), ability_style["left"], ability_style["right"], top_y,
+		result["ability_layout"] = _layout(ability_runs, _ref_font(size), ability_style["left"], ability_style["right"], top_y,
 				size * ability_style["line_height"], ability_style.get("paragraph_gap", 0.0), keep_out)
 		var bottom = result["ability_layout"]["bottom"]
 		if flavor_runs:
-			var fsize = max(flavor_style["min_size"], size * ratio)
+			#flavor sizes stay multiples of 0.5 (exact reference font sizes)
+			var fsize = max(flavor_style["min_size"], stepify(size * ratio, 0.5))
 			result["flavor_size"] = fsize
-			result["flavor_layout"] = _layout(flavor_runs, _get_font(fsize), flavor_style["left"], flavor_style["right"],
+			result["flavor_layout"] = _layout(flavor_runs, _ref_font(fsize), flavor_style["left"], flavor_style["right"],
 					bottom + flavor_style["gap"], fsize * flavor_style["line_height"], 0.0, keep_out)
 			bottom = result["flavor_layout"]["bottom"]
+		result["bottom"] = bottom
 		if bottom <= bottom_y:
 			result["ok"] = true
 			return result
@@ -365,32 +421,35 @@ func _fit_text(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: 
 
 #draws the lines of a layout (see _layout)
 func _draw_lines(layout: Dictionary, font: DynamicFont, left: float, color: Color) -> void:
-	var s = _scale()
+	var ascent = font.get_ascent() / REF_PX_PER_UNIT
+	var icon_size = font.get_height() / REF_PX_PER_UNIT * 0.95
 	for line in layout["lines"]:
-		var baseline = line["y"] + font.get_ascent() / s
+		var baseline = line["y"] + ascent
 		for run in line["runs"]:
-			var pos = _to_local(Vector2(left + run["x"], baseline))
+			var x = left + run["x"]
 			if run.has("icon"):
-				var icon_size = font.get_height() * 0.95
-				draw_texture_rect(run["icon"], Rect2(pos - Vector2(0, font.get_ascent() * 0.9), Vector2(icon_size, icon_size)), false)
+				draw_texture_rect(run["icon"], _to_local_rect(Rect2(x, baseline - ascent * 0.9, icon_size, icon_size)), false)
 			else:
-				_draw_text(font, pos, run["text"], color, run["bold"], run["italic"])
+				_draw_text(font, Vector2(x, baseline), run["text"], color, run["bold"], run["italic"])
 
-func _draw_text(font: Font, pos: Vector2, line_text: String, color: Color, bold: bool, italic: bool) -> void:
-	if italic:
-		#skew around the baseline: x' = x - skew * (y - baseline)
-		draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-ITALIC_SKEW, 1), Vector2(ITALIC_SKEW * pos.y, 0)))
-	draw_string(font, pos, line_text, color)
+#draws a text with its reference font: pos is the baseline start in card
+#units; the font is scaled to the display (and skewed for italic, rotated
+#for vertical names) by the draw transform
+func _draw_text(font: Font, pos: Vector2, line_text: String, color: Color, bold: bool, italic: bool, rotation := 0.0) -> void:
+	var k = _scale() / REF_PX_PER_UNIT
+	var x_axis = Vector2(k, 0).rotated(rotation)
+	var y_axis = Vector2(-ITALIC_SKEW * k if italic else 0.0, k).rotated(rotation)
+	draw_set_transform_matrix(Transform2D(x_axis, y_axis, _to_local(pos)))
+	draw_string(font, Vector2.ZERO, line_text, color)
 	if bold:
-		draw_string(font, pos + Vector2(max(0.6, font.size * 0.05), 0), line_text, color)
-	if italic:
-		draw_set_transform_matrix(Transform2D.IDENTITY)
+		#same thickening as before: 5% of the size, at least 0.6 screen pixel
+		draw_string(font, Vector2(max(0.6 / k, font.size * 0.05), 0), line_text, color)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 #word wrap (card units): lines of runs, each line with its y and each run
 #with its x. "\n" starts a new paragraph (extra space: paragraph_gap line).
 #Lines next to a keep_out area (e.g. an ally's health) are narrower
 func _layout(runs: Array, font: DynamicFont, left: float, right: float, top_y: float, line_height: float, paragraph_gap: float, keep_out: Array) -> Dictionary:
-	var s = _scale()
 	var lines = [{"y": top_y, "runs": []}]
 	var x = 0.0
 	for run in runs:
@@ -400,9 +459,9 @@ func _layout(runs: Array, font: DynamicFont, left: float, right: float, top_y: f
 			continue
 		var width = 0.0
 		if run.has("icon"):
-			width = font.get_height() * 1.05 / s
+			width = font.get_height() * 1.05 / REF_PX_PER_UNIT
 		else:
-			width = font.get_string_size(run["text"]).x / s
+			width = _width(font, run["text"])
 		if x > 0 and x + width > _line_width(lines.back()["y"], line_height, left, right, keep_out):
 			lines.append({"y": lines.back()["y"] + line_height, "runs": []})
 			x = 0.0
@@ -410,6 +469,7 @@ func _layout(runs: Array, font: DynamicFont, left: float, right: float, top_y: f
 				continue
 		var placed = run.duplicate()
 		placed["x"] = x
+		placed["width"] = width
 		lines.back()["runs"].append(placed)
 		x += width
 	return {"lines": lines, "bottom": lines.back()["y"] + line_height}
