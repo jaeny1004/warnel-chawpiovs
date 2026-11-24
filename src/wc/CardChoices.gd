@@ -66,6 +66,14 @@ func _ready():
 				
 		menu.add_child(button)
 		
+	#also find options by their key (the original English text), which is
+	#what tests and recorded games use, whatever the language. Button texts
+	#registered above keep priority
+	for j in items.size():
+		var code_l = items[j].code.to_lower()
+		if !text_to_id.has(code_l):
+			text_to_id[code_l] = 0 if items[j].code == "cancel" else j + 1
+
 	cfc.default_button_focus(menu)
 	self.rect_scale = Vector2(SCALE, SCALE)
 
@@ -113,9 +121,6 @@ func force_select_by_title(keyword: String):
 	select_by_title(keyword)
 
 func select_by_title(keyword):
-	
-	GameRecorder.add_entry(GameRecorder.ACTIONS.CHOOSE, keyword)
-
 	var forced = rules.get("forced", false)	
 	var is_valid_entry = false
 	var id = text_to_id.get(keyword.to_lower(), -1)
@@ -131,6 +136,15 @@ func select_by_title(keyword):
 		is_valid_entry = true
 		id = 0
 	
+	#record the option key rather than the (translated) button text,
+	#so that a recorded game can be replayed in any language
+	var recorded_value = keyword
+	if id > 0:
+		recorded_value = items[id-1].code
+	elif id == 0 and is_valid_entry:
+		recorded_value = "cancel"
+	GameRecorder.add_entry(GameRecorder.ACTIONS.CHOOSE, recorded_value)
+
 	id_selected = id
 	
 	if id_selected > 0:
