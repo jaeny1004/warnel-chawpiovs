@@ -5932,7 +5932,30 @@ const section_name_tr := {
 		"special": "especial",
 		"when revealed (alter-ego)": "cuando se muestre esta carta (alter ego)",
 		"when revealed (hero)": "cuando se muestre esta carta (héroe)",
-	}	
+	},
+	#must match the bold section names used in Lang/card_data_ko.json
+	"ko": {
+		"action": "행동",
+		"response": "대응",
+		"hero response": "영웅 대응",
+		"hero action": "영웅 행동",
+		"hero interrupt": "영웅 개입",
+		"interrupt": "개입",
+		"when defeated": "격파 시",
+		"when revealed": "공개 시",
+		"alter-ego action": "얼터 에고 행동",
+		"alter-ego response": "얼터 에고 대응",
+		"alter-ego interrupt": "얼터 에고 개입",
+		"forced response": "강제 대응",
+		"forced interrupt": "강제 개입",
+		"forced interrupt (hero)": "강제 개입 (영웅)",
+		"forced interrupt (alter-ego)": "강제 개입 (얼터 에고)",
+		"special": "특수",
+		"boost": "부스트",
+		"resource": "자원",
+		"when revealed (alter-ego)": "공개 시 (얼터 에고)",
+		"when revealed (hero)": "공개 시 (영웅)",
+	}
 }
 func get_printed_text(section = "", locale = ""):
 	if !locale:
