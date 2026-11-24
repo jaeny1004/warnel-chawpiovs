@@ -1,6 +1,10 @@
 # PROTOTYPE: draws the Korean name, type, traits and ability text directly
 # on top of a card image, hiding the English text printed on it.
-# Only in KO, only for the cards listed in KoreanCardLayout.ENABLED_CARDS.
+# Only in KO, for the cards accepted by KoreanCardLayout.should_apply().
+#
+# Safety: every part (name, subname, type, text box) is drawn only when it
+# can be done safely; otherwise that part keeps the English printed text,
+# and the reason is kept in `diagnostics` (also printed once per card).
 #
 # Where to draw comes from KoreanCardLayout.gd: a template per card type,
 # plus measurements made on the card image (no per-card coordinates).
@@ -35,17 +39,21 @@ const ITALIC_SKEW := 0.18
 
 var card_id := ""
 var art: TextureRect = null
+#why some parts were not drawn: {part: reason}
+var diagnostics := {}
 var _fonts := {}
 #textures used by _draw() must stay referenced: draw commands only keep
 #their RID, a texture freed after _draw() is drawn as nothing
 var _icons := {}
 
 static func is_enabled_for(id: String) -> bool:
-	if !Layout.is_enabled_card(id):
-		return false
 	if TranslationServer.get_locale() != OVERLAY_LOCALE:
 		return false
-	return cfc.card_translations.get(OVERLAY_LOCALE, {}).has(id)
+	var card_data = cfc.get_card_by_id(id)
+	if !card_data:
+		return false
+	var has_korean_data = cfc.card_translations.get(OVERLAY_LOCALE, {}).has(id)
+	return Layout.should_apply(id, card_data.get("type_code", ""), has_korean_data) == ""
 
 func setup(id: String, art_node: TextureRect) -> void:
 	card_id = id
@@ -90,6 +98,7 @@ func _get_texts(card_data: Dictionary) -> Dictionary:
 	var ko_data = cfc.card_translations.get(OVERLAY_LOCALE, {}).get(card_id, {})
 	var result = {
 		"name": ko_data.get("Name", ""),
+		"subname": ko_data.get("subname", ""),
 		"ability": "",
 		"flavor": ko_data.get("flavor", ""),
 		"type": "",
@@ -120,55 +129,95 @@ func _get_texts(card_data: Dictionary) -> Dictionary:
 # drawing
 #
 func _draw() -> void:
+	diagnostics = {}
 	if !art or !art.texture or !art.visible:
 		return
 	var card_data = cfc.get_card_by_id(card_id)
 	if !card_data:
 		return
+	#only over English card images (images_fr, images_es... are printed in
+	#their language, and a Korean image would need no overlay)
+	var art_filename = get_parent().get("art_filename")
+	if art_filename and !("Sets/images/" in art_filename):
+		_fail("image", "not an English card image: " + str(art_filename))
+		return
 	var template = Layout.get_template(card_id, card_data.get("type_code", ""))
-	var analysis = Layout.analyze(card_id, art.texture, template)
-	if !analysis:
+	var has_subname = card_data.get("subname", "") != ""
+	var analysis = Layout.analyze(card_id, art.texture, template, has_subname)
+	if analysis.has("error"):
+		_fail("image", analysis["error"])
 		return
 	var texts = _get_texts(card_data)
 	var texture = art.texture
 
-	#which paragraph of the text box is which, from the card data
-	var box = analysis["text_box"]
-	var clusters: Array = box["clusters"]
+	#title (and subname): only with a Korean name
+	var title = analysis.get("title", {})
+	var title_ok = texts["name"] != "" and Layout.part_ok(title)
+	if texts["name"] and !title_ok:
+		_fail("title", title.get("error", "not measured"))
+	#subname: the English one stays printed unless a Korean subname exists
+	var subname = analysis.get("subname", {})
+	var subname_ok = title_ok and texts["subname"] != "" and Layout.part_ok(subname)
+	if title_ok and texts["subname"] and !subname_ok:
+		_fail("subname", subname.get("error", "not measured"))
+	var tag = analysis.get("type_tag", {})
+	var type_ok = texts["type"] != "" and Layout.part_ok(tag)
+	if texts["type"] and !type_ok:
+		_fail("type", tag.get("error", "not measured"))
+
+	#text box: which paragraph is which, from the card data; the Korean text
+	#must fit before anything is hidden
+	var box = analysis.get("text_box", {})
+	var box_ok = texts["ability"] != ""
 	var has_traits = card_data.get("traits", "") != ""
 	var has_flavor = card_data.get("flavor", "") != ""
-	#at least: traits, ability (one or more paragraphs), flavor
-	var expected = 1 + int(has_traits) + int(has_flavor)
-	var box_ok = clusters.size() >= expected and texts["ability"] != "" \
-			and (!has_flavor or texts["flavor"] != "")
-	#a subname is printed inside the horizontal title band: not handled,
-	#the English title is kept
-	var title = analysis["title"]
-	var title_ok = texts["name"] != "" and (title.get("vertical", false) or card_data.get("subname", "") == "")
 	var traits_rect := Rect2()
 	var ability_rect := Rect2()
+	var fit = {}
+	if box_ok and !Layout.part_ok(box):
+		box_ok = false
+		_fail("text_box", box.get("error", "not measured"))
+	elif box_ok and has_flavor and !texts["flavor"]:
+		box_ok = false
+		_fail("text_box", "flavor not translated")
 	if box_ok:
-		if has_traits:
-			traits_rect = clusters[0]
-		ability_rect = clusters[int(has_traits)]
+		var clusters: Array = box["clusters"]
+		#at least: traits, ability (one or more paragraphs), flavor
+		var expected = 1 + int(has_traits) + int(has_flavor)
+		if clusters.size() < expected:
+			box_ok = false
+			_fail("text_box", "%d paragraphs found, at least %d expected (paragraphs too close?)" % [clusters.size(), expected])
+		else:
+			if has_traits:
+				traits_rect = clusters[0]
+			ability_rect = clusters[int(has_traits)]
+			fit = _fit_text(texts, template, ability_rect.position.y, template["text_box"]["region"].end.y - 2, box["keep_out"])
+			if !fit["ok"]:
+				box_ok = false
+				_fail("text_box", "Korean text too long, even at the minimum font size")
 
 	#1. hide the English text
 	if title_ok:
 		_cover_stretch(texture, title)
-	if texts["type"] and analysis["type_tag"]:
-		_cover_stretch(texture, analysis["type_tag"])
+	if subname_ok:
+		_cover_stretch(texture, subname)
+	if type_ok:
+		_cover_stretch(texture, tag)
 	if box_ok:
 		var top = ability_rect.position.y
 		if has_traits and texts["traits"]:
 			top = traits_rect.position.y
-		var bottom = clusters.back().end.y
+		var bottom = box["clusters"].back().end.y
 		_cover_rows(texture, Rect2(box["left"], top - 2, box["width"], bottom - top + 4), box["source_rows"], box["keep_out"])
 
 	#2. Korean texts
 	if title_ok:
 		_draw_name(texts["name"], title, template["name_style"], texture, card_data.get("is_unique", false))
-	if texts["type"] and analysis["type_tag"]:
-		var tag_rect: Rect2 = analysis["type_tag"]["text"]
+	if subname_ok:
+		var sub_style = template.get("subname_style", template["name_style"])
+		_draw_centered(texts["subname"], subname["text"], sub_style)
+	if type_ok:
+		var tag_rect: Rect2 = tag["text"]
 		var type_style = template["type_style"]
 		var type_font = _get_font(type_style["size"])
 		_draw_text(type_font, _to_local(Vector2(tag_rect.position.x, _baseline_for_center(tag_rect, type_font))), texts["type"], type_style["color"], true, false)
@@ -179,7 +228,38 @@ func _draw() -> void:
 			var width = traits_font.get_string_size(texts["traits"]).x / _scale()
 			var center_x = traits_rect.position.x + traits_rect.size.x / 2.0
 			_draw_text(traits_font, _to_local(Vector2(center_x - width / 2.0, _baseline_for_center(traits_rect, traits_font))), texts["traits"], traits_style["color"], true, true)
-		_draw_ability_and_flavor(texts, template, ability_rect.position.y, template["text_box"]["region"].end.y - 2, box["keep_out"])
+		_draw_lines(fit["ability_layout"], _get_font(fit["size"]), template["ability_style"]["left"], template["ability_style"]["color"])
+		if fit["flavor_layout"]:
+			_draw_lines(fit["flavor_layout"], _get_font(fit["flavor_size"]), template["flavor_style"]["left"], template["flavor_style"]["color"])
+	_report_diagnostics()
+
+#a part kept in English, and why
+func _fail(part: String, reason: String) -> void:
+	diagnostics[part] = reason
+
+#printed once per card and reason set (draws happen often)
+func _report_diagnostics() -> void:
+	if !diagnostics:
+		return
+	if !Engine.has_meta("korean_overlay_diagnostics"):
+		Engine.set_meta("korean_overlay_diagnostics", {})
+	var all: Dictionary = Engine.get_meta("korean_overlay_diagnostics")
+	if all.get(card_id, {}).hash() == diagnostics.hash():
+		return
+	all[card_id] = diagnostics.duplicate()
+	print("[korean overlay] %s kept in English: %s" % [card_id, str(diagnostics)])
+
+#a single line centered on where the English text was, smaller if too wide
+func _draw_centered(line_text: String, english: Rect2, style: Dictionary) -> void:
+	var s = _scale()
+	var size = style["size"]
+	var font = _get_font(size)
+	while size > style.get("min_size", size) and font.get_string_size(line_text).x / s > style.get("max_width", 999):
+		size -= 0.5
+		font = _get_font(size)
+	var width = font.get_string_size(line_text).x / s
+	var center_x = english.position.x + english.size.x / 2.0
+	_draw_text(font, _to_local(Vector2(center_x - width / 2.0, _baseline_for_center(english, font))), line_text, style["color"], false, false)
 
 #stretches the text-free part of a band over its text
 func _cover_stretch(texture: Texture, band: Dictionary) -> void:
@@ -252,8 +332,9 @@ func _draw_name(name_text: String, title: Dictionary, style: Dictionary, texture
 		return
 	_draw_text(font, _to_local(Vector2(center_x - width / 2.0, baseline)), name_text, style["color"], true, false)
 
-#ability text then flavor, shrunk together until they fit above bottom_y
-func _draw_ability_and_flavor(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: float, keep_out := []) -> void:
+#lays out the ability text then the flavor, shrunk together until they fit
+#above bottom_y. ok is false when they don't fit even at the minimum size
+func _fit_text(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: float, keep_out := []) -> Dictionary:
 	var ability_style = template["ability_style"]
 	var flavor_style = template["flavor_style"]
 	var ability_runs = _parse_runs(texts["ability"])
@@ -262,24 +343,25 @@ func _draw_ability_and_flavor(texts: Dictionary, template: Dictionary, top_y: fl
 		flavor_runs = _parse_runs("[i]" + texts["flavor"] + "[/i]")
 	var ratio = flavor_style["size"] / ability_style["size"]
 	var size = ability_style["size"]
-	var ability_layout = {}
-	var flavor_layout = {}
-	var fsize = 0.0
+	var result = {}
 	while true:
-		ability_layout = _layout(ability_runs, _get_font(size), ability_style["left"], ability_style["right"], top_y,
+		result = {"ok": false, "size": size, "flavor_size": 0.0, "flavor_layout": {}}
+		result["ability_layout"] = _layout(ability_runs, _get_font(size), ability_style["left"], ability_style["right"], top_y,
 				size * ability_style["line_height"], ability_style.get("paragraph_gap", 0.0), keep_out)
-		var bottom = ability_layout["bottom"]
+		var bottom = result["ability_layout"]["bottom"]
 		if flavor_runs:
-			fsize = max(flavor_style["min_size"], size * ratio)
-			flavor_layout = _layout(flavor_runs, _get_font(fsize), flavor_style["left"], flavor_style["right"],
+			var fsize = max(flavor_style["min_size"], size * ratio)
+			result["flavor_size"] = fsize
+			result["flavor_layout"] = _layout(flavor_runs, _get_font(fsize), flavor_style["left"], flavor_style["right"],
 					bottom + flavor_style["gap"], fsize * flavor_style["line_height"], 0.0, keep_out)
-			bottom = flavor_layout["bottom"]
-		if bottom <= bottom_y or size <= ability_style["min_size"]:
-			break
+			bottom = result["flavor_layout"]["bottom"]
+		if bottom <= bottom_y:
+			result["ok"] = true
+			return result
+		if size <= ability_style["min_size"]:
+			return result
 		size -= 0.5
-	_draw_lines(ability_layout, _get_font(size), ability_style["left"], ability_style["color"])
-	if flavor_layout:
-		_draw_lines(flavor_layout, _get_font(fsize), flavor_style["left"], flavor_style["color"])
+	return result
 
 #draws the lines of a layout (see _layout)
 func _draw_lines(layout: Dictionary, font: DynamicFont, left: float, color: Color) -> void:

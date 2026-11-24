@@ -15,9 +15,12 @@ const CARD_UNITS := Vector2(300, 419)
 #not handled: no overlay for them
 const MAX_ASPECT_DIFFERENCE := 0.02
 
-#cards that get the overlay (rollout list, not coordinates). The template
-#comes from the card's type_code
-const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "01091", "01008"]
+#which cards get the overlay. The template always comes from the card's
+#type_code, and a card always needs Korean data (Lang/card_data_ko.json).
+#- "allowlist": only the cards of ENABLED_CARDS (current, verified cards)
+#- "auto": every card with Korean data and a template (not enabled yet)
+const ROLLOUT_MODE := "allowlist"
+const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "01091", "01008", "01002", "01092", "01007"]
 
 #shared styles (card units). The text box of allies, supports and upgrades
 #ends at x 274: their frame has a dark line at x 284+ (events: none)
@@ -53,6 +56,11 @@ const TEMPLATES := {
 		#text, stays white. Unique allies have a printed star before the
 		#name, moved next to the Korean name
 		"title": {"region": Rect2(62, 15, 204, 21), "ink_rows": Vector2(17, 34), "ink": "dark", "unique_marker": true, "source_uniform": true},
+		#allies with a subname (Black Cat / FELICIA HARDY): the name is printed
+		#higher (y 16-31) and the subname under it (y 34-39), both in the band
+		"title_with_subname": {"region": Rect2(62, 12, 204, 21), "ink_rows": Vector2(14, 32), "ink": "dark", "unique_marker": true, "source_uniform": true},
+		"subname": {"region": Rect2(62, 33, 204, 9), "ink_rows": Vector2(33, 40), "ink": "dark", "source_uniform": true},
+		"subname_style": {"size": 8.5, "min_size": 7.0, "color": Color("3a3637"), "max_width": 180},
 		"type_tag": TYPE_TAG,
 		#text goes lower than on events (down to y 375: region ends at 377)
 		"text_box": {"region": Rect2(22, 254, 256, 123), "ink_columns": Vector2(26, 274), "ink": "dark",
@@ -101,6 +109,18 @@ const CARD_OVERRIDES := {}
 static func is_enabled_card(card_id: String) -> bool:
 	return card_id in ENABLED_CARDS
 
+#"" when the overlay can be used for this card, else the reason why not.
+#Only looks at data (rollout, translation, template): the image is checked
+#later by analyze()
+static func should_apply(card_id: String, type_code: String, has_korean_data: bool) -> String:
+	if !has_korean_data:
+		return "no Korean data"
+	if !TEMPLATES.has(type_code):
+		return "no template for type " + type_code
+	if ROLLOUT_MODE == "allowlist" and !(card_id in ENABLED_CARDS):
+		return "not in ENABLED_CARDS"
+	return ""
+
 static func get_template(card_id: String, type_code: String) -> Dictionary:
 	if !TEMPLATES.has(type_code):
 		return {}
@@ -109,39 +129,52 @@ static func get_template(card_id: String, type_code: String) -> Dictionary:
 		template[key] = CARD_OVERRIDES[card_id][key]
 	return template
 
-#measures the English text on the card image. Returns {} when the image
-#doesn't look like the template (then no overlay is drawn).
+#measures the English text on the card image: one entry per part (title,
+#subname, type_tag, text_box). A part that can't be measured safely holds
+#{"error": reason} instead: the overlay then keeps the English for it.
+#An image that doesn't fit at all gives {"error": reason}.
 #Results are cached per card and texture size (Engine metadata: GDScript 3
 #has no static variables)
-static func analyze(card_id: String, texture: Texture, template: Dictionary) -> Dictionary:
+static func analyze(card_id: String, texture: Texture, template: Dictionary, has_subname := false) -> Dictionary:
 	if !texture or !template:
-		return {}
+		return {"error": "no texture or template"}
 	var size = texture.get_size()
 	if abs(size.x / size.y - CARD_UNITS.x / CARD_UNITS.y) > MAX_ASPECT_DIFFERENCE:
-		return {}
+		return {"error": "image aspect ratio %s (another image server?)" % str(size)}
 	if !Engine.has_meta("korean_card_layout_cache"):
 		Engine.set_meta("korean_card_layout_cache", {})
 	var cache: Dictionary = Engine.get_meta("korean_card_layout_cache")
-	var key = card_id + "_" + str(size)
+	var key = card_id + "_" + str(size) + ("_sub" if has_subname else "")
 	if cache.has(key):
 		return cache[key]
 	var image: Image = texture.get_data()
 	if !image:
-		return {}
+		return {"error": "image data not readable"}
 	image.lock()
 	var k = size / CARD_UNITS
 	var result = {}
-	if template["title"].get("orientation", "") == "vertical":
-		result["title"] = _analyze_vertical_band(image, k, template["title"])
-	else:
-		result["title"] = _analyze_band(image, k, template["title"])
+	var title_spec = template["title"]
+	if has_subname:
+		if !template.has("title_with_subname"):
+			title_spec = {}
+			result["title"] = {"error": "subname: no title_with_subname in the template"}
+		else:
+			title_spec = template["title_with_subname"]
+			result["subname"] = _analyze_band(image, k, template["subname"])
+	if title_spec:
+		if title_spec.get("orientation", "") == "vertical":
+			result["title"] = _analyze_vertical_band(image, k, title_spec)
+		else:
+			result["title"] = _analyze_band(image, k, title_spec)
 	result["type_tag"] = _analyze_band(image, k, template["type_tag"])
 	result["text_box"] = _analyze_text_box(image, k, template["text_box"])
 	image.unlock()
-	if !result["title"] or !result["text_box"]:
-		result = {}
 	cache[key] = result
 	return result
+
+#true when an analyzed part can be used
+static func part_ok(part) -> bool:
+	return typeof(part) == TYPE_DICTIONARY and !part.empty() and !part.has("error")
 
 static func _is_ink(image: Image, k: Vector2, x: float, y: float, ink: String, keep_out := []) -> bool:
 	for r in keep_out:
@@ -193,7 +226,7 @@ static func _analyze_band(image: Image, k: Vector2, spec: Dictionary) -> Diction
 	var first = ink_columns.find(true)
 	var last = ink_columns.find_last(true)
 	if first < 0:
-		return {}
+		return {"error": "no text found"}
 	var source_flags = ink_columns
 	if spec.get("source_uniform", false):
 		#bands with a horizontal gradient at their ends: only the columns as
@@ -201,7 +234,7 @@ static func _analyze_band(image: Image, k: Vector2, spec: Dictionary) -> Diction
 		source_flags = _non_background_columns(image, k, region, rows, ink_columns)
 	var clean = _widest_clean_run(source_flags)
 	if !clean:
-		return {}
+		return {"error": "no text-free background to hide the text with"}
 	var x0 = region.position.x
 	var cover_start = max(region.position.x, x0 + first - 2)
 	var result = {
@@ -261,10 +294,10 @@ static func _analyze_vertical_band(image: Image, k: Vector2, spec: Dictionary) -
 	var first = ink_rows.find(true)
 	var last = ink_rows.find_last(true)
 	if first < 0:
-		return {}
+		return {"error": "no text found"}
 	var clean = _widest_clean_run(ink_rows)
 	if !clean:
-		return {}
+		return {"error": "no text-free background to hide the text with"}
 	var y0 = region.position.y
 	var cover_start = max(region.position.y, y0 + first - 2)
 	return {
@@ -304,7 +337,7 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 	if start >= 0:
 		clusters.append(Vector2(start, last_ink))
 	if !clusters:
-		return {}
+		return {"error": "no text found"}
 	var y0 = region.position.y
 	var result_clusters = []
 	for c in clusters:
@@ -347,8 +380,10 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 				best = r
 		if best.y - best.x >= 4:
 			break
-	if best.y - best.x < 4 or !result_clusters:
-		return {}
+	if !result_clusters:
+		return {"error": "no text found"}
+	if best.y - best.x < 4:
+		return {"error": "no text-free rows to hide the text with"}
 	return {
 		"clusters": result_clusters,
 		"source_rows": Vector2(y0 + best.x, y0 + best.y),
