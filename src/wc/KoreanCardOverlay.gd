@@ -60,6 +60,9 @@ var _fonts := {}
 #textures used by _draw() must stay referenced: draw commands only keep
 #their RID, a texture freed after _draw() is drawn as nothing
 var _icons := {}
+#the template being drawn is "rotated" (horizontal cards: see
+#KoreanCardLayout): its coordinates are in landscape units
+var _rotated := false
 
 static func is_enabled_for(id: String) -> bool:
 	if TranslationServer.get_locale() != OVERLAY_LOCALE:
@@ -95,6 +98,22 @@ func _to_local_rect(r: Rect2) -> Rect2:
 func _to_texture_rect(r: Rect2, texture: Texture) -> Rect2:
 	var k = texture.get_size() / Layout.CARD_UNITS
 	return Rect2(r.position * k, r.size * k)
+
+#template coordinates ("logical": the card as it is read) -> card units.
+#Same for portrait cards; a rotated (horizontal) card is stored turned a
+#quarter turn: landscape (u, v) is portrait (v, 419 - u)
+func _card_rect(r: Rect2) -> Rect2:
+	if !_rotated:
+		return r
+	return Rect2(r.position.y, Layout.CARD_UNITS.y - r.end.x, r.size.y, r.size.x)
+
+#template coordinates -> local coordinates, as a transform (for text and
+#icons, drawn turned with the card when it is rotated)
+func _logical_transform() -> Transform2D:
+	var s = _scale()
+	if _rotated:
+		return Transform2D(Vector2(0, -s), Vector2(s, 0), _to_local(Vector2(0, Layout.CARD_UNITS.y)))
+	return Transform2D(Vector2(s, 0), Vector2(0, s), _to_local(Vector2.ZERO))
 
 #the reference font of a size given in card units (independent of the
 #display: see REF_PX_PER_UNIT)
@@ -222,7 +241,9 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 	#text box: which paragraph is which, from the card data; the Korean text
 	#must fit before anything is hidden
 	var box = analysis.get("text_box", {})
-	var box_ok = texts["ability"] != ""
+	#cards without printed ability text (e.g. Rhino I: traits and flavor)
+	var has_text = _has(card_data, "text")
+	var box_ok = texts["ability"] != "" or (!has_text and texts["flavor"] != "")
 	if box_ok and !Layout.part_ok(box):
 		box_ok = false
 		diag["text_box"] = box.get("error", "not measured")
@@ -234,7 +255,7 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 		#at least: traits (unless on their own band), ability (one or more
 		#paragraphs), flavor
 		var in_box_traits = has_traits and !traits_band
-		var expected = 1 + int(in_box_traits) + int(has_flavor)
+		var expected = int(has_text) + int(in_box_traits) + int(has_flavor)
 		if clusters.size() < expected:
 			box_ok = false
 			diag["text_box"] = "%d paragraphs found, at least %d expected (paragraphs too close?)" % [clusters.size(), expected]
@@ -282,6 +303,7 @@ func _draw() -> void:
 	var template = plan["template"]
 	var analysis = plan["analysis"]
 	var texts = plan["texts"]
+	_rotated = template.get("rotated", false)
 
 	#1. hide the English text
 	if plan["title_ok"]:
@@ -346,7 +368,7 @@ func _draw_centered(line_text: String, english: Rect2, style: Dictionary, bold: 
 
 #stretches the text-free part of a band over its text
 func _cover_stretch(texture: Texture, band: Dictionary) -> void:
-	draw_texture_rect_region(texture, _to_local_rect(band["cover"]), _to_texture_rect(band["source"], texture))
+	draw_texture_rect_region(texture, _to_local_rect(_card_rect(band["cover"])), _to_texture_rect(_card_rect(band["source"]), texture))
 
 #repeats text-free rows of the text box over the text, around keep_out areas
 func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: Array) -> void:
@@ -356,8 +378,8 @@ func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: 
 		while y < piece.end.y:
 			var h = min(src_height, piece.end.y - y)
 			draw_texture_rect_region(texture,
-				_to_local_rect(Rect2(piece.position.x, y, piece.size.x, h)),
-				_to_texture_rect(Rect2(piece.position.x, source_rows.x, piece.size.x, h), texture))
+				_to_local_rect(_card_rect(Rect2(piece.position.x, y, piece.size.x, h))),
+				_to_texture_rect(_card_rect(Rect2(piece.position.x, source_rows.x, piece.size.x, h)), texture))
 			y += h
 
 #rect minus some rects: the remaining parts, as rects
@@ -406,14 +428,15 @@ func _draw_name(name_text: String, title: Dictionary, style: Dictionary, texture
 	if is_unique and marker:
 		var gap = 4.0
 		var start_x = center_x - (marker.size.x + gap + width) / 2.0
-		draw_texture_rect_region(texture, _to_local_rect(Rect2(start_x, marker.position.y, marker.size.x, marker.size.y)), _to_texture_rect(marker, texture))
+		draw_texture_rect_region(texture, _to_local_rect(_card_rect(Rect2(start_x, marker.position.y, marker.size.x, marker.size.y))), _to_texture_rect(_card_rect(marker), texture))
 		_draw_text(font, Vector2(start_x + marker.size.x + gap, baseline), name_text, style["color"], true, false)
 		return
 	_draw_text(font, Vector2(center_x - width / 2.0, baseline), name_text, style["color"], true, false)
 
-#lays out the ability text then the flavor, shrunk together until they fit
-#above bottom_y. ok is false when they don't fit even at the minimum size.
-#Card units only: the result doesn't depend on the display size
+#lays out the ability text then the flavor (the flavor first with the
+#template's flavor_first), shrunk together until they fit above bottom_y.
+#ok is false when they don't fit even at the minimum size. Either text can
+#be empty. Card units only: the result doesn't depend on the display size
 func _fit_text(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: float, keep_out := []) -> Dictionary:
 	var ability_style = template["ability_style"]
 	var flavor_style = template["flavor_style"]
@@ -422,20 +445,28 @@ func _fit_text(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: 
 	if texts["flavor"]:
 		flavor_runs = _parse_runs("[i]" + texts["flavor"] + "[/i]")
 	var ratio = flavor_style["size"] / ability_style["size"]
+	var flavor_first = template.get("flavor_first", false)
 	var size = ability_style["size"]
 	var result = {}
 	while true:
-		result = {"ok": false, "size": size, "flavor_size": 0.0, "flavor_layout": {}}
-		result["ability_layout"] = _layout(ability_runs, _ref_font(size), ability_style["left"], ability_style["right"], top_y,
-				size * ability_style["line_height"], ability_style.get("paragraph_gap", 0.0), keep_out)
-		var bottom = result["ability_layout"]["bottom"]
-		if flavor_runs:
-			#flavor sizes stay multiples of 0.5 (exact reference font sizes)
-			var fsize = max(flavor_style["min_size"], stepify(size * ratio, 0.5))
-			result["flavor_size"] = fsize
-			result["flavor_layout"] = _layout(flavor_runs, _ref_font(fsize), flavor_style["left"], flavor_style["right"],
-					bottom + flavor_style["gap"], fsize * flavor_style["line_height"], 0.0, keep_out)
-			bottom = result["flavor_layout"]["bottom"]
+		result = {"ok": false, "size": size, "flavor_size": 0.0, "flavor_layout": {},
+				"ability_layout": {"lines": [], "bottom": top_y}}
+		#flavor sizes stay multiples of 0.5 (exact reference font sizes)
+		var fsize = max(flavor_style["min_size"], stepify(size * ratio, 0.5))
+		var bottom = top_y
+		var placed = false
+		for part in (["flavor", "ability"] if flavor_first else ["ability", "flavor"]):
+			if part == "ability" and ability_runs:
+				result["ability_layout"] = _layout(ability_runs, _ref_font(size), ability_style["left"], ability_style["right"],
+						bottom + (flavor_style["gap"] if placed else 0.0), size * ability_style["line_height"], ability_style.get("paragraph_gap", 0.0), keep_out)
+				bottom = result["ability_layout"]["bottom"]
+				placed = true
+			elif part == "flavor" and flavor_runs:
+				result["flavor_size"] = fsize
+				result["flavor_layout"] = _layout(flavor_runs, _ref_font(fsize), flavor_style["left"], flavor_style["right"],
+						bottom + (flavor_style["gap"] if placed else 0.0), fsize * flavor_style["line_height"], 0.0, keep_out)
+				bottom = result["flavor_layout"]["bottom"]
+				placed = true
 		result["bottom"] = bottom
 		if bottom <= bottom_y:
 			result["ok"] = true
@@ -454,18 +485,20 @@ func _draw_lines(layout: Dictionary, font: DynamicFont, left: float, color: Colo
 		for run in line["runs"]:
 			var x = left + run["x"]
 			if run.has("icon"):
-				draw_texture_rect(run["icon"], _to_local_rect(Rect2(x, baseline - ascent * 0.9, icon_size, icon_size)), false)
+				draw_set_transform_matrix(_logical_transform())
+				draw_texture_rect(run["icon"], Rect2(x, baseline - ascent * 0.9, icon_size, icon_size), false)
+				draw_set_transform_matrix(Transform2D.IDENTITY)
 			else:
 				_draw_text(font, Vector2(x, baseline), run["text"], color, run["bold"], run["italic"])
 
-#draws a text with its reference font: pos is the baseline start in card
-#units; the font is scaled to the display (and skewed for italic, rotated
-#for vertical names) by the draw transform
+#draws a text with its reference font: pos is the baseline start in
+#template units; the font is scaled to the display (and skewed for italic,
+#rotated for vertical names, turned with rotated cards) by the draw transform
 func _draw_text(font: Font, pos: Vector2, line_text: String, color: Color, bold: bool, italic: bool, rotation := 0.0) -> void:
 	var k = _scale() / REF_PX_PER_UNIT
-	var x_axis = Vector2(k, 0).rotated(rotation)
-	var y_axis = Vector2(-ITALIC_SKEW * k if italic else 0.0, k).rotated(rotation)
-	draw_set_transform_matrix(Transform2D(x_axis, y_axis, _to_local(pos)))
+	var x_axis = Vector2(1.0, 0).rotated(rotation) / REF_PX_PER_UNIT
+	var y_axis = Vector2(-ITALIC_SKEW if italic else 0.0, 1.0).rotated(rotation) / REF_PX_PER_UNIT
+	draw_set_transform_matrix(_logical_transform() * Transform2D(x_axis, y_axis, pos))
 	draw_string(font, Vector2.ZERO, line_text, color)
 	if bold:
 		#same thickening as before: 5% of the size, at least 0.6 screen pixel

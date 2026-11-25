@@ -8,9 +8,14 @@
 # card image itself. Per-card overrides are possible but should stay rare.
 #
 # All coordinates are "card units": the card image scaled to 300x419.
+# Horizontal cards (main schemes) are stored turned a quarter turn in that
+# portrait image (their text reads upwards): their templates are "rotated",
+# with coordinates in LANDSCAPE_UNITS (the card as it is read), and are
+# analyzed on the image turned back (see analyze()).
 extends Reference
 
 const CARD_UNITS := Vector2(300, 419)
+const LANDSCAPE_UNITS := Vector2(419, 300)
 #images with another aspect ratio (other image servers, borders...) are
 #not handled: no overlay for them
 const MAX_ASPECT_DIFFERENCE := 0.02
@@ -23,7 +28,9 @@ const ROLLOUT_MODE := "allowlist"
 const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "01091", "01008", "01002", "01092", "01007",
 		#core set identities (both sides): Spider-Man, Captain Marvel, She-Hulk,
 		#Iron Man, Black Panther
-		"01001a", "01001b", "01010a", "01010b", "01019a", "01019b", "01029a", "01029b", "01040a", "01040b"]
+		"01001a", "01001b", "01010a", "01010b", "01019a", "01019b", "01029a", "01029b", "01040a", "01040b",
+		#encounter cards: Rhino (I), Hydra Mercenary, The Break-In! (1B)
+		"01094", "01101", "01097b"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -61,6 +68,51 @@ const IDENTITY_TEMPLATE := {
 	"traits_style": TRAITS_STYLE,
 	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 27, "right": 268, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
 	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 29, "right": 268, "color": Color("3c3a38"), "gap": 6},
+}
+
+#villains and minions (encounter cards), measured on Rhino (I, II) and Hydra
+#Mercenary: same frame. Name, stage number, SCH / ATK, the minion's health
+#badge, the boost icons and the footer (set number, HIT POINTS) stay as
+#printed; only the type tag and the text box are translated
+const ENCOUNTER_TEMPLATE := {
+	"keep_english": ["name"],
+	#dark tag under the name (VILLAIN, MINION): dark from x 0 to 79, text
+	#left aligned from x 13, y 45-52
+	"type_tag": {"region": Rect2(2, 42, 76, 12), "ink_rows": Vector2(43, 53), "ink": "light"},
+	#white box from y 247 (under its shaded top border) to y 390 (footer
+	#from y 393); traits are the first paragraph. Right side shaded from x
+	#275. The minion's health badge (x 228-268, y 205-258) overlaps its top
+	#right corner (villains have none there: the keep_out area holds no text)
+	#The traits line is only 6-7 rows above the text (Hydra Mercenary, Rhino
+	#II): the first paragraph (the one line of traits) ends at a 4 rows gap
+	"text_box": {"region": Rect2(10, 248, 264, 142), "ink_columns": Vector2(14, 272), "ink": "dark",
+			"keep_out": [Rect2(224, 200, 50, 62)], "first_paragraph_gap_rows": 3},
+	"type_style": TYPE_STYLE,
+	"traits_style": TRAITS_STYLE,
+	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 30, "right": 270, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 30, "right": 270, "color": Color("3c3a38"), "gap": 6},
+}
+
+#main schemes (rotated: LANDSCAPE_UNITS, as the card is read), measured on
+#The Break-In! 1B: the title, MAIN SCHEME tag, stage, threat values and set
+#number are outside the text panel and stay as printed. In the panel the
+#flavor comes first, then the rules text, printed bigger (lines 9-10 rows
+#apart: paragraphs are told apart by gaps over 12 rows)
+const MAIN_SCHEME_TEMPLATE := {
+	"rotated": true,
+	"keep_english": ["name"],
+	"flavor_first": true,
+	#dark tag under the title (MAIN SCHEME): small grey-white text at v 59-67
+	#(u 51-106 on 1B; elsewhere on other stages: text_inside then refuses a
+	#text cut by the region, and the tag stays in English)
+	"type_tag": {"region": Rect2(44, 57, 86, 12), "ink_rows": Vector2(58, 68), "ink": "light", "text_inside": true},
+	#white panel right of the art: u 17-187, v 80-200 (the threat box starts
+	#at v 200, the set number at v 215)
+	"text_box": {"region": Rect2(17, 80, 170, 120), "ink_columns": Vector2(19, 185), "ink": "dark", "paragraph_gap_rows": 12},
+	"type_style": TYPE_STYLE,
+	"traits_style": TRAITS_STYLE,
+	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 21, "right": 184, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 21, "right": 184, "color": Color("3c3a38"), "gap": 6},
 }
 
 const TEMPLATES := {
@@ -133,6 +185,9 @@ const TEMPLATES := {
 	},
 	"hero": IDENTITY_TEMPLATE,
 	"alter_ego": IDENTITY_TEMPLATE,
+	"villain": ENCOUNTER_TEMPLATE,
+	"minion": ENCOUNTER_TEMPLATE,
+	"main_scheme": MAIN_SCHEME_TEMPLATE,
 }
 
 #per card exceptions: same keys as a template, merged over it
@@ -177,14 +232,18 @@ static func analyze(card_id: String, texture: Texture, template: Dictionary, has
 	if !Engine.has_meta("korean_card_layout_cache"):
 		Engine.set_meta("korean_card_layout_cache", {})
 	var cache: Dictionary = Engine.get_meta("korean_card_layout_cache")
-	var key = card_id + "_" + str(size) + ("_sub" if has_subname else "")
+	var rotated = template.get("rotated", false)
+	var key = card_id + "_" + str(size) + ("_sub" if has_subname else "") + ("_rot" if rotated else "")
 	if cache.has(key):
 		return cache[key]
 	var image: Image = texture.get_data()
 	if !image:
 		return {"error": "image data not readable"}
-	image.lock()
 	var k = size / CARD_UNITS
+	if rotated:
+		image = _turned_to_landscape(image)
+		k = image.get_size() / LANDSCAPE_UNITS
+	image.lock()
 	var result = {}
 	#no title in the template: the name is never covered (identities)
 	var title_spec = template.get("title", {})
@@ -207,6 +266,22 @@ static func analyze(card_id: String, texture: Texture, template: Dictionary, has
 	result["text_box"] = _analyze_text_box(image, k, template["text_box"])
 	image.unlock()
 	cache[key] = result
+	return result
+
+#the image of a horizontal card as it is read: the portrait image turned a
+#quarter turn clockwise (landscape (u, v) = portrait (v, height - 1 - u))
+static func _turned_to_landscape(image: Image) -> Image:
+	var w = image.get_width()
+	var h = image.get_height()
+	var result = Image.new()
+	result.create(h, w, false, Image.FORMAT_RGBA8)
+	image.lock()
+	result.lock()
+	for u in h:
+		for v in w:
+			result.set_pixel(u, v, image.get_pixel(v, h - 1 - u))
+	result.unlock()
+	image.unlock()
 	return result
 
 #true when an analyzed part can be used
@@ -264,6 +339,10 @@ static func _analyze_band(image: Image, k: Vector2, spec: Dictionary) -> Diction
 	var last = ink_columns.find_last(true)
 	if first < 0:
 		return {"error": "no text found"}
+	#text_inside: the whole text must be in the region (else it may go on
+	#outside it, and would only be partly hidden)
+	if spec.get("text_inside", false) and (first == 0 or last == ink_columns.size() - 1):
+		return {"error": "text reaches the region border (cut?)"}
 	var source_flags = ink_columns
 	if spec.get("source_uniform", false):
 		#bands with a horizontal gradient at their ends: only the columns as
@@ -359,7 +438,10 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 				count += 1
 		ink_rows.append(count > 0)
 	#clusters = paragraphs: lines of a paragraph are 6-7 rows apart, while
-	#traits / ability / flavor are 10+ rows apart (measured on event cards)
+	#traits / ability / flavor are 10+ rows apart (measured on event cards;
+	#frames with bigger text set paragraph_gap_rows)
+	var gap_rows = spec.get("paragraph_gap_rows", 8)
+	var first_gap_rows = spec.get("first_paragraph_gap_rows", gap_rows)
 	var clusters = []
 	var start = -1
 	var last_ink = -100
@@ -367,7 +449,7 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		if ink_rows[i]:
 			if start < 0:
 				start = i
-			elif i - last_ink > 8:
+			elif i - last_ink > (first_gap_rows if clusters.empty() else gap_rows):
 				clusters.append(Vector2(start, last_ink))
 				start = i
 			last_ink = i
