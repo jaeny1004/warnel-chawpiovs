@@ -21,8 +21,9 @@ const MAX_ASPECT_DIFFERENCE := 0.02
 #- "auto": every card with Korean data and a template (not enabled yet)
 const ROLLOUT_MODE := "allowlist"
 const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "01091", "01008", "01002", "01092", "01007",
-		#Spider-Man / Peter Parker (both sides of the identity)
-		"01001a", "01001b"]
+		#core set identities (both sides): Spider-Man, Captain Marvel, She-Hulk,
+		#Iron Man, Black Panther
+		"01001a", "01001b", "01010a", "01010b", "01019a", "01019b", "01029a", "01029b", "01040a", "01040b"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
