@@ -126,6 +126,10 @@ func end_texture_transition():
 	shader_progress = 0.0
 	art_transition.material.set_shader_param("progress", 0.0)
 	card_owner.emit_signal("card_texture_changed", card_owner)
+	#the Korean overlay waits for the end of the transition (see its _draw())
+	var overlay = get_node_or_null("KoreanCardOverlay")
+	if overlay and overlay is KoreanCardOverlay:
+		overlay.update()
 
 func set_texture(receiver, texture):
 	receiver.texture = texture

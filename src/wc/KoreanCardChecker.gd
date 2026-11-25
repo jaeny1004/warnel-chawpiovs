@@ -4,7 +4,9 @@
 # so a report line says what the screen shows for that card.
 #
 # Verdicts:
-#   PASS     every printed English part is replaced by Korean
+#   PASS     every printed English part is replaced by Korean, except the
+#            parts kept in English by the localization policy (names of
+#            identities, subnames: kept_english column)
 #   PARTIAL  some parts are replaced, others stay in English (see reasons)
 #   FAIL     Korean data exists but nothing can be drawn safely, or the card
 #            image is missing / not usable
@@ -19,7 +21,7 @@ const Layout = preload("res://src/wc/KoreanCardLayout.gd")
 const OverlayScript = preload("res://src/wc/KoreanCardOverlay.gd")
 const OVERLAY_LOCALE := "ko"
 const COLUMNS := ["card_id", "name", "type", "korean_data", "active_in_game", "image",
-		"image_analysis", "text_fit", "verdict", "reasons"]
+		"image_analysis", "text_fit", "kept_english", "verdict", "reasons"]
 
 #an overlay node is needed for compute_plan() (fonts, text layout); it is
 #never added to the scene tree and never drawn
@@ -95,6 +97,7 @@ func check_card(card_id: String, extra_korean := {}) -> Dictionary:
 	_overlay.card_id = card_id
 	var plan = _overlay.compute_plan(card_data, ko_data, texture, path)
 	row["image_analysis"] = _analysis_summary(plan)
+	row["kept_english"] = PoolStringArray(plan["kept_english"]).join(", ")
 	if plan.has("fit"):
 		var fit = plan["fit"]
 		var lines = fit["ability_layout"]["lines"].size()
@@ -113,7 +116,7 @@ func check_card(card_id: String, extra_korean := {}) -> Dictionary:
 		row["reasons"] = "no Korean data"
 	elif !plan["image_ok"]:
 		row["verdict"] = "FAIL"
-	elif !(plan["title_ok"] or plan["subname_ok"] or plan["type_ok"] or plan["box_ok"]):
+	elif !(plan["title_ok"] or plan["type_ok"] or plan["traits_ok"] or plan["box_ok"]):
 		row["verdict"] = "FAIL"
 	elif plan["diagnostics"] or plan["untranslated"]:
 		row["verdict"] = "PARTIAL"
@@ -129,7 +132,7 @@ static func _analysis_summary(plan: Dictionary) -> String:
 	var analysis = plan["analysis"]
 	var items = []
 	var errors = 0
-	for part in ["title", "subname", "type_tag", "text_box"]:
+	for part in ["title", "type_tag", "traits", "text_box"]:
 		if !analysis.has(part):
 			continue
 		if Layout.part_ok(analysis[part]):

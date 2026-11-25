@@ -2,17 +2,19 @@
 # on top of a card image, hiding the English text printed on it.
 # Only in KO, for the cards accepted by KoreanCardLayout.should_apply().
 #
-# Safety: every part (name, subname, type, text box) is drawn only when it
+# Safety: every part (name, type, traits, text box) is drawn only when it
 # can be done safely; otherwise that part keeps the English printed text,
 # and the reason is kept in `diagnostics` (also printed once per card).
 #
 # Where to draw comes from KoreanCardLayout.gd: a template per card type,
 # plus measurements made on the card image (no per-card coordinates).
 # What to draw comes from the translation data only:
-# - Lang/card_data_ko.json: Name, subname, text, flavor
+# - Lang/card_data_ko.json: Name, text, flavor
 # - Lang/translation.ko.csv: card type (same key as the UI, e.g. "Event")
 #   and traits (TRAIT_<NAME> keys)
 # A part without a Korean translation keeps the English printed text.
+# Some parts always keep it (KoreanCardLayout.KEEP_ENGLISH and the
+# template's keep_english: subnames, identity names), whatever the data.
 #
 # Scale independence: every decision (line breaks, font size, does it fit)
 # is made in card units with a reference font (REF_PX_PER_UNIT pixels per
@@ -120,7 +122,6 @@ func _width(font: Font, text: String) -> float:
 func _get_texts(card_data: Dictionary, ko_data: Dictionary) -> Dictionary:
 	var result = {
 		"name": ko_data.get("Name", ""),
-		"subname": ko_data.get("subname", ""),
 		"ability": ko_data.get("text", ""),
 		"flavor": ko_data.get("flavor", ""),
 		"type": "",
@@ -145,6 +146,11 @@ func _get_texts(card_data: Dictionary, ko_data: Dictionary) -> Dictionary:
 	result["traits"] = PoolStringArray(traits).join(" ")
 	return result
 
+#a printed property with a value (card data can hold null for missing ones)
+static func _has(card_data: Dictionary, property: String) -> bool:
+	var value = card_data.get(property, "")
+	return value != null and str(value) != ""
+
 #
 # decisions (no drawing, independent of the display size)
 #
@@ -153,8 +159,8 @@ func _get_texts(card_data: Dictionary, ko_data: Dictionary) -> Dictionary:
 #KoreanCardChecker.gd, so the report says exactly what the screen shows.
 #art_filename: path of the displayed image ("" to skip the English image check)
 func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, art_filename := "") -> Dictionary:
-	var plan = {"diagnostics": {}, "untranslated": [], "image_ok": false,
-			"title_ok": false, "subname_ok": false, "type_ok": false, "box_ok": false}
+	var plan = {"diagnostics": {}, "untranslated": [], "kept_english": [], "image_ok": false,
+			"title_ok": false, "type_ok": false, "traits_ok": false, "box_ok": false}
 	#only over English card images (images_fr, images_es... are printed in
 	#their language, and a Korean image would need no overlay)
 	if art_filename and !("Sets/images/" in art_filename):
@@ -164,7 +170,7 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 	if !template:
 		plan["diagnostics"]["image"] = "no template for type " + str(card_data.get("type_code", ""))
 		return plan
-	var has_subname = card_data.get("subname", "") != ""
+	var has_subname = _has(card_data, "subname")
 	var analysis = Layout.analyze(card_id, texture, template, has_subname)
 	if analysis.has("error"):
 		plan["diagnostics"]["image"] = analysis["error"]
@@ -176,32 +182,42 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 	plan["texts"] = texts
 	var diag = plan["diagnostics"]
 
+	#printed parts kept in English by the localization policy (not a
+	#missing translation): their Korean data, if any, is not used
+	var keep_english = Layout.KEEP_ENGLISH + template.get("keep_english", [])
+	if "name" in keep_english:
+		texts["name"] = ""
+	for part in [["name", _has(card_data, "Name")], ["subname", has_subname]]:
+		if part[1] and part[0] in keep_english:
+			plan["kept_english"].append(part[0])
+
 	#printed English parts without a Korean translation (kept as printed)
-	var has_traits = card_data.get("traits", "") != ""
-	var has_flavor = card_data.get("flavor", "") != ""
-	for part in [["name", card_data.get("Name", "") != "" and !texts["name"]],
-			["subname", has_subname and !texts["subname"]],
-			["type", card_data.get("type_name", "") != "" and !texts["type"]],
+	var has_traits = _has(card_data, "traits")
+	var has_flavor = _has(card_data, "flavor")
+	for part in [["name", _has(card_data, "Name") and !texts["name"]],
+			["type", _has(card_data, "type_name") and !texts["type"]],
 			["traits", has_traits and !texts["traits"]],
-			["text", card_data.get("text", "") != "" and !texts["ability"]],
+			["text", _has(card_data, "text") and !texts["ability"]],
 			["flavor", has_flavor and !texts["flavor"]]]:
-		if part[1]:
+		if part[1] and !(part[0] in keep_english):
 			plan["untranslated"].append(part[0])
 
-	#title (and subname): only with a Korean name
+	#title: only with a Korean name (and a title region in the template)
 	var title = analysis.get("title", {})
 	plan["title_ok"] = texts["name"] != "" and Layout.part_ok(title)
 	if texts["name"] and !plan["title_ok"]:
 		diag["title"] = title.get("error", "not measured")
-	#subname: the English one stays printed unless a Korean subname exists
-	var subname = analysis.get("subname", {})
-	plan["subname_ok"] = plan["title_ok"] and texts["subname"] != "" and Layout.part_ok(subname)
-	if plan["title_ok"] and texts["subname"] and !plan["subname_ok"]:
-		diag["subname"] = subname.get("error", "not measured")
 	var tag = analysis.get("type_tag", {})
 	plan["type_ok"] = texts["type"] != "" and Layout.part_ok(tag)
 	if texts["type"] and !plan["type_ok"]:
 		diag["type"] = tag.get("error", "not measured")
+	#traits on their own band (identities): independent of the text box
+	var traits_band = template.has("traits")
+	if traits_band and has_traits and texts["traits"]:
+		var traits_part = analysis.get("traits", {})
+		plan["traits_ok"] = Layout.part_ok(traits_part)
+		if !plan["traits_ok"]:
+			diag["traits"] = traits_part.get("error", "not measured")
 
 	#text box: which paragraph is which, from the card data; the Korean text
 	#must fit before anything is hidden
@@ -215,15 +231,17 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 		diag["text_box"] = "flavor not translated"
 	if box_ok:
 		var clusters: Array = box["clusters"]
-		#at least: traits, ability (one or more paragraphs), flavor
-		var expected = 1 + int(has_traits) + int(has_flavor)
+		#at least: traits (unless on their own band), ability (one or more
+		#paragraphs), flavor
+		var in_box_traits = has_traits and !traits_band
+		var expected = 1 + int(in_box_traits) + int(has_flavor)
 		if clusters.size() < expected:
 			box_ok = false
 			diag["text_box"] = "%d paragraphs found, at least %d expected (paragraphs too close?)" % [clusters.size(), expected]
 		else:
-			plan["has_traits"] = has_traits
-			plan["traits_rect"] = clusters[0] if has_traits else Rect2()
-			var ability_rect: Rect2 = clusters[int(has_traits)]
+			plan["has_traits"] = in_box_traits
+			plan["traits_rect"] = clusters[0] if in_box_traits else Rect2()
+			var ability_rect: Rect2 = clusters[int(in_box_traits)]
 			var fit = _fit_text(texts, template, ability_rect.position.y, template["text_box"]["region"].end.y - 2, box["keep_out"])
 			plan["fit"] = fit
 			if !fit["ok"]:
@@ -231,7 +249,7 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 				diag["text_box"] = "Korean text too long, even at the minimum font size"
 			else:
 				var top = ability_rect.position.y
-				if has_traits and texts["traits"]:
+				if in_box_traits and texts["traits"]:
 					top = plan["traits_rect"].position.y
 				var bottom = clusters.back().end.y
 				plan["box_cover"] = Rect2(box["left"], top - 2, box["width"], bottom - top + 4)
@@ -242,6 +260,11 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 # drawing
 #
 func _draw() -> void:
+	#while the card image changes with a transition (e.g. an identity
+	#changing form), the old image is drawn over the new one: nothing is
+	#drawn until the transition ends (CardFront.end_texture_transition())
+	if get_parent() and get_parent().get("shader_active"):
+		return
 	diagnostics = {}
 	if !art or !art.texture or !art.visible:
 		return
@@ -263,10 +286,10 @@ func _draw() -> void:
 	#1. hide the English text
 	if plan["title_ok"]:
 		_cover_stretch(texture, analysis["title"])
-	if plan["subname_ok"]:
-		_cover_stretch(texture, analysis["subname"])
 	if plan["type_ok"]:
 		_cover_stretch(texture, analysis["type_tag"])
+	if plan["traits_ok"]:
+		_cover_stretch(texture, analysis["traits"])
 	if plan["box_ok"]:
 		var box = analysis["text_box"]
 		_cover_rows(texture, plan["box_cover"], box["source_rows"], box["keep_out"])
@@ -274,13 +297,16 @@ func _draw() -> void:
 	#2. Korean texts
 	if plan["title_ok"]:
 		_draw_name(texts["name"], analysis["title"], template["name_style"], texture, card_data.get("is_unique", false))
-	if plan["subname_ok"]:
-		_draw_centered(texts["subname"], analysis["subname"]["text"], template.get("subname_style", template["name_style"]))
 	if plan["type_ok"]:
 		var tag_rect: Rect2 = analysis["type_tag"]["text"]
 		var type_style = template["type_style"]
-		var type_font = _ref_font(type_style["size"])
-		_draw_text(type_font, Vector2(tag_rect.position.x, _baseline_for_center(tag_rect, type_font)), texts["type"], type_style["color"], true, false)
+		if type_style.get("align", "") == "center":
+			_draw_centered(texts["type"], tag_rect, type_style, true, false)
+		else:
+			var type_font = _ref_font(type_style["size"])
+			_draw_text(type_font, Vector2(tag_rect.position.x, _baseline_for_center(tag_rect, type_font)), texts["type"], type_style["color"], true, false)
+	if plan["traits_ok"]:
+		_draw_centered(texts["traits"], analysis["traits"]["text"], template["traits_style"], true, true)
 	if plan["box_ok"]:
 		if plan["has_traits"] and texts["traits"]:
 			var traits_rect: Rect2 = plan["traits_rect"]
@@ -308,7 +334,7 @@ func _report_diagnostics() -> void:
 	print("[korean overlay] %s kept in English: %s" % [card_id, str(diagnostics)])
 
 #a single line centered on where the English text was, smaller if too wide
-func _draw_centered(line_text: String, english: Rect2, style: Dictionary) -> void:
+func _draw_centered(line_text: String, english: Rect2, style: Dictionary, bold: bool, italic: bool) -> void:
 	var size = style["size"]
 	var font = _ref_font(size)
 	while size > style.get("min_size", size) and _width(font, line_text) > style.get("max_width", 999):
@@ -316,7 +342,7 @@ func _draw_centered(line_text: String, english: Rect2, style: Dictionary) -> voi
 		font = _ref_font(size)
 	var width = _width(font, line_text)
 	var center_x = english.position.x + english.size.x / 2.0
-	_draw_text(font, Vector2(center_x - width / 2.0, _baseline_for_center(english, font)), line_text, style["color"], false, false)
+	_draw_text(font, Vector2(center_x - width / 2.0, _baseline_for_center(english, font)), line_text, style["color"], bold, italic)
 
 #stretches the text-free part of a band over its text
 func _cover_stretch(texture: Texture, band: Dictionary) -> void:

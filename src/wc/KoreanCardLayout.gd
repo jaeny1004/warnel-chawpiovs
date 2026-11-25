@@ -20,7 +20,14 @@ const MAX_ASPECT_DIFFERENCE := 0.02
 #- "allowlist": only the cards of ENABLED_CARDS (current, verified cards)
 #- "auto": every card with Korean data and a template (not enabled yet)
 const ROLLOUT_MODE := "allowlist"
-const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "01091", "01008", "01002", "01092", "01007"]
+const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "01091", "01008", "01002", "01092", "01007",
+		#Spider-Man / Peter Parker (both sides of the identity)
+		"01001a", "01001b"]
+
+#printed parts that always stay in English, even with Korean data
+#(localization policy: character names and subnames are not translated).
+#Templates can add their own (keep_english): identities keep their name
+const KEEP_ENGLISH := ["subname"]
 
 #shared styles (card units). The text box of allies, supports and upgrades
 #ends at x 274: their frame has a dark line at x 284+ (events: none)
@@ -31,6 +38,29 @@ const ABILITY_STYLE := {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "le
 const FLAVOR_STYLE := {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 29, "right": 278, "color": Color("3c3a38"), "gap": 6}
 #black type tag (EVENT, ALLY, SUPPORT): same place on these frames
 const TYPE_TAG := {"region": Rect2(2, 57, 64, 13), "ink": "light"}
+
+#identity cards (hero and alter-ego sides), measured on Spider-Man / Peter
+#Parker: both sides share the frame, only the stats on the left differ (out
+#of the regions). The name stays in English (no "title": never covered),
+#and so do the stats and HAND SIZE / HIT POINTS line under the text box
+const IDENTITY_TEMPLATE := {
+	"keep_english": ["name"],
+	#dark tag right of the art (HERO, ALTER-EGO): dark from x 205 to 263,
+	#lighter at both ends (gradient: not used to hide the text); English
+	#text centered, y 242-249
+	"type_tag": {"region": Rect2(205, 241, 59, 10), "ink_rows": Vector2(241, 250), "ink": "light"},
+	#traits line on a grey strip at the top of the box (y 262-276, darker
+	#than the box): hidden by stretching the strip's own text-free columns,
+	#not by the box's white rows
+	"traits": {"region": Rect2(24, 263, 246, 14), "ink_rows": Vector2(265, 277), "ink": "dark"},
+	#text box under the strip; its right side is a slanted dark line (x 273+)
+	#and the box's rounded bottom starts at y 370
+	"text_box": {"region": Rect2(22, 279, 250, 91), "ink_columns": Vector2(24, 270), "ink": "dark"},
+	"type_style": {"size": 10.0, "min_size": 7.0, "color": Color("f4f2f0"), "max_width": 50, "align": "center"},
+	"traits_style": TRAITS_STYLE,
+	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 27, "right": 268, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 29, "right": 268, "color": Color("3c3a38"), "gap": 6},
+}
 
 const TEMPLATES := {
 	#measured on the core set event cards (hero, justice, basic aspects):
@@ -57,10 +87,9 @@ const TEMPLATES := {
 		#name, moved next to the Korean name
 		"title": {"region": Rect2(62, 15, 204, 21), "ink_rows": Vector2(17, 34), "ink": "dark", "unique_marker": true, "source_uniform": true},
 		#allies with a subname (Black Cat / FELICIA HARDY): the name is printed
-		#higher (y 16-31) and the subname under it (y 34-39), both in the band
+		#higher (y 16-31) and the subname under it (y 34-39, kept in English:
+		#see KEEP_ENGLISH), both in the band
 		"title_with_subname": {"region": Rect2(62, 12, 204, 21), "ink_rows": Vector2(14, 32), "ink": "dark", "unique_marker": true, "source_uniform": true},
-		"subname": {"region": Rect2(62, 33, 204, 9), "ink_rows": Vector2(33, 40), "ink": "dark", "source_uniform": true},
-		"subname_style": {"size": 8.5, "min_size": 7.0, "color": Color("3a3637"), "max_width": 180},
 		"type_tag": TYPE_TAG,
 		#text goes lower than on events (down to y 375: region ends at 377)
 		"text_box": {"region": Rect2(22, 254, 256, 123), "ink_columns": Vector2(26, 274), "ink": "dark",
@@ -101,6 +130,8 @@ const TEMPLATES := {
 		"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 45, "right": 272, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
 		"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 47, "right": 272, "color": Color("3c3a38"), "gap": 6},
 	},
+	"hero": IDENTITY_TEMPLATE,
+	"alter_ego": IDENTITY_TEMPLATE,
 }
 
 #per card exceptions: same keys as a template, merged over it
@@ -130,7 +161,8 @@ static func get_template(card_id: String, type_code: String) -> Dictionary:
 	return template
 
 #measures the English text on the card image: one entry per part (title,
-#subname, type_tag, text_box). A part that can't be measured safely holds
+#type_tag, traits, text_box; title and traits only when the template has
+#them). A part that can't be measured safely holds
 #{"error": reason} instead: the overlay then keeps the English for it.
 #An image that doesn't fit at all gives {"error": reason}.
 #Results are cached per card and texture size (Engine metadata: GDScript 3
@@ -153,20 +185,24 @@ static func analyze(card_id: String, texture: Texture, template: Dictionary, has
 	image.lock()
 	var k = size / CARD_UNITS
 	var result = {}
-	var title_spec = template["title"]
-	if has_subname:
+	#no title in the template: the name is never covered (identities)
+	var title_spec = template.get("title", {})
+	if title_spec and has_subname:
+		#the name is printed higher; the subname under it stays in English
 		if !template.has("title_with_subname"):
 			title_spec = {}
 			result["title"] = {"error": "subname: no title_with_subname in the template"}
 		else:
 			title_spec = template["title_with_subname"]
-			result["subname"] = _analyze_band(image, k, template["subname"])
 	if title_spec:
 		if title_spec.get("orientation", "") == "vertical":
 			result["title"] = _analyze_vertical_band(image, k, title_spec)
 		else:
 			result["title"] = _analyze_band(image, k, title_spec)
 	result["type_tag"] = _analyze_band(image, k, template["type_tag"])
+	#traits on their own band (identities), else part of the text box
+	if template.has("traits"):
+		result["traits"] = _analyze_band(image, k, template["traits"])
 	result["text_box"] = _analyze_text_box(image, k, template["text_box"])
 	image.unlock()
 	cache[key] = result
