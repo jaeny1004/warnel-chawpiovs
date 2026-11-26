@@ -31,7 +31,10 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		"01001a", "01001b", "01010a", "01010b", "01019a", "01019b", "01029a", "01029b", "01040a", "01040b",
 		#encounter cards: Rhino (I), Hydra Mercenary, The Break-In! (1A, 1B),
 		#Breakin' & Takin'
-		"01094", "01101", "01097b", "01097a", "01107"]
+		"01094", "01101", "01097b", "01097a", "01107",
+		#side schemes: Bomb Scare (text under the icon), Usurp The Throne
+		#(flavor only, nothing under the icon)
+		"01109", "01156"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
