@@ -43,7 +43,13 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		"01098", "01100",
 		#boost star / rule line: Charge (attachment, star before an ability),
 		#Sweeping Swoop (treachery, boost ability under a rule line)
-		"01099", "01168"]
+		"01099", "01168",
+		#the rest of the Rhino scenario (Rhino, Standard, Bomb Scare sets):
+		#Rhino (II, III), Sandman, Shocker, Hydra Bomber, Crowd Control,
+		#"I'm Tough", Explosion, False Alarm, Advance, Assault, Caught Off
+		#Guard, Gang-Up, Shadow of the Past
+		"01095", "01096", "01102", "01103", "01110", "01108",
+		"01105", "01111", "01112", "01186", "01187", "01188", "01189", "01190"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
