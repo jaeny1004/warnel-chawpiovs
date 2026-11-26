@@ -451,9 +451,10 @@ func _draw() -> void:
 		var box = analysis["text_box"]
 		#frame parts (frame_components) are never covered
 		var holes = box["keep_out"] + box.get("frame", [])
-		_cover_rows(texture, plan["box_cover"], box["source_rows"], holes)
+		var mirror = box.get("source_mirror", false)
+		_cover_rows(texture, plan["box_cover"], box["source_rows"], holes, mirror)
 		if plan.has("box_cover2"):
-			_cover_rows(texture, plan["box_cover2"], box["source_rows"], holes)
+			_cover_rows(texture, plan["box_cover2"], box["source_rows"], holes, mirror)
 
 	#2. Korean texts
 	if plan["title_ok"]:
@@ -511,8 +512,11 @@ func _draw_centered(line_text: String, english: Rect2, style: Dictionary, bold: 
 func _cover_stretch(texture: Texture, band: Dictionary) -> void:
 	draw_texture_rect_region(texture, _to_local_rect(_card_rect(band["cover"])), _to_texture_rect(_card_rect(band["source"]), texture))
 
-#repeats text-free rows of the text box over the text, around keep_out areas
-func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: Array) -> void:
+#repeats text-free rows of the text box over the text, around keep_out areas.
+#mirror (template source_mirror): every other repetition is drawn upside
+#down, one row at a time, so the rows meeting at a seam are the same row
+#(a box whose background gets darker downwards showed a line at the seams)
+func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: Array, mirror := false) -> void:
 	var src_height = source_rows.y - source_rows.x
 	var holes = []
 	for hole in keep_out:
@@ -520,6 +524,19 @@ func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: 
 			holes.append(hole)
 	for piece in _subtract_rects(dest, holes):
 		var y = piece.position.y
+		if mirror:
+			while y < piece.end.y:
+				var t = y - dest.position.y
+				var offset = fposmod(t, src_height)
+				var h = min(1.0, piece.end.y - y)
+				var src_y = source_rows.x + offset
+				if int(floor(t / src_height)) % 2 == 1:
+					src_y = source_rows.y - offset - h
+				draw_texture_rect_region(texture,
+					_to_local_rect(_card_rect(Rect2(piece.position.x, y, piece.size.x, h))),
+					_to_texture_rect(_card_rect(Rect2(piece.position.x, src_y, piece.size.x, h)), texture))
+				y += h
+			continue
 		while y < piece.end.y:
 			#the pieces around a hole keep the tiling of the whole cover: a
 			#piece starting mid-cover doesn't restart at the first source row

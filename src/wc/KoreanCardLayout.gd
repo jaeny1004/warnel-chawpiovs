@@ -34,7 +34,10 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		"01094", "01101", "01097b", "01097a", "01107",
 		#side schemes: Bomb Scare (text under the icon), Usurp The Throne
 		#(flavor only, nothing under the icon)
-		"01109", "01156"]
+		"01109", "01156",
+		#treacheries (Rhino): Hard to Keep Down (rules text and flavor),
+		#Stampede (two rules paragraphs, a boost icon, no flavor)
+		"01104", "01106"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -74,6 +77,10 @@ const IDENTITY_TEMPLATE := {
 	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 29, "right": 268, "color": Color("3c3a38"), "gap": 6},
 }
 
+#text styles of the encounter frames (villains, minions, treacheries)
+const ENCOUNTER_ABILITY_STYLE := {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 30, "right": 270, "color": Color("1e1d1b"), "paragraph_gap": 0.35}
+const ENCOUNTER_FLAVOR_STYLE := {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 30, "right": 270, "color": Color("3c3a38"), "gap": 6}
+
 #villains and minions (encounter cards), measured on Rhino (I, II) and Hydra
 #Mercenary: same frame. Name, stage number, SCH / ATK, the minion's health
 #badge, the boost icons and the footer (set number, HIT POINTS) stay as
@@ -93,8 +100,36 @@ const ENCOUNTER_TEMPLATE := {
 			"keep_out": [Rect2(224, 200, 50, 62)], "first_paragraph_gap_rows": 3},
 	"type_style": TYPE_STYLE,
 	"traits_style": TRAITS_STYLE,
-	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 30, "right": 270, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
-	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 30, "right": 270, "color": Color("3c3a38"), "gap": 6},
+	"ability_style": ENCOUNTER_ABILITY_STYLE,
+	"flavor_style": ENCOUNTER_FLAVOR_STYLE,
+}
+
+#treacheries (encounter cards), measured on Hard to Keep Down and Stampede
+#(Rhino), checked on Explosion, False Alarm (Bomb Scare) and Advance
+#(standard): the villain / minion frame (same TREACHERY tag under the name,
+#text y 44-52 from x 13; the art starts at x ~80), but the art goes lower
+#and there is no health badge. Name, art, the footer (set name and number,
+#from y 393) and the boost icons at its right end (from y 392, x 266+) stay
+#as printed; only the type tag and the text box are translated
+const TREACHERY_TEMPLATE := {
+	"keep_english": ["name"],
+	#text_inside: art reaching into the region (lighter than the tag) would
+	#be taken for text there: the tag then stays in English
+	"type_tag": {"region": Rect2(2, 42, 76, 12), "ink_rows": Vector2(43, 53), "ink": "light", "text_inside": true},
+	#white box from y 241 (under the art's shaded border, y 236-240) to y 392
+	#(boost icons from y 392, footer from y 393); its right side is shaded
+	#from x ~279. Rules text first (no traits on the core set treacheries),
+	#flavor last; lines 4-6 rows apart, paragraphs 10+
+	#The box gets slightly darker towards its bottom, where the text-free
+	#rows used to hide the text are: repeated as is, their bottom row next to
+	#their top row showed a line (source_mirror). The box's left border has
+	#crack decorations up to x ~14: the region starts after them (text from
+	#x 28)
+	"text_box": {"region": Rect2(16, 242, 258, 148), "ink_columns": Vector2(18, 272), "ink": "dark", "source_mirror": true},
+	"type_style": TYPE_STYLE,
+	"traits_style": TRAITS_STYLE,
+	"ability_style": ENCOUNTER_ABILITY_STYLE,
+	"flavor_style": ENCOUNTER_FLAVOR_STYLE,
 }
 
 #main schemes (rotated: LANDSCAPE_UNITS, as the card is read), measured on
@@ -256,6 +291,7 @@ const TEMPLATES := {
 	"minion": ENCOUNTER_TEMPLATE,
 	"main_scheme": MAIN_SCHEME_TEMPLATE,
 	"side_scheme": SIDE_SCHEME_TEMPLATE,
+	"treachery": TREACHERY_TEMPLATE,
 }
 
 #per card exceptions: same keys as a template, merged over it
@@ -713,6 +749,8 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		#left of the cover under a picture (see below_graphic_left)
 		"left2": left2,
 		"keep_out": keep_out,
+		#how the source rows are repeated (see KoreanCardOverlay._cover_rows)
+		"source_mirror": spec.get("source_mirror", false),
 		#frame_components: the frame pixels (never covered, 1 unit margin)
 		#and the bounding box of each frame part (diagnostics, text limits)
 		"frame": _frame_rects(frame),
