@@ -34,12 +34,13 @@ func cleanup() -> void:
 	if is_instance_valid(_overlay):
 		_overlay.free()
 
-#temporary Korean data (e.g. for tests of the tool): converted like
-#cfc.load_card_translations() does, never written anywhere
+#temporary Korean data (e.g. for tests of the tool): converted like the
+#overlay converts the real data (KoreanCardOverlay.overlay_bbcode()), never
+#written anywhere
 static func _converted(data: Dictionary) -> Dictionary:
 	var result = data.duplicate()
 	if result.has("text"):
-		result["text"] = cfc.convert_to_bbcode(cfc.text_cleanup(result["text"]))
+		result["text"] = OverlayScript.overlay_bbcode(result["text"])
 	return result
 
 func _load_texture(path: String) -> Texture:
@@ -74,7 +75,8 @@ func check_card(card_id: String, extra_korean := {}) -> Dictionary:
 		ko_data = _converted(extra_korean[card_id])
 		row["korean_data"] = "temporary"
 	elif cfc.card_translations.get(OVERLAY_LOCALE, {}).has(card_id):
-		ko_data = cfc.card_translations[OVERLAY_LOCALE][card_id]
+		#the same text as the overlay draws (see KoreanCardOverlay.korean_data())
+		ko_data = OverlayScript.korean_data(card_id)
 		row["korean_data"] = "yes"
 	else:
 		row["korean_data"] = "no"
@@ -108,6 +110,9 @@ func check_card(card_id: String, extra_korean := {}) -> Dictionary:
 		if plan.has("fit2"):
 			var fit2 = plan["fit2"]
 			row["text_fit"] += " + under the picture: %s, size %s, %d lines, bottom %.1f" % ["ok" if fit2["ok"] else "too long", str(fit2["size"]), fit2["ability_layout"]["lines"].size(), fit2["bottom"]]
+		#text under rule lines (boost abilities)
+		for extra in plan.get("extra_fits", []):
+			row["text_fit"] += " + under a rule line: %s, size %s, %d lines, bottom %.1f" % ["ok" if extra["ok"] else "too long", str(extra["size"]), extra["ability_layout"]["lines"].size(), extra["bottom"]]
 
 	var reasons = []
 	for part in plan["diagnostics"]:
@@ -147,6 +152,9 @@ static func _analysis_summary(plan: Dictionary) -> String:
 				#frame / art parts left out of the text (never covered)
 				if analysis["text_box"].get("frame_parts", []):
 					items.append("%d frame part(s) kept" % analysis["text_box"]["frame_parts"].size())
+				#rule lines (above boost abilities: never covered)
+				if analysis["text_box"].get("rules", []):
+					items.append("%d rule line(s) kept" % analysis["text_box"]["rules"].size())
 		else:
 			errors += 1
 			items.append("%s: %s" % [part, analysis[part].get("error", "?")])

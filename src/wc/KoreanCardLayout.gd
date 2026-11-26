@@ -40,7 +40,10 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		"01104", "01106",
 		#attachments (Rhino): Armored Rhino Suit (traits, two paragraphs),
 		#Enhanced Ivory Horn (resource icons, ATK badge, two boost icons)
-		"01098", "01100"]
+		"01098", "01100",
+		#boost star / rule line: Charge (attachment, star before an ability),
+		#Sweeping Swoop (treachery, boost ability under a rule line)
+		"01099", "01168"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -128,7 +131,10 @@ const TREACHERY_TEMPLATE := {
 	#their top row showed a line (source_mirror). The box's left border has
 	#crack decorations up to x ~14: the region starts after them (text from
 	#x 28)
-	"text_box": {"region": Rect2(16, 242, 258, 148), "ink_columns": Vector2(18, 272), "ink": "dark", "source_mirror": true},
+	#Boost abilities are printed under a line across the box (Sweeping Swoop:
+	#y 311, x 28 to the right border): rule_lines
+	"text_box": {"region": Rect2(16, 242, 258, 148), "ink_columns": Vector2(18, 272), "ink": "dark", "source_mirror": true,
+			"rule_lines": true},
 	"type_style": TYPE_STYLE,
 	"traits_style": TRAITS_STYLE,
 	"ability_style": ENCOUNTER_ABILITY_STYLE,
@@ -159,7 +165,7 @@ const ATTACHMENT_TEMPLATE := {
 	#be clean over the whole width (source_full_width)
 	"text_box": {"region": Rect2(48, 210, 234, 178), "ink_columns": Vector2(50, 280), "ink": "dark",
 			"first_paragraph_gap_rows": 3, "source_mirror": true, "frame_components": true,
-			"source_full_width": true},
+			"source_full_width": true, "rule_lines": true},
 	"type_style": {"size": 10.0, "min_size": 7.0, "color": Color("f4f2f0"), "max_width": 60},
 	"traits_style": TRAITS_STYLE,
 	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 56, "right": 279, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
@@ -653,13 +659,17 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 	#(the panel's frame is slanted): the text there is looked for, and
 	#hidden, from this column
 	var below_left = spec.get("below_graphic_left", cols.x)
+	#rule_lines: the printed line between a card's ability and its boost
+	#ability (<hr /> in the card data): never text, never covered
+	var rules = _find_rule_lines(image, k, spec) if spec.get("rule_lines", false) else []
 	var frame = {}
 	if spec.get("frame_components", false):
 		var scan_left = min(cols.x, below_left)
 		#frame_scan_bottom: last row of that scan, in the frame's bottom band
 		#(the band is then its bottom border: a letter just above it is not)
 		var scan_bottom = spec.get("frame_scan_bottom", region.end.y - 1)
-		frame = _border_components(image, k, Rect2(scan_left, region.position.y, cols.y - scan_left + 1, scan_bottom - region.position.y + 1), spec["ink"], keep_out)
+		#a rule line reaching the scanned area's border is not frame
+		frame = _border_components(image, k, Rect2(scan_left, region.position.y, cols.y - scan_left + 1, scan_bottom - region.position.y + 1), spec["ink"], keep_out + _grown(rules, 1))
 	var ink_rows = []
 	for y in range(int(region.position.y), int(region.end.y)):
 		var count = 0
@@ -668,6 +678,10 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 				count += 1
 		ink_rows.append(count > 0)
 	var y0 = region.position.y
+	#the rule rows are not text: they also separate the paragraphs
+	for r in rules:
+		for y in range(int(r.position.y - y0), int(r.end.y - y0)):
+			ink_rows[y] = false
 	var graphic_rows = spec.get("graphic_min_rows", 0)
 	var graphics = []
 	if graphic_rows > 0:
@@ -750,6 +764,13 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 					any = true
 					break
 			source_ink.append(any)
+	#rule rows are no text (see above), but never a background to repeat
+	if rules:
+		source_ink = source_ink.duplicate()
+		for r in _grown(rules, 1):
+			for y in range(int(r.position.y - y0), int(r.end.y - y0)):
+				if y >= 0 and y < source_ink.size():
+					source_ink[y] = true
 	var runs = []
 	var run_start = -1
 	for i in source_ink.size() + 1:
@@ -793,11 +814,56 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		"keep_out": keep_out,
 		#how the source rows are repeated (see KoreanCardOverlay._cover_rows)
 		"source_mirror": spec.get("source_mirror", false),
+		#rule lines (rule_lines), top to bottom
+		"rules": rules,
 		#frame_components: the frame pixels (never covered, 1 unit margin)
 		#and the bounding box of each frame part (diagnostics, text limits)
 		"frame": _frame_rects(frame),
 		"frame_parts": _frame_parts(frame),
 	}
+
+#the rule lines of a text box: runs of at most RULE_MAX_ROWS rows whose ink
+#covers at least RULE_MIN_FILL of ink_columns (a line of text: at most ~1/3,
+#measured on treacheries; the line under Sweeping Swoop's rules text: 96%),
+#as Rect2 (first to last ink column, rows), top to bottom
+const RULE_MIN_FILL := 0.7
+const RULE_MAX_ROWS := 3
+static func _find_rule_lines(image: Image, k: Vector2, spec: Dictionary) -> Array:
+	var region: Rect2 = spec["region"]
+	var cols = spec["ink_columns"]
+	var keep_out = spec.get("keep_out", [])
+	var width = cols.y - cols.x + 1
+	var full = []
+	var extents = []
+	for y in range(int(region.position.y), int(region.end.y)):
+		var count = 0
+		var first = -1
+		var last = -1
+		for x in range(int(cols.x), int(cols.y) + 1):
+			if _is_ink(image, k, x, y, spec["ink"], keep_out):
+				count += 1
+				if first < 0:
+					first = x
+				last = x
+		full.append(count >= width * RULE_MIN_FILL)
+		extents.append(Vector2(first, last))
+	var result = []
+	for r in _runs(full):
+		if !r[2] or r[1] - r[0] + 1 > RULE_MAX_ROWS:
+			continue
+		var first = 9999
+		var last = -1
+		for i in range(r[0], r[1] + 1):
+			first = min(first, extents[i].x)
+			last = max(last, extents[i].y)
+		result.append(Rect2(first, region.position.y + r[0], last - first + 1, r[1] - r[0] + 1))
+	return result
+
+static func _grown(rects: Array, margin: float) -> Array:
+	var result = []
+	for r in rects:
+		result.append(r.grow(margin))
+	return result
 
 static func _is_text_ink(image: Image, k: Vector2, x: int, y: int, ink: String, keep_out: Array, frame: Dictionary) -> bool:
 	return !frame.has(Vector2(x, y)) and _is_ink(image, k, x, y, ink, keep_out)

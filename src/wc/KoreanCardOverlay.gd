@@ -45,7 +45,11 @@ const RESOURCE_ICONS := {
 	"energy": "res://assets/icons/resource_yellow.png",
 }
 #icons without an image in the project, drawn as shapes (see _draw_shape)
-const SHAPE_ICONS := ["per_hero"]
+#boost_star: the star of boost abilities ([star] in the card data, see
+#overlay_bbcode())
+const SHAPE_ICONS := ["per_hero", "boost_star"]
+#width of the shape icons, in icon heights
+const SHAPE_WIDTHS := {"per_hero": 0.7, "boost_star": 0.95}
 #no Korean bold/italic font: bold = drawn twice, slightly shifted;
 #italic = drawn with a skew transform
 const ITALIC_SKEW := 0.18
@@ -138,6 +142,42 @@ func _width(font: Font, text: String) -> float:
 #
 # texts (translation data only)
 #
+#Korean card text -> the BBCode the overlay lays out. Same conversion as
+#cfc.load_card_translations() (text_cleanup, convert_to_bbcode), except for
+#two tags of the card data that the game's cleanup can't keep apart:
+#[star] (made "*" by CFControlExtended.cleanup_bb_code: an asterisk of the
+#text would look the same) and <hr /> (the line above a boost ability, left
+#as "[hr /]"). They are renamed before the conversion: [boost_star], [hr]
+static func overlay_bbcode(raw_text: String) -> String:
+	var text = raw_text.replace("[star]", "[boost_star]")
+	var regex = RegEx.new()
+	regex.compile("<hr\\s*/?>")
+	text = regex.sub(text, "[hr]", true)
+	return cfc.convert_to_bbcode(cfc.text_cleanup(text))
+
+#this card's Korean data for the overlay: Lang/card_data_ko.json (with the
+#user override, as cfc reads it) read as is, its text converted by
+#overlay_bbcode(). {} without Korean data. The file is read once
+static func korean_data(id: String) -> Dictionary:
+	if !Engine.has_meta("korean_card_data_raw"):
+		Engine.set_meta("korean_card_data_raw", WCUtils.read_json_file_with_user_override("Lang/card_data_" + OVERLAY_LOCALE + ".json"))
+	var raw: Dictionary = Engine.get_meta("korean_card_data_raw")
+	if !raw.has(id):
+		return {}
+	var result = raw[id].duplicate()
+	if result.has("text"):
+		result["text"] = overlay_bbcode(result["text"])
+	return result
+
+#number of [star] and <hr /> tags of a card data text (raw: English
+#real_text) or of an overlay text ([boost_star], [hr])
+static func _boost_tags(text: String, raw: bool) -> Vector2:
+	if raw:
+		var regex = RegEx.new()
+		regex.compile("<hr\\s*/?>")
+		return Vector2(text.count("[star]"), regex.search_all(text).size())
+	return Vector2(text.count("[boost_star]"), text.count("[hr]"))
+
 #ko_data: this card's entry of the Korean card data (already converted to
 #BBCode, as cfc.load_card_translations() does)
 func _get_texts(card_data: Dictionary, ko_data: Dictionary) -> Dictionary:
@@ -256,7 +296,21 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 		#an icon the overlay can't draw would be missing from the text
 		box_ok = false
 		diag["text_box"] = "icon not supported: " + str(_unsupported_tags(texts["ability"]))
-	if box_ok and box.get("graphics", []):
+	elif box_ok:
+		#boost star icons and rule lines: the Korean text must have the same
+		#ones as the card data (the printed card), and the image the rule
+		#lines of the data, else the text box stays in English
+		var english_tags = _boost_tags(str(card_data.get("real_text", "")), true)
+		var korean_tags = _boost_tags(texts["ability"], false)
+		if english_tags != korean_tags:
+			box_ok = false
+			diag["text_box"] = "boost icons / rule lines: the card data has %d [star], %d <hr />, the Korean text %d, %d" % [english_tags.x, english_tags.y, korean_tags.x, korean_tags.y]
+		elif int(korean_tags.y) != box.get("rules", []).size():
+			box_ok = false
+			diag["text_box"] = "%d rule line(s) in the card data, %d found on the image" % [korean_tags.y, box.get("rules", []).size()]
+	if box_ok and box.get("rules", []):
+		box_ok = _plan_rule_box(plan, texts, template, box, has_flavor, has_traits and !traits_band)
+	elif box_ok and box.get("graphics", []):
 		box_ok = _plan_split_box(plan, texts, template, box, has_flavor, has_text)
 	elif box_ok:
 		var clusters: Array = box["clusters"]
@@ -384,6 +438,77 @@ func _plan_split_box(plan: Dictionary, texts: Dictionary, template: Dictionary, 
 	plan["traits_rect"] = Rect2()
 	return true
 
+#text box with rule lines (the line above a boost ability: <hr /> in the
+#card data, found on the image by KoreanCardLayout rule_lines). The Korean
+#text is cut at its [hr] tags (as many as the rule lines: checked by
+#compute_plan()); each part is laid out between the lines, where its
+#printed English paragraphs are, all parts with the same font size. The
+#lines themselves are never covered: the printed line stays. Traits (on
+#attachments) are the first paragraph above the first line. Flavor text
+#with rule lines is not measured yet: the text box stays in English
+func _plan_rule_box(plan: Dictionary, texts: Dictionary, template: Dictionary, box: Dictionary, has_flavor: bool, in_box_traits: bool) -> bool:
+	var diag = plan["diagnostics"]
+	var rules: Array = box["rules"]
+	if box.get("graphics", []):
+		diag["text_box"] = "rule lines and pictures in the same text box: not supported"
+		return false
+	if has_flavor:
+		diag["text_box"] = "flavor text on a card with rule lines: not supported yet"
+		return false
+	var parts = []
+	for p in texts["ability"].split("[hr]"):
+		parts.append(p.strip_edges())
+	#the English paragraphs between the lines
+	var groups = []
+	for i in rules.size() + 1:
+		groups.append([])
+	for c in box["clusters"]:
+		var i = 0
+		while i < rules.size() and c.position.y > rules[i].position.y:
+			i += 1
+		groups[i].append(c)
+	plan["has_traits"] = in_box_traits and texts["traits"] != ""
+	plan["traits_rect"] = groups[0][0] if in_box_traits and groups[0] else Rect2()
+	if in_box_traits and !texts["traits"]:
+		diag["text_box"] = "traits not translated"
+		return false
+	var style = template["ability_style"]
+	var region_bottom = template["text_box"]["region"].end.y - 2
+	var tops = []
+	var limits = []
+	for i in parts.size():
+		var text_clusters = groups[i].slice(1, groups[i].size() - 1) if i == 0 and in_box_traits else groups[i]
+		if !text_clusters or !parts[i]:
+			diag["text_box"] = "part %d of the text (around the rule lines): %d English paragraph(s), Korean text %s" % [i + 1, text_clusters.size(), "present" if parts[i] else "empty"]
+			return false
+		tops.append(text_clusters[0].position.y)
+		var limit = rules[i].position.y - 3 if i < rules.size() else region_bottom
+		limits.append(_frame_limit(box, style, text_clusters[0].position.y, limit))
+	var fits = []
+	var size = 0.0
+	for i in parts.size():
+		var fit = _fit_text({"ability": parts[i], "flavor": ""}, template, tops[i], limits[i], box["keep_out"])
+		if !fit["ok"]:
+			diag["text_box"] = "Korean text too long, even at the minimum font size (part %d, between the rule lines)" % (i + 1)
+			return false
+		size = fit["size"] if i == 0 else min(size, fit["size"])
+		fits.append(fit)
+	#same size for every part: the smallest one
+	for i in parts.size():
+		if fits[i]["size"] != size:
+			fits[i] = _fit_text({"ability": parts[i], "flavor": ""}, template, tops[i], limits[i], box["keep_out"], size)
+	plan["fit"] = fits[0]
+	plan["extra_fits"] = fits.slice(1, fits.size() - 1)
+	var covers = []
+	for i in parts.size():
+		var g: Array = groups[i]
+		var top = g[0].position.y
+		var bottom = g.back().end.y
+		covers.append(Rect2(box["left"], top - 2, box["width"], bottom - top + 4))
+	plan["box_cover"] = covers[0]
+	plan["extra_covers"] = covers.slice(1, covers.size() - 1)
+	return true
+
 #a paragraph that is a reminder: in parentheses, BBCode tags aside
 static func _is_reminder(bbcode: String) -> bool:
 	var regex = RegEx.new()
@@ -404,20 +529,21 @@ static func _frame_limit(box: Dictionary, style: Dictionary, top_y: float, limit
 	return limit
 
 #icon tags of a text that the overlay can't draw (they would be missing).
-#The card text cleanup (CFControlExtended.cleanup_bb_code) has already
-#turned [star] (star icon: boost abilities) into "*", and <hr /> (the line
-#above a boost ability) is "[hr /]": both are reported too
+#[boost_star] and [hr] come from overlay_bbcode() (the card data's [star]
+#and <hr />). A text converted by the game's cleanup instead has "*" (an
+#asterisk can't be told apart from a [star] there) and "[hr /]": both are
+#reported, never guessed
 func _unsupported_tags(bbcode: String) -> Array:
 	var regex = RegEx.new()
 	regex.compile("\\[([a-z_]+)\\]")
 	var result = []
 	if "*" in bbcode:
 		result.append("star")
-	if "[hr" in bbcode.to_lower():
+	if "[hr /]" in bbcode.to_lower() or "[hr/]" in bbcode.to_lower():
 		result.append("hr")
 	for m in regex.search_all(bbcode.to_lower()):
 		var tag = m.get_string(1)
-		if !(tag in ["b", "i", "u"]) and !RESOURCE_ICONS.has(tag) and !(tag in SHAPE_ICONS) and !(tag in result):
+		if !(tag in ["b", "i", "u", "hr"]) and !RESOURCE_ICONS.has(tag) and !(tag in SHAPE_ICONS) and !(tag in result):
 			result.append(tag)
 	return result
 
@@ -436,7 +562,8 @@ func _draw() -> void:
 	var card_data = cfc.get_card_by_id(card_id)
 	if !card_data:
 		return
-	var ko_data = cfc.card_translations.get(OVERLAY_LOCALE, {}).get(card_id, {})
+	#the overlay's own conversion of the Korean data (see overlay_bbcode())
+	var ko_data = korean_data(card_id)
 	var art_filename = get_parent().get("art_filename")
 	var plan = compute_plan(card_data, ko_data, art.texture, art_filename if art_filename else "")
 	diagnostics = plan["diagnostics"]
@@ -459,11 +586,15 @@ func _draw() -> void:
 	if plan["box_ok"]:
 		var box = analysis["text_box"]
 		#frame parts (frame_components) are never covered
-		var holes = box["keep_out"] + box.get("frame", [])
+		#rule lines (boost abilities) are never covered either: the printed
+		#line stays
+		var holes = box["keep_out"] + box.get("frame", []) + Layout._grown(box.get("rules", []), 1)
 		var mirror = box.get("source_mirror", false)
 		_cover_rows(texture, plan["box_cover"], box["source_rows"], holes, mirror)
 		if plan.has("box_cover2"):
 			_cover_rows(texture, plan["box_cover2"], box["source_rows"], holes, mirror)
+		for cover in plan.get("extra_covers", []):
+			_cover_rows(texture, cover, box["source_rows"], holes, mirror)
 
 	#2. Korean texts
 	if plan["title_ok"]:
@@ -494,6 +625,8 @@ func _draw() -> void:
 			_draw_lines(fit["flavor_layout"], _ref_font(fit["flavor_size"]), template["flavor_style"]["left"], template["flavor_style"]["color"])
 		if plan.has("fit2"):
 			_draw_lines(plan["fit2"]["ability_layout"], _ref_font(plan["fit2"]["size"]), template["ability_style"]["left"], template["ability_style"]["color"])
+		for extra in plan.get("extra_fits", []):
+			_draw_lines(extra["ability_layout"], _ref_font(extra["size"]), template["ability_style"]["left"], template["ability_style"]["color"])
 	_report_diagnostics()
 
 #printed once per card and reason set (draws happen often)
@@ -681,7 +814,7 @@ func _draw_lines(layout: Dictionary, font: DynamicFont, left: float, color: Colo
 				draw_texture_rect(run["icon"], Rect2(x, baseline - ascent * 0.9, icon_size, icon_size), false)
 				draw_set_transform_matrix(Transform2D.IDENTITY)
 			elif run.has("shape"):
-				_draw_shape(run["shape"], Rect2(x, baseline - ascent * 0.9, icon_size * 0.7, icon_size), color)
+				_draw_shape(run["shape"], Rect2(x, baseline - ascent * 0.9, icon_size * SHAPE_WIDTHS.get(run["shape"], 0.7), icon_size), color)
 			else:
 				_draw_text(font, Vector2(x, baseline), run["text"], color, run["bold"], run["italic"])
 
@@ -699,6 +832,24 @@ func _draw_shape(shape: String, r: Rect2, color: Color) -> void:
 				Vector2(cx - r.size.x * 0.22, top), Vector2(cx + r.size.x * 0.22, top),
 				Vector2(cx + r.size.x * 0.48, top + r.size.y * 0.12), Vector2(cx + r.size.x * 0.5, bottom),
 				Vector2(cx - r.size.x * 0.5, bottom), Vector2(cx - r.size.x * 0.48, top + r.size.y * 0.12)]), color)
+		"boost_star":
+			#the printed boost star: a filled five-pointed star, about as high
+			#as a capital letter, on the text's middle (not an asterisk: its
+			#points are wide triangles). The polygon is drawn as five points
+			#plus the inner pentagon (convex pieces: no triangulation issue)
+			var center = Vector2(r.position.x + r.size.x / 2.0, r.position.y + r.size.y * 0.47)
+			var outer = r.size.y * 0.40
+			var inner = outer * 0.45
+			var points = []
+			for i in 10:
+				var angle = -PI / 2 + i * PI / 5
+				points.append(center + Vector2(cos(angle), sin(angle)) * (outer if i % 2 == 0 else inner))
+			var pentagon = PoolVector2Array()
+			for i in 5:
+				var p = PoolVector2Array([points[i * 2], points[(i * 2 + 1) % 10], points[(i * 2 + 9) % 10]])
+				draw_colored_polygon(p, color)
+				pentagon.append(points[i * 2 + 1])
+			draw_colored_polygon(pentagon, color)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 #draws a text with its reference font: pos is the baseline start in
@@ -730,7 +881,7 @@ func _layout(runs: Array, font: DynamicFont, left: float, right: float, top_y: f
 		if run.has("icon"):
 			width = font.get_height() * 1.05 / REF_PX_PER_UNIT
 		elif run.has("shape"):
-			width = font.get_height() * 0.95 * 0.7 / REF_PX_PER_UNIT + 0.5
+			width = font.get_height() * 0.95 * SHAPE_WIDTHS.get(run["shape"], 0.7) / REF_PX_PER_UNIT + 0.5
 		else:
 			width = _width(font, run["text"])
 		if x > 0 and x + width > _line_width(lines.back()["y"], line_height, left, right, keep_out):
