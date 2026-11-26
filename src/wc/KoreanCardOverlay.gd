@@ -44,6 +44,8 @@ const RESOURCE_ICONS := {
 	"wild": "res://assets/icons/resource_green.png",
 	"energy": "res://assets/icons/resource_yellow.png",
 }
+#icons without an image in the project, drawn as shapes (see _draw_shape)
+const SHAPE_ICONS := ["per_hero"]
 #no Korean bold/italic font: bold = drawn twice, slightly shifted;
 #italic = drawn with a skew transform
 const ITALIC_SKEW := 0.18
@@ -185,7 +187,7 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 	if art_filename and !("Sets/images/" in art_filename):
 		plan["diagnostics"]["image"] = "not an English card image: " + str(art_filename)
 		return plan
-	var template = Layout.get_template(card_id, card_data.get("type_code", ""))
+	var template = Layout.get_template(card_id, card_data.get("type_code", ""), Layout.template_variant(card_data))
 	if !template:
 		plan["diagnostics"]["image"] = "no template for type " + str(card_data.get("type_code", ""))
 		return plan
@@ -250,7 +252,13 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 	elif box_ok and has_flavor and !texts["flavor"]:
 		box_ok = false
 		diag["text_box"] = "flavor not translated"
-	if box_ok:
+	elif box_ok and _unsupported_tags(texts["ability"]):
+		#an icon the overlay can't draw would be missing from the text
+		box_ok = false
+		diag["text_box"] = "icon not supported: " + str(_unsupported_tags(texts["ability"]))
+	if box_ok and box.get("graphics", []):
+		box_ok = _plan_split_box(plan, texts, template, box, has_flavor)
+	elif box_ok:
 		var clusters: Array = box["clusters"]
 		#at least: traits (unless on their own band), ability (one or more
 		#paragraphs), flavor
@@ -276,6 +284,68 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 				plan["box_cover"] = Rect2(box["left"], top - 2, box["width"], bottom - top + 4)
 	plan["box_ok"] = box_ok
 	return plan
+
+#text box with a picture (side scheme icons): the text printed under the
+#picture is its reminder, the last paragraph(s) of the card text. The Korean
+#text is cut the same way: its last paragraphs go under the picture (as
+#many as printed English paragraphs there), the rest and the flavor above.
+#Both blocks have the same font size; the picture is never covered
+func _plan_split_box(plan: Dictionary, texts: Dictionary, template: Dictionary, box: Dictionary, has_flavor: bool) -> bool:
+	var diag = plan["diagnostics"]
+	var graphics: Array = box["graphics"]
+	if !template.get("split_at_graphic", false) or graphics.size() != 1:
+		diag["text_box"] = "%d picture(s) in the text box, not supported by this template" % graphics.size()
+		return false
+	var picture: Rect2 = graphics[0]
+	var above = []
+	var below = []
+	for c in box["clusters"]:
+		if c.end.y < picture.position.y:
+			above.append(c)
+		elif c.position.y > picture.end.y:
+			below.append(c)
+	var paragraphs = Array(texts["ability"].split("\n"))
+	if !below or !above or paragraphs.size() < below.size():
+		diag["text_box"] = "text around the picture: %d paragraph(s) above, %d under, %d Korean paragraph(s)" % [above.size(), below.size(), paragraphs.size()]
+		return false
+	var cut = paragraphs.size() - below.size()
+	var upper = {"ability": PoolStringArray(paragraphs.slice(0, cut - 1) if cut > 0 else []).join("\n"), "flavor": texts["flavor"]}
+	var lower = {"ability": PoolStringArray(paragraphs.slice(cut, paragraphs.size() - 1)).join("\n"), "flavor": ""}
+	if above.size() < int(has_flavor) + int(upper["ability"] != ""):
+		diag["text_box"] = "%d paragraph(s) above the picture, at least %d expected" % [above.size(), int(has_flavor) + int(upper["ability"] != "")]
+		return false
+	var keep_out = box["keep_out"]
+	var top_limit = picture.position.y - 3
+	var bottom_limit = template["text_box"]["region"].end.y - 2
+	var fit = _fit_text(upper, template, above[0].position.y, top_limit, keep_out)
+	var fit2 = _fit_text(lower, template, below[0].position.y, bottom_limit, keep_out)
+	#same size for both blocks: the smaller one
+	if fit["ok"] and fit2["ok"] and fit["size"] != fit2["size"]:
+		var size = min(fit["size"], fit2["size"])
+		fit = _fit_text(upper, template, above[0].position.y, top_limit, keep_out, size)
+		fit2 = _fit_text(lower, template, below[0].position.y, bottom_limit, keep_out, size)
+	plan["fit"] = fit
+	plan["fit2"] = fit2
+	if !fit["ok"] or !fit2["ok"]:
+		diag["text_box"] = "Korean text too long, even at the minimum font size (%s the picture)" % ("above" if !fit["ok"] else "under")
+		return false
+	plan["has_traits"] = false
+	plan["traits_rect"] = Rect2()
+	plan["box_cover"] = Rect2(box["left"], above[0].position.y - 2, box["width"], above.back().end.y - above[0].position.y + 4)
+	var left2 = box.get("left2", box["left"])
+	plan["box_cover2"] = Rect2(left2, below[0].position.y - 2, box["left"] + box["width"] - left2, below.back().end.y - below[0].position.y + 4)
+	return true
+
+#icon tags of a text that the overlay can't draw (they would be missing)
+func _unsupported_tags(bbcode: String) -> Array:
+	var regex = RegEx.new()
+	regex.compile("\\[([a-z_]+)\\]")
+	var result = []
+	for m in regex.search_all(bbcode.to_lower()):
+		var tag = m.get_string(1)
+		if !(tag in ["b", "i", "u"]) and !RESOURCE_ICONS.has(tag) and !(tag in SHAPE_ICONS) and !(tag in result):
+			result.append(tag)
+	return result
 
 #
 # drawing
@@ -315,6 +385,8 @@ func _draw() -> void:
 	if plan["box_ok"]:
 		var box = analysis["text_box"]
 		_cover_rows(texture, plan["box_cover"], box["source_rows"], box["keep_out"])
+		if plan.has("box_cover2"):
+			_cover_rows(texture, plan["box_cover2"], box["source_rows"], box["keep_out"])
 
 	#2. Korean texts
 	if plan["title_ok"]:
@@ -341,6 +413,8 @@ func _draw() -> void:
 		_draw_lines(fit["ability_layout"], _ref_font(fit["size"]), template["ability_style"]["left"], template["ability_style"]["color"])
 		if fit["flavor_layout"]:
 			_draw_lines(fit["flavor_layout"], _ref_font(fit["flavor_size"]), template["flavor_style"]["left"], template["flavor_style"]["color"])
+		if plan.has("fit2"):
+			_draw_lines(plan["fit2"]["ability_layout"], _ref_font(plan["fit2"]["size"]), template["ability_style"]["left"], template["ability_style"]["color"])
 	_report_diagnostics()
 
 #printed once per card and reason set (draws happen often)
@@ -437,7 +511,8 @@ func _draw_name(name_text: String, title: Dictionary, style: Dictionary, texture
 #template's flavor_first), shrunk together until they fit above bottom_y.
 #ok is false when they don't fit even at the minimum size. Either text can
 #be empty. Card units only: the result doesn't depend on the display size
-func _fit_text(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: float, keep_out := []) -> Dictionary:
+#max_size: start from this size instead of the style's (0: the style's)
+func _fit_text(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: float, keep_out := [], max_size := 0.0) -> Dictionary:
 	var ability_style = template["ability_style"]
 	var flavor_style = template["flavor_style"]
 	var ability_runs = _parse_runs(texts["ability"])
@@ -446,7 +521,7 @@ func _fit_text(texts: Dictionary, template: Dictionary, top_y: float, bottom_y: 
 		flavor_runs = _parse_runs("[i]" + texts["flavor"] + "[/i]")
 	var ratio = flavor_style["size"] / ability_style["size"]
 	var flavor_first = template.get("flavor_first", false)
-	var size = ability_style["size"]
+	var size = ability_style["size"] if max_size <= 0.0 else min(ability_style["size"], max_size)
 	var result = {}
 	while true:
 		result = {"ok": false, "size": size, "flavor_size": 0.0, "flavor_layout": {},
@@ -488,8 +563,26 @@ func _draw_lines(layout: Dictionary, font: DynamicFont, left: float, color: Colo
 				draw_set_transform_matrix(_logical_transform())
 				draw_texture_rect(run["icon"], Rect2(x, baseline - ascent * 0.9, icon_size, icon_size), false)
 				draw_set_transform_matrix(Transform2D.IDENTITY)
+			elif run.has("shape"):
+				_draw_shape(run["shape"], Rect2(x, baseline - ascent * 0.9, icon_size * 0.7, icon_size), color)
 			else:
 				_draw_text(font, Vector2(x, baseline), run["text"], color, run["bold"], run["italic"])
+
+#icons drawn as shapes, in a rect (template units)
+func _draw_shape(shape: String, r: Rect2, color: Color) -> void:
+	draw_set_transform_matrix(_logical_transform())
+	match shape:
+		"per_hero":
+			#a figure: head and shoulders, like the printed per hero icon
+			var cx = r.position.x + r.size.x / 2.0
+			draw_circle(Vector2(cx, r.position.y + r.size.y * 0.3), r.size.x * 0.27, color)
+			var top = r.position.y + r.size.y * 0.58
+			var bottom = r.position.y + r.size.y * 0.95
+			draw_colored_polygon(PoolVector2Array([
+				Vector2(cx - r.size.x * 0.22, top), Vector2(cx + r.size.x * 0.22, top),
+				Vector2(cx + r.size.x * 0.48, top + r.size.y * 0.12), Vector2(cx + r.size.x * 0.5, bottom),
+				Vector2(cx - r.size.x * 0.5, bottom), Vector2(cx - r.size.x * 0.48, top + r.size.y * 0.12)]), color)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 #draws a text with its reference font: pos is the baseline start in
 #template units; the font is scaled to the display (and skewed for italic,
@@ -519,6 +612,8 @@ func _layout(runs: Array, font: DynamicFont, left: float, right: float, top_y: f
 		var width = 0.0
 		if run.has("icon"):
 			width = font.get_height() * 1.05 / REF_PX_PER_UNIT
+		elif run.has("shape"):
+			width = font.get_height() * 0.95 * 0.7 / REF_PX_PER_UNIT + 0.5
 		else:
 			width = _width(font, run["text"])
 		if x > 0 and x + width > _line_width(lines.back()["y"], line_height, left, right, keep_out):
@@ -541,7 +636,9 @@ func _line_width(y: float, line_height: float, left: float, right: float, keep_o
 	return width
 
 #BBCode -> runs of words / spaces / icons with bold and italic flags.
-#[b], [i] and resource icons ([mental]...) are handled, other tags dropped
+#[b], [i], resource icons ([mental]...) and shape icons ([per_hero]) are
+#handled, other tags dropped (compute_plan() refuses texts with unknown
+#icon tags: see _unsupported_tags())
 func _parse_runs(bbcode: String) -> Array:
 	#the card text cleanup (CFControlExtended.cleanup_bb_code) turns "→" into "-->"
 	bbcode = bbcode.replace("-->", "→")
@@ -573,6 +670,8 @@ func _parse_runs(bbcode: String) -> Array:
 							if !_icons.has(tag):
 								_icons[tag] = load(RESOURCE_ICONS[tag])
 							result.append({"icon": _icons[tag], "bold": bold, "italic": italic})
+						elif tag in SHAPE_ICONS:
+							result.append({"shape": tag, "bold": bold, "italic": italic})
 				i = end + 1
 				continue
 		if c == " " or c == "\n":

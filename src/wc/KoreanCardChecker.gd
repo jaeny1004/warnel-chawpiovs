@@ -81,7 +81,7 @@ func check_card(card_id: String, extra_korean := {}) -> Dictionary:
 	var rollout = Layout.should_apply(card_id, type_code, !ko_data.empty())
 	row["active_in_game"] = "yes" if rollout == "" else "no (%s)" % rollout
 
-	var template = Layout.get_template(card_id, type_code)
+	var template = Layout.get_template(card_id, type_code, Layout.template_variant(card_data))
 	var path = cfc.get_img_filename(card_id)
 	var texture = _load_texture(path) if path else null
 	row["image"] = "ok" if texture else "missing"
@@ -104,6 +104,10 @@ func check_card(card_id: String, extra_korean := {}) -> Dictionary:
 		if fit["flavor_layout"]:
 			lines += fit["flavor_layout"]["lines"].size()
 		row["text_fit"] = "%s, size %s, %d lines, bottom %.1f" % ["ok" if fit["ok"] else "too long", str(fit["size"]), lines, fit["bottom"]]
+		#text under a picture (side scheme icons)
+		if plan.has("fit2"):
+			var fit2 = plan["fit2"]
+			row["text_fit"] += " + under the picture: %s, size %s, %d lines, bottom %.1f" % ["ok" if fit2["ok"] else "too long", str(fit2["size"]), fit2["ability_layout"]["lines"].size(), fit2["bottom"]]
 
 	var reasons = []
 	for part in plan["diagnostics"]:
@@ -138,6 +142,8 @@ static func _analysis_summary(plan: Dictionary) -> String:
 		if Layout.part_ok(analysis[part]):
 			if part == "text_box":
 				items.append("%d paragraphs" % analysis["text_box"]["clusters"].size())
+				if analysis["text_box"].get("graphics", []):
+					items.append("%d picture(s)" % analysis["text_box"]["graphics"].size())
 		else:
 			errors += 1
 			items.append("%s: %s" % [part, analysis[part].get("error", "?")])

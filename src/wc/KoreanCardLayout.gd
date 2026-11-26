@@ -29,8 +29,9 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		#core set identities (both sides): Spider-Man, Captain Marvel, She-Hulk,
 		#Iron Man, Black Panther
 		"01001a", "01001b", "01010a", "01010b", "01019a", "01019b", "01029a", "01029b", "01040a", "01040b",
-		#encounter cards: Rhino (I), Hydra Mercenary, The Break-In! (1B)
-		"01094", "01101", "01097b"]
+		#encounter cards: Rhino (I), Hydra Mercenary, The Break-In! (1A, 1B),
+		#Breakin' & Takin'
+		"01094", "01101", "01097b", "01097a", "01107"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -97,8 +98,20 @@ const ENCOUNTER_TEMPLATE := {
 #The Break-In! 1B: the title, MAIN SCHEME tag, stage, threat values and set
 #number are outside the text panel and stay as printed. In the panel the
 #flavor comes first, then the rules text, printed bigger (lines 9-10 rows
-#apart: paragraphs are told apart by gaps over 12 rows)
+#apart: paragraphs are told apart by gaps over 12 rows).
+#The setup side (stage "1A"...: see template_variant()) has another frame:
+#no picture in the panel, so the text goes further (to v 233), the flavor is
+#only 12 rows above the rules, and the MAIN SCHEME tag text is further left
 const MAIN_SCHEME_TEMPLATE := {
+	"variants": {
+		"setup": {
+			"type_tag": {"region": Rect2(10, 57, 105, 12), "ink_rows": Vector2(58, 68), "ink": "light", "text_inside": true},
+			#panel u 9-219, v 75-260 (the grey art starts at u 219)
+			"text_box": {"region": Rect2(17, 80, 190, 180), "ink_columns": Vector2(19, 205), "ink": "dark", "paragraph_gap_rows": 11},
+			"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 21, "right": 204, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+			"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 21, "right": 204, "color": Color("3c3a38"), "gap": 6},
+		},
+	},
 	"rotated": true,
 	"keep_english": ["name"],
 	"flavor_first": true,
@@ -113,6 +126,34 @@ const MAIN_SCHEME_TEMPLATE := {
 	"traits_style": TRAITS_STYLE,
 	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 21, "right": 184, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
 	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 21, "right": 184, "color": Color("3c3a38"), "gap": 6},
+}
+
+#side schemes (rotated, like main schemes), measured on Breakin' & Takin'
+#and Bomb Scare: panel right of the art (u 200-405), the title, SIDE SCHEME
+#tag, threat value and boost icons outside it. In the panel: flavor, rules
+#text, then the scheme icon picture (hazard, acceleration... 33+ rows of ink
+#without a gap: "graphic") and the icon's reminder text under it. The
+#picture is never covered: the text above it and under it are laid out in
+#two blocks (split_at_graphic, see KoreanCardOverlay.compute_plan())
+const SIDE_SCHEME_TEMPLATE := {
+	"rotated": true,
+	"keep_english": ["name"],
+	"flavor_first": true,
+	#SIDE SCHEME: grey-white text at u 129-255, v 57-66 on a dark band
+	"type_tag": {"region": Rect2(120, 52, 142, 16), "ink_rows": Vector2(56, 67), "ink": "light", "text_inside": true},
+	#lines of a paragraph are at most 8 rows apart, paragraphs 12+
+	#the panel's left frame line (u 204-205) shows near its bottom: the rows
+	#repeated over the text must be clean over the whole width
+	"text_box": {"region": Rect2(202, 80, 202, 182), "ink_columns": Vector2(206, 400), "ink": "dark",
+			"paragraph_gap_rows": 10, "graphic_min_rows": 20, "source_full_width": true,
+			#the frame is slanted (u ~199 at the top, ~191 at the bottom): the
+			#reminder under the picture starts at u 199-201
+			"below_graphic_left": 196},
+	"split_at_graphic": true,
+	"type_style": TYPE_STYLE,
+	"traits_style": TRAITS_STYLE,
+	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 208, "right": 398, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 208, "right": 398, "color": Color("3c3a38"), "gap": 6},
 }
 
 const TEMPLATES := {
@@ -188,6 +229,7 @@ const TEMPLATES := {
 	"villain": ENCOUNTER_TEMPLATE,
 	"minion": ENCOUNTER_TEMPLATE,
 	"main_scheme": MAIN_SCHEME_TEMPLATE,
+	"side_scheme": SIDE_SCHEME_TEMPLATE,
 }
 
 #per card exceptions: same keys as a template, merged over it
@@ -208,10 +250,24 @@ static func should_apply(card_id: String, type_code: String, has_korean_data: bo
 		return "not in ENABLED_CARDS"
 	return ""
 
-static func get_template(card_id: String, type_code: String) -> Dictionary:
+#which variant of its type's template a card uses, from its data (frame
+#structure, not card ids): "setup" for the setup side of main schemes
+#(stage 1A, 2A...), "" otherwise
+static func template_variant(card_data: Dictionary) -> String:
+	if card_data.get("type_code", "") == "main_scheme":
+		var stage = str(card_data.get("original_stage", card_data.get("stage", ""))).to_upper()
+		if stage.ends_with("A"):
+			return "setup"
+	return ""
+
+static func get_template(card_id: String, type_code: String, variant := "") -> Dictionary:
 	if !TEMPLATES.has(type_code):
 		return {}
 	var template = TEMPLATES[type_code].duplicate(true)
+	var variants = template.get("variants", {})
+	template.erase("variants")
+	for key in variants.get(variant, {}):
+		template[key] = variants[variant][key]
 	for key in CARD_OVERRIDES.get(card_id, {}):
 		template[key] = CARD_OVERRIDES[card_id][key]
 	return template
@@ -233,7 +289,8 @@ static func analyze(card_id: String, texture: Texture, template: Dictionary, has
 		Engine.set_meta("korean_card_layout_cache", {})
 	var cache: Dictionary = Engine.get_meta("korean_card_layout_cache")
 	var rotated = template.get("rotated", false)
-	var key = card_id + "_" + str(size) + ("_sub" if has_subname else "") + ("_rot" if rotated else "")
+	#the template is part of the key (variants of a type's template)
+	var key = card_id + "_" + str(size) + ("_sub" if has_subname else "") + "_" + str(template.hash())
 	if cache.has(key):
 		return cache[key]
 	var image: Image = texture.get_data()
@@ -459,12 +516,35 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		return {"error": "no text found"}
 	var y0 = region.position.y
 	var result_clusters = []
+	#pictures in the box (scheme icons): rows of ink without a single empty
+	#row over graphic_min_rows (text lines are at most ~13 rows)
+	var graphics = []
+	var graphic_rows = spec.get("graphic_min_rows", 0)
+	#below_graphic_left: under the picture the text starts further left
+	#(the panel's frame is slanted): the text there is looked for, and
+	#hidden, from this column
+	var below_left = spec.get("below_graphic_left", cols.x)
 	for c in clusters:
+		if graphic_rows > 0:
+			var longest = 0
+			var run = 0
+			for y in range(int(c.x), int(c.y) + 1):
+				run = run + 1 if ink_rows[y] else 0
+				longest = max(longest, run)
+			if longest >= graphic_rows:
+				var gx = []
+				for y in range(int(c.x), int(c.y) + 1):
+					for x in range(int(cols.x), int(cols.y) + 1):
+						if _is_ink(image, k, x, y0 + y, spec["ink"], keep_out):
+							gx.append(x)
+				graphics.append(Rect2(gx.min(), y0 + c.x, gx.max() - gx.min() + 1, c.y - c.x + 1))
+				continue
 		#horizontal extent of each cluster (to center the traits line)
 		var min_x = 9999
 		var max_x = -1
+		var first_col = below_left if graphics else cols.x
 		for y in range(int(c.x), int(c.y) + 1):
-			for x in range(int(cols.x), int(cols.y) + 1):
+			for x in range(int(first_col), int(cols.y) + 1):
 				if _is_ink(image, k, x, y0 + y, spec["ink"], keep_out):
 					min_x = min(min_x, x)
 					max_x = max(max_x, x)
@@ -473,11 +553,27 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 			continue
 		result_clusters.append(Rect2(min_x, y0 + c.x, max_x - min_x + 1, c.y - c.x + 1))
 	#text-free rows (2 rows margin around the text, for anti-aliasing):
-	#the longest run below the text, else the longest anywhere
+	#the longest run below the text, else the longest anywhere.
+	#source_full_width: the rows must also be clean outside ink_columns,
+	#over the whole region (the cover's width: e.g. a frame line next to
+	#the text would be repeated over the text)
+	#(from below_graphic_left when there is text under a picture: the
+	#cover there starts at that column)
+	var left2 = min(region.position.x, below_left) if graphics else region.position.x
+	var source_ink = ink_rows
+	if spec.get("source_full_width", false):
+		source_ink = []
+		for y in range(int(region.position.y), int(region.end.y)):
+			var any = false
+			for x in range(int(left2), int(region.end.x)):
+				if _is_ink(image, k, x, y, spec["ink"], keep_out):
+					any = true
+					break
+			source_ink.append(any)
 	var runs = []
 	var run_start = -1
-	for i in ink_rows.size() + 1:
-		var clean = i < ink_rows.size() and !ink_rows[i]
+	for i in source_ink.size() + 1:
+		var clean = i < source_ink.size() and !source_ink[i]
 		if clean and run_start < 0:
 			run_start = i
 		elif !clean and run_start >= 0:
@@ -505,8 +601,11 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		return {"error": "no text-free rows to hide the text with"}
 	return {
 		"clusters": result_clusters,
+		"graphics": graphics,
 		"source_rows": Vector2(y0 + best.x, y0 + best.y),
 		"left": region.position.x,
 		"width": region.size.x,
+		#left of the cover under a picture (see below_graphic_left)
+		"left2": left2,
 		"keep_out": keep_out,
 	}
