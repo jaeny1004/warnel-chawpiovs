@@ -132,9 +132,11 @@ const MAIN_SCHEME_TEMPLATE := {
 #and Bomb Scare: panel right of the art (u 200-405), the title, SIDE SCHEME
 #tag, threat value and boost icons outside it. In the panel: flavor, rules
 #text, then the scheme icon picture (hazard, acceleration... 33+ rows of ink
-#without a gap: "graphic") and the icon's reminder text under it. The
-#picture is never covered: the text above it and under it are laid out in
-#two blocks (split_at_graphic, see KoreanCardOverlay.compute_plan())
+#without a gap: "graphic") and, on some cards only, the icon's reminder text
+#under it (01107, 01109: yes; 01126, 01128, 01156, 01166: nothing under the
+#picture). The picture is never covered: the text above it and under it are
+#laid out in separate blocks (split_at_graphic, see
+#KoreanCardOverlay._plan_split_box())
 const SIDE_SCHEME_TEMPLATE := {
 	"rotated": true,
 	"keep_english": ["name"],
@@ -153,7 +155,23 @@ const SIDE_SCHEME_TEMPLATE := {
 			"paragraph_gap_rows": 10, "graphic_min_rows": 20, "source_full_width": true,
 			#the frame is slanted (u ~199 at the top, ~191 at the bottom): the
 			#reminder under the picture starts at u 199-201
-			"below_graphic_left": 196},
+			"below_graphic_left": 196,
+			#ink touching the scanned area's border is frame, not text: the
+			#dark corner at the threat value (u 196-206, v 252-261 on every
+			#side scheme), bottom cracks, art reaching into the panel (a gun
+			#on 01126, a fist on 01166). Measured on 01107, 01109, 01126,
+			#01128, 01156, 01166
+			"frame_components": true,
+			#the panel goes down to v ~264, the frame's bottom band starts at
+			#v 265-267 (all six): the frame scan ends in the band, so a letter
+			#at the bottom of the panel (01109: "phase" down to v 261) is not
+			#taken for frame. The region (text, background rows) is unchanged
+			"frame_scan_bottom": 267,
+			#a line of text is 9+ rows (one line of flavor); lower groups of
+			#ink are pieces of cracks (01156: u 395-399, v 260-261)
+			"min_text_rows": 5,
+			#01166: only v 246-250 free under the picture (a darker strip)
+			"min_source_rows": 8},
 	"split_at_graphic": true,
 	"type_style": TYPE_STYLE,
 	"traits_style": TRAITS_STYLE,
@@ -534,17 +552,52 @@ static func _analyze_vertical_band(image: Image, k: Vector2, spec: Dictionary) -
 #the text box: groups of text lines (clusters), the area to hide and the
 #text-free rows used to hide it (repeated vertically). keep_out areas are
 #ignored when looking for text, and never covered (see KoreanCardOverlay)
+#frame_components (side schemes): ink touching the left, right or bottom
+#border of the scanned area is the card's frame, decoration or art reaching
+#into the panel (the dark corner at the threat value, cracks, a gun...),
+#never text: printed text is always inside the panel, away from its border.
+#Those pixels are left out when looking for text and are never covered
+#(their rects are returned as "frame"); the background rows used to hide
+#the text are still chosen with all the ink (frame included), so they never
+#hold a piece of frame.
+#graphic_min_rows: a run of that many ink rows without an empty row is a
+#picture (text lines are at most ~13 rows); the runs next to it within its
+#width are part of it (e.g. the bar under the acceleration icon), wider runs
+#are text lines
 static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dictionary:
 	var region: Rect2 = spec["region"]
 	var cols = spec["ink_columns"]
 	var keep_out = spec.get("keep_out", [])
+	#below_graphic_left: under the picture the text starts further left
+	#(the panel's frame is slanted): the text there is looked for, and
+	#hidden, from this column
+	var below_left = spec.get("below_graphic_left", cols.x)
+	var frame = {}
+	if spec.get("frame_components", false):
+		var scan_left = min(cols.x, below_left)
+		#frame_scan_bottom: last row of that scan, in the frame's bottom band
+		#(the band is then its bottom border: a letter just above it is not)
+		var scan_bottom = spec.get("frame_scan_bottom", region.end.y - 1)
+		frame = _border_components(image, k, Rect2(scan_left, region.position.y, cols.y - scan_left + 1, scan_bottom - region.position.y + 1), spec["ink"], keep_out)
 	var ink_rows = []
 	for y in range(int(region.position.y), int(region.end.y)):
 		var count = 0
 		for x in range(int(cols.x), int(cols.y) + 1):
-			if _is_ink(image, k, x, y, spec["ink"], keep_out):
+			if _is_text_ink(image, k, x, y, spec["ink"], keep_out, frame):
 				count += 1
 		ink_rows.append(count > 0)
+	var y0 = region.position.y
+	var graphic_rows = spec.get("graphic_min_rows", 0)
+	var graphics = []
+	if graphic_rows > 0:
+		var found = _find_graphics(image, k, spec, ink_rows, frame, graphic_rows)
+		if found.has("error"):
+			return found
+		graphics = found["graphics"]
+		#the picture rows are not text: they also separate the paragraphs
+		for g in graphics:
+			for y in range(int(g.position.y - y0), int(g.end.y - y0)):
+				ink_rows[y] = false
 	#clusters = paragraphs: lines of a paragraph are 6-7 rows apart, while
 	#traits / ability / flavor are 10+ rows apart (measured on event cards;
 	#frames with bigger text set paragraph_gap_rows)
@@ -563,46 +616,41 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 			last_ink = i
 	if start >= 0:
 		clusters.append(Vector2(start, last_ink))
-	if !clusters:
+	if !clusters and !graphics:
 		return {"error": "no text found"}
-	var y0 = region.position.y
 	var result_clusters = []
-	#pictures in the box (scheme icons): rows of ink without a single empty
-	#row over graphic_min_rows (text lines are at most ~13 rows)
-	var graphics = []
-	var graphic_rows = spec.get("graphic_min_rows", 0)
-	#below_graphic_left: under the picture the text starts further left
-	#(the panel's frame is slanted): the text there is looked for, and
-	#hidden, from this column
-	var below_left = spec.get("below_graphic_left", cols.x)
 	for c in clusters:
-		if graphic_rows > 0:
-			var longest = 0
-			var run = 0
-			for y in range(int(c.x), int(c.y) + 1):
-				run = run + 1 if ink_rows[y] else 0
-				longest = max(longest, run)
-			if longest >= graphic_rows:
-				var gx = []
-				for y in range(int(c.x), int(c.y) + 1):
-					for x in range(int(cols.x), int(cols.y) + 1):
-						if _is_ink(image, k, x, y0 + y, spec["ink"], keep_out):
-							gx.append(x)
-				graphics.append(Rect2(gx.min(), y0 + c.x, gx.max() - gx.min() + 1, c.y - c.x + 1))
-				continue
+		#under a picture: from below_graphic_left
+		var below_a_picture = false
+		for g in graphics:
+			if y0 + c.x > g.end.y:
+				below_a_picture = true
 		#horizontal extent of each cluster (to center the traits line)
 		var min_x = 9999
 		var max_x = -1
-		var first_col = below_left if graphics else cols.x
+		var first_col = below_left if below_a_picture else cols.x
 		for y in range(int(c.x), int(c.y) + 1):
 			for x in range(int(first_col), int(cols.y) + 1):
-				if _is_ink(image, k, x, y0 + y, spec["ink"], keep_out):
+				if _is_text_ink(image, k, x, y0 + y, spec["ink"], keep_out, frame):
 					min_x = min(min_x, x)
 					max_x = max(max_x, x)
-		#ignore specks (frame corners...)
-		if max_x - min_x < 4:
+		#ignore specks (frame corners...). min_text_rows: a group of ink
+		#lower than a line of text (e.g. a piece of a crack) is not text
+		if max_x - min_x < 4 or c.y - c.x + 1 < spec.get("min_text_rows", 0):
 			continue
-		result_clusters.append(Rect2(min_x, y0 + c.x, max_x - min_x + 1, c.y - c.x + 1))
+		var rect = Rect2(min_x, y0 + c.x, max_x - min_x + 1, c.y - c.x + 1)
+		#a letter touching the frame or the art belongs to its component: it
+		#would stay half hidden. Frame pixels inside a text line (or within a
+		#word gap of it) on the same row: the text box is kept in English
+		if frame:
+			var touching = _frame_in_lines(image, k, spec, rect, frame, keep_out)
+			if touching:
+				return {"error": "text touches the frame or the art at (u %d, v %d)" % [touching.x, touching.y]}
+		result_clusters.append(rect)
+	#last text or picture row (the background rows are looked for under it)
+	var last_row = clusters.back().y if clusters else -1
+	for g in graphics:
+		last_row = max(last_row, g.end.y - 1 - y0)
 	#text-free rows (2 rows margin around the text, for anti-aliasing):
 	#the longest run below the text, else the longest anywhere.
 	#source_full_width: the rows must also be clean outside ink_columns,
@@ -633,7 +681,7 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 	var best = Vector2(-1, -1)
 	for below_only in [true, false]:
 		for r in runs:
-			if below_only and r.x <= clusters.back().y:
+			if below_only and r.x <= last_row:
 				continue
 			#source rows must not cross a keep_out area
 			var crosses = false
@@ -644,9 +692,12 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 				continue
 			if r.y - r.x > best.y - best.x:
 				best = r
-		if best.y - best.x >= 4:
+		#min_source_rows: rows under the text fewer than that are a thin strip
+		#(e.g. at a darker panel bottom) repeated many times: the longest
+		#text-free rows anywhere are used instead
+		if best.y - best.x >= max(4, spec.get("min_source_rows", 0)):
 			break
-	if !result_clusters:
+	if !result_clusters and !graphics:
 		return {"error": "no text found"}
 	if best.y - best.x < 4:
 		return {"error": "no text-free rows to hide the text with"}
@@ -659,4 +710,178 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		#left of the cover under a picture (see below_graphic_left)
 		"left2": left2,
 		"keep_out": keep_out,
+		#frame_components: the frame pixels (never covered, 1 unit margin)
+		#and the bounding box of each frame part (diagnostics, text limits)
+		"frame": _frame_rects(frame),
+		"frame_parts": _frame_parts(frame),
 	}
+
+static func _is_text_ink(image: Image, k: Vector2, x: int, y: int, ink: String, keep_out: Array, frame: Dictionary) -> bool:
+	return !frame.has(Vector2(x, y)) and _is_ink(image, k, x, y, ink, keep_out)
+
+#ink pixels (8-connected components) of area touching its left, right or
+#bottom border: {Vector2(u, v): component index}
+static func _border_components(image: Image, k: Vector2, area: Rect2, ink: String, keep_out: Array) -> Dictionary:
+	var x0 = int(area.position.x)
+	var x1 = int(area.end.x) - 1
+	var y0 = int(area.position.y)
+	var y1 = int(area.end.y) - 1
+	var seen = {}
+	var result = {}
+	var index = 0
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			var p = Vector2(x, y)
+			if seen.has(p) or !_is_ink(image, k, x, y, ink, keep_out):
+				continue
+			var component = [p]
+			var stack = [p]
+			seen[p] = true
+			var on_border = false
+			while stack:
+				var q = stack.pop_back()
+				if q.x == x0 or q.x == x1 or q.y == y1:
+					on_border = true
+				for dy in [-1, 0, 1]:
+					for dx in [-1, 0, 1]:
+						var r = q + Vector2(dx, dy)
+						if r.x < x0 or r.x > x1 or r.y < y0 or r.y > y1 or seen.has(r):
+							continue
+						seen[r] = true
+						if _is_ink(image, k, r.x, r.y, ink, keep_out):
+							component.append(r)
+							stack.append(r)
+			if on_border:
+				for q in component:
+					result[q] = index
+				index += 1
+	return result
+
+#the pictures of a text box (see graphic_min_rows): [Rect2...], or an error
+#for a tall block of ink wider than a picture (text lines too close?)
+static func _find_graphics(image: Image, k: Vector2, spec: Dictionary, ink_rows: Array, frame: Dictionary, graphic_rows: int) -> Dictionary:
+	var region: Rect2 = spec["region"]
+	var cols = spec["ink_columns"]
+	var keep_out = spec.get("keep_out", [])
+	var y0 = int(region.position.y)
+	var gap_rows = spec.get("paragraph_gap_rows", 8)
+	var max_width = spec.get("graphic_max_width", 60)
+	var runs = []
+	for r in _runs(ink_rows):
+		if r[2]:
+			runs.append([r[0], r[1]])
+	var graphics = []
+	var used = {}
+	for i in runs.size():
+		if runs[i][1] - runs[i][0] + 1 < graphic_rows or used.has(i):
+			continue
+		var extent = _ink_extent(image, k, spec, runs[i], frame)
+		if extent.y - extent.x + 1 > max_width:
+			return {"error": "a block of %d rows of ink, %d wide: too wide for a picture (text lines too close?)" % [runs[i][1] - runs[i][0] + 1, extent.y - extent.x + 1]}
+		var top = runs[i][0]
+		var bottom = runs[i][1]
+		used[i] = true
+		#neighbour runs (paragraph distance) inside the picture's width
+		for direction in [-1, 1]:
+			var j = i + direction
+			while j >= 0 and j < runs.size() and !used.has(j):
+				var gap = runs[j][0] - bottom - 1 if direction > 0 else top - runs[j][1] - 1
+				if gap > gap_rows:
+					break
+				var e = _ink_extent(image, k, spec, runs[j], frame)
+				if e.x < extent.x - 2 or e.y > extent.y + 2:
+					break
+				used[j] = true
+				top = min(top, runs[j][0])
+				bottom = max(bottom, runs[j][1])
+				j += direction
+		graphics.append(Rect2(extent.x, y0 + top, extent.y - extent.x + 1, bottom - top + 1))
+	return {"graphics": graphics}
+
+#first and last ink column (frame left out) of rows run[0]..run[1] of the
+#text box region, as Vector2(first, last)
+static func _ink_extent(image: Image, k: Vector2, spec: Dictionary, run: Array, frame: Dictionary) -> Vector2:
+	var cols = spec["ink_columns"]
+	var y0 = int(spec["region"].position.y)
+	var first = 9999
+	var last = -1
+	for y in range(run[0], run[1] + 1):
+		for x in range(int(cols.x), int(cols.y) + 1):
+			if _is_text_ink(image, k, x, y0 + y, spec["ink"], spec.get("keep_out", []), frame):
+				first = min(first, x)
+				last = max(last, x)
+	return Vector2(first, last)
+
+#a frame pixel inside a text line, or within a word gap (4 units) of its
+#ink on the same row: Vector2(u, v) of the first one, else null
+static func _frame_in_lines(image: Image, k: Vector2, spec: Dictionary, rect: Rect2, frame: Dictionary, keep_out: Array):
+	for y in range(int(rect.position.y), int(rect.end.y)):
+		var first = 9999
+		var last = -1
+		for x in range(int(rect.position.x), int(rect.end.x)):
+			if _is_text_ink(image, k, x, y, spec["ink"], keep_out, frame):
+				first = min(first, x)
+				last = max(last, x)
+		if last < 0:
+			continue
+		for x in range(first - 4, last + 5):
+			if frame.has(Vector2(x, y)):
+				return Vector2(x, y)
+	return null
+
+#frame pixels as rects with a 1 unit margin (anti-aliasing): the runs of
+#each row, merged with the same run on the next rows
+static func _frame_rects(frame: Dictionary) -> Array:
+	var rows = {}
+	for p in frame:
+		if !rows.has(p.y):
+			rows[p.y] = []
+		rows[p.y].append(int(p.x))
+	var ys = rows.keys()
+	ys.sort()
+	var open = {}
+	var result = []
+	for y in ys:
+		var xs: Array = rows[y]
+		xs.sort()
+		var row_runs = []
+		var a = xs[0]
+		var b = xs[0]
+		for n in range(1, xs.size()):
+			var x = xs[n]
+			if x == b + 1:
+				b = x
+			else:
+				row_runs.append(Vector2(a, b))
+				a = x
+				b = x
+		row_runs.append(Vector2(a, b))
+		var next_open = {}
+		for r in row_runs:
+			if open.has(r) and open[r].end.y == y:
+				var rect: Rect2 = open[r]
+				rect.size.y += 1
+				next_open[r] = rect
+			else:
+				next_open[r] = Rect2(r.x, y, r.y - r.x + 1, 1)
+		for r in open:
+			if !next_open.has(r):
+				result.append(open[r])
+		open = next_open
+	for r in open:
+		result.append(open[r])
+	var with_margin = []
+	for rect in result:
+		with_margin.append(rect.grow(1))
+	return with_margin
+
+#bounding box of each frame part (component)
+static func _frame_parts(frame: Dictionary) -> Array:
+	var boxes = {}
+	for p in frame:
+		var i = frame[p]
+		if !boxes.has(i):
+			boxes[i] = Rect2(p, Vector2(1, 1))
+		else:
+			boxes[i] = boxes[i].expand(p).merge(Rect2(p, Vector2(1, 1)))
+	return boxes.values()

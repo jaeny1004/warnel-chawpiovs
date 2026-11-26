@@ -144,6 +144,9 @@ static func _analysis_summary(plan: Dictionary) -> String:
 				items.append("%d paragraphs" % analysis["text_box"]["clusters"].size())
 				if analysis["text_box"].get("graphics", []):
 					items.append("%d picture(s)" % analysis["text_box"]["graphics"].size())
+				#frame / art parts left out of the text (never covered)
+				if analysis["text_box"].get("frame_parts", []):
+					items.append("%d frame part(s) kept" % analysis["text_box"]["frame_parts"].size())
 		else:
 			errors += 1
 			items.append("%s: %s" % [part, analysis[part].get("error", "?")])

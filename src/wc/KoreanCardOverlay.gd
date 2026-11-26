@@ -257,7 +257,7 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 		box_ok = false
 		diag["text_box"] = "icon not supported: " + str(_unsupported_tags(texts["ability"]))
 	if box_ok and box.get("graphics", []):
-		box_ok = _plan_split_box(plan, texts, template, box, has_flavor)
+		box_ok = _plan_split_box(plan, texts, template, box, has_flavor, has_text)
 	elif box_ok:
 		var clusters: Array = box["clusters"]
 		#at least: traits (unless on their own band), ability (one or more
@@ -285,12 +285,21 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 	plan["box_ok"] = box_ok
 	return plan
 
-#text box with a picture (side scheme icons): the text printed under the
-#picture is its reminder, the last paragraph(s) of the card text. The Korean
-#text is cut the same way: its last paragraphs go under the picture (as
-#many as printed English paragraphs there), the rest and the flavor above.
-#Both blocks have the same font size; the picture is never covered
-func _plan_split_box(plan: Dictionary, texts: Dictionary, template: Dictionary, box: Dictionary, has_flavor: bool) -> bool:
+#text box with a picture (side scheme icons). The printed text is matched
+#with the card data, never guessed:
+#- text printed under the picture: the icon's reminder, the last
+#  paragraph(s) of the card text. The Korean text is cut the same way: its
+#  last paragraphs go under the picture (as many as the printed English
+#  paragraphs there), the rest and the flavor above
+#- nothing printed under the picture (01126, 01128, 01156, 01166): the whole
+#  Korean text and the flavor go above it, nothing is hidden under it
+#- flavor only (no card text, e.g. 01156): the flavor above the picture
+#When the printed paragraphs and the data don't match (text under the
+#picture but no Korean paragraph for it, or not enough paragraphs above),
+#the text box stays in English. Both blocks have the same font size; the
+#picture and the frame parts (see KoreanCardLayout frame_components) are
+#never covered nor written over
+func _plan_split_box(plan: Dictionary, texts: Dictionary, template: Dictionary, box: Dictionary, has_flavor: bool, has_text: bool) -> bool:
 	var diag = plan["diagnostics"]
 	var graphics: Array = box["graphics"]
 	if !template.get("split_at_graphic", false) or graphics.size() != 1:
@@ -304,37 +313,93 @@ func _plan_split_box(plan: Dictionary, texts: Dictionary, template: Dictionary, 
 			above.append(c)
 		elif c.position.y > picture.end.y:
 			below.append(c)
-	var paragraphs = Array(texts["ability"].split("\n"))
-	if !below or !above or paragraphs.size() < below.size():
-		diag["text_box"] = "text around the picture: %d paragraph(s) above, %d under, %d Korean paragraph(s)" % [above.size(), below.size(), paragraphs.size()]
+	#no Korean card text: no paragraph at all (not one empty paragraph)
+	var paragraphs = Array(texts["ability"].split("\n")) if texts["ability"] else []
+	if below and !has_text:
+		diag["text_box"] = "%d paragraph(s) printed under the picture, but the card has no text" % below.size()
+		return false
+	if paragraphs.size() < below.size():
+		diag["text_box"] = "%d paragraph(s) printed under the picture, %d Korean paragraph(s)" % [below.size(), paragraphs.size()]
 		return false
 	var cut = paragraphs.size() - below.size()
+	#the text printed under a scheme icon is the icon's reminder, in
+	#parentheses: the Korean paragraphs put there must be one too (else the
+	#data doesn't match the printed card, e.g. a missing reminder)
+	for i in range(cut, paragraphs.size()):
+		if !_is_reminder(paragraphs[i]):
+			diag["text_box"] = "Korean paragraph %d would go under the picture, but it is not a reminder in parentheses" % (i + 1)
+			return false
 	var upper = {"ability": PoolStringArray(paragraphs.slice(0, cut - 1) if cut > 0 else []).join("\n"), "flavor": texts["flavor"]}
-	var lower = {"ability": PoolStringArray(paragraphs.slice(cut, paragraphs.size() - 1)).join("\n"), "flavor": ""}
-	if above.size() < int(has_flavor) + int(upper["ability"] != ""):
-		diag["text_box"] = "%d paragraph(s) above the picture, at least %d expected" % [above.size(), int(has_flavor) + int(upper["ability"] != "")]
+	var lower = {"ability": PoolStringArray(paragraphs.slice(cut, paragraphs.size() - 1) if below else []).join("\n"), "flavor": ""}
+	var expected_above = int(has_flavor) + int(upper["ability"] != "")
+	if above.size() < expected_above:
+		diag["text_box"] = "%d paragraph(s) printed above the picture, at least %d expected" % [above.size(), expected_above]
+		return false
+	if !above and !below:
+		diag["text_box"] = "no text around the picture"
+		return false
+	if above and expected_above == 0:
+		#the English there would be hidden with nothing in its place
+		diag["text_box"] = "%d paragraph(s) printed above the picture, no Korean text for them" % above.size()
 		return false
 	var keep_out = box["keep_out"]
-	var top_limit = picture.position.y - 3
-	var bottom_limit = template["text_box"]["region"].end.y - 2
-	var fit = _fit_text(upper, template, above[0].position.y, top_limit, keep_out)
-	var fit2 = _fit_text(lower, template, below[0].position.y, bottom_limit, keep_out)
-	#same size for both blocks: the smaller one
-	if fit["ok"] and fit2["ok"] and fit["size"] != fit2["size"]:
-		var size = min(fit["size"], fit2["size"])
-		fit = _fit_text(upper, template, above[0].position.y, top_limit, keep_out, size)
-		fit2 = _fit_text(lower, template, below[0].position.y, bottom_limit, keep_out, size)
+	var style = template["ability_style"]
+	var region_bottom = template["text_box"]["region"].end.y - 2
+	var fit = {}
+	var fit2 = {}
+	if above:
+		var limit = _frame_limit(box, style, above[0].position.y, picture.position.y - 3)
+		fit = _fit_text(upper, template, above[0].position.y, limit, keep_out)
+	if below:
+		var limit2 = _frame_limit(box, style, below[0].position.y, region_bottom)
+		fit2 = _fit_text(lower, template, below[0].position.y, limit2, keep_out)
+		#same size for both blocks: the smaller one
+		if above and fit["ok"] and fit2["ok"] and fit["size"] != fit2["size"]:
+			var size = min(fit["size"], fit2["size"])
+			fit = _fit_text(upper, template, above[0].position.y, _frame_limit(box, style, above[0].position.y, picture.position.y - 3), keep_out, size)
+			fit2 = _fit_text(lower, template, below[0].position.y, limit2, keep_out, size)
+	#the drawing code and the checker read "fit" first: with text under the
+	#picture only, it is that block
+	if !fit:
+		fit = fit2
+		fit2 = {}
 	plan["fit"] = fit
-	plan["fit2"] = fit2
-	if !fit["ok"] or !fit2["ok"]:
-		diag["text_box"] = "Korean text too long, even at the minimum font size (%s the picture)" % ("above" if !fit["ok"] else "under")
-		return false
+	if fit2:
+		plan["fit2"] = fit2
+	for part in [[fit, "above" if above else "under"], [fit2, "under"]]:
+		if part[0] and !part[0]["ok"]:
+			diag["text_box"] = "Korean text too long, even at the minimum font size (%s the picture)" % part[1]
+			return false
+	if above:
+		plan["box_cover"] = Rect2(box["left"], above[0].position.y - 2, box["width"], above.back().end.y - above[0].position.y + 4)
+	if fit2:
+		var left2 = box.get("left2", box["left"])
+		plan["box_cover2"] = Rect2(left2, below[0].position.y - 2, box["left"] + box["width"] - left2, below.back().end.y - below[0].position.y + 4)
+	elif !above:
+		var left2 = box.get("left2", box["left"])
+		plan["box_cover"] = Rect2(left2, below[0].position.y - 2, box["left"] + box["width"] - left2, below.back().end.y - below[0].position.y + 4)
 	plan["has_traits"] = false
 	plan["traits_rect"] = Rect2()
-	plan["box_cover"] = Rect2(box["left"], above[0].position.y - 2, box["width"], above.back().end.y - above[0].position.y + 4)
-	var left2 = box.get("left2", box["left"])
-	plan["box_cover2"] = Rect2(left2, below[0].position.y - 2, box["left"] + box["width"] - left2, below.back().end.y - below[0].position.y + 4)
 	return true
+
+#a paragraph that is a reminder: in parentheses, BBCode tags aside
+static func _is_reminder(bbcode: String) -> bool:
+	var regex = RegEx.new()
+	regex.compile("\\[[^\\]]*\\]")
+	var plain = regex.sub(bbcode, "", true).strip_edges()
+	return plain.begins_with("(") and plain.ends_with(")")
+
+#the lowest a block of Korean text starting at top_y may go (at most limit):
+#above any frame part (frame, art reaching into the panel, see
+#KoreanCardLayout frame_components) in the text's columns, so the Korean
+#text is never written over it. A frame part already at top_y makes it
+#top_y (nothing fits: the text box stays in English)
+static func _frame_limit(box: Dictionary, style: Dictionary, top_y: float, limit: float) -> float:
+	for r in box.get("frame", []):
+		if r.end.x <= style["left"] or r.position.x >= style["right"] or r.end.y <= top_y:
+			continue
+		limit = min(limit, max(top_y, r.position.y - 1))
+	return limit
 
 #icon tags of a text that the overlay can't draw (they would be missing)
 func _unsupported_tags(bbcode: String) -> Array:
@@ -384,9 +449,11 @@ func _draw() -> void:
 		_cover_stretch(texture, analysis["traits"])
 	if plan["box_ok"]:
 		var box = analysis["text_box"]
-		_cover_rows(texture, plan["box_cover"], box["source_rows"], box["keep_out"])
+		#frame parts (frame_components) are never covered
+		var holes = box["keep_out"] + box.get("frame", [])
+		_cover_rows(texture, plan["box_cover"], box["source_rows"], holes)
 		if plan.has("box_cover2"):
-			_cover_rows(texture, plan["box_cover2"], box["source_rows"], box["keep_out"])
+			_cover_rows(texture, plan["box_cover2"], box["source_rows"], holes)
 
 	#2. Korean texts
 	if plan["title_ok"]:
@@ -447,13 +514,22 @@ func _cover_stretch(texture: Texture, band: Dictionary) -> void:
 #repeats text-free rows of the text box over the text, around keep_out areas
 func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: Array) -> void:
 	var src_height = source_rows.y - source_rows.x
-	for piece in _subtract_rects(dest, keep_out):
+	var holes = []
+	for hole in keep_out:
+		if hole.intersects(dest):
+			holes.append(hole)
+	for piece in _subtract_rects(dest, holes):
 		var y = piece.position.y
 		while y < piece.end.y:
-			var h = min(src_height, piece.end.y - y)
+			#the pieces around a hole keep the tiling of the whole cover: a
+			#piece starting mid-cover doesn't restart at the first source row
+			#(the edge of the source rows, next to the English text above
+			#them, showed as a dotted line there)
+			var offset = fposmod(y - dest.position.y, src_height)
+			var h = min(src_height - offset, piece.end.y - y)
 			draw_texture_rect_region(texture,
 				_to_local_rect(_card_rect(Rect2(piece.position.x, y, piece.size.x, h))),
-				_to_texture_rect(_card_rect(Rect2(piece.position.x, source_rows.x, piece.size.x, h)), texture))
+				_to_texture_rect(_card_rect(Rect2(piece.position.x, source_rows.x + offset, piece.size.x, h)), texture))
 			y += h
 
 #rect minus some rects: the remaining parts, as rects
