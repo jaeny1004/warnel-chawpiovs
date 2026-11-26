@@ -271,7 +271,9 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 			plan["has_traits"] = in_box_traits
 			plan["traits_rect"] = clusters[0] if in_box_traits else Rect2()
 			var ability_rect: Rect2 = clusters[int(in_box_traits)]
-			var fit = _fit_text(texts, template, ability_rect.position.y, template["text_box"]["region"].end.y - 2, box["keep_out"])
+			#never over a frame part (frame_components; none on other frames)
+			var bottom_limit = _frame_limit(box, template["ability_style"], ability_rect.position.y, template["text_box"]["region"].end.y - 2)
+			var fit = _fit_text(texts, template, ability_rect.position.y, bottom_limit, box["keep_out"])
 			plan["fit"] = fit
 			if !fit["ok"]:
 				box_ok = false
@@ -401,11 +403,18 @@ static func _frame_limit(box: Dictionary, style: Dictionary, top_y: float, limit
 		limit = min(limit, max(top_y, r.position.y - 1))
 	return limit
 
-#icon tags of a text that the overlay can't draw (they would be missing)
+#icon tags of a text that the overlay can't draw (they would be missing).
+#The card text cleanup (CFControlExtended.cleanup_bb_code) has already
+#turned [star] (star icon: boost abilities) into "*", and <hr /> (the line
+#above a boost ability) is "[hr /]": both are reported too
 func _unsupported_tags(bbcode: String) -> Array:
 	var regex = RegEx.new()
 	regex.compile("\\[([a-z_]+)\\]")
 	var result = []
+	if "*" in bbcode:
+		result.append("star")
+	if "[hr" in bbcode.to_lower():
+		result.append("hr")
 	for m in regex.search_all(bbcode.to_lower()):
 		var tag = m.get_string(1)
 		if !(tag in ["b", "i", "u"]) and !RESOURCE_ICONS.has(tag) and !(tag in SHAPE_ICONS) and !(tag in result):
@@ -462,7 +471,9 @@ func _draw() -> void:
 	if plan["type_ok"]:
 		var tag_rect: Rect2 = analysis["type_tag"]["text"]
 		var type_style = template["type_style"]
-		if type_style.get("align", "") == "center":
+		if analysis["type_tag"].get("vertical", false):
+			_draw_vertical_centered(texts["type"], tag_rect, type_style, true)
+		elif type_style.get("align", "") == "center":
 			_draw_centered(texts["type"], tag_rect, type_style, true, false)
 		else:
 			var type_font = _ref_font(type_style["size"])
@@ -507,6 +518,19 @@ func _draw_centered(line_text: String, english: Rect2, style: Dictionary, bold: 
 	var width = _width(font, line_text)
 	var center_x = english.position.x + english.size.x / 2.0
 	_draw_text(font, Vector2(center_x - width / 2.0, _baseline_for_center(english, font)), line_text, style["color"], bold, italic)
+
+#a single line reading upwards (glyph tops towards the left, like vertical
+#names), centered on where the English text was, smaller if too long
+func _draw_vertical_centered(line_text: String, english: Rect2, style: Dictionary, bold: bool) -> void:
+	var size = style["size"]
+	var font = _ref_font(size)
+	while size > style.get("min_size", size) and _width(font, line_text) > style.get("max_width", 999):
+		size -= 0.5
+		font = _ref_font(size)
+	var width = _width(font, line_text)
+	var baseline_x = english.position.x + english.size.x / 2.0 + (font.get_ascent() - font.get_descent()) / 2.0 / REF_PX_PER_UNIT
+	var start_y = english.position.y + english.size.y / 2.0 + width / 2.0
+	_draw_text(font, Vector2(baseline_x, start_y), line_text, style["color"], bold, false, -PI / 2)
 
 #stretches the text-free part of a band over its text
 func _cover_stretch(texture: Texture, band: Dictionary) -> void:

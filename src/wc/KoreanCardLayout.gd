@@ -37,7 +37,10 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		"01109", "01156",
 		#treacheries (Rhino): Hard to Keep Down (rules text and flavor),
 		#Stampede (two rules paragraphs, a boost icon, no flavor)
-		"01104", "01106"]
+		"01104", "01106",
+		#attachments (Rhino): Armored Rhino Suit (traits, two paragraphs),
+		#Enhanced Ivory Horn (resource icons, ATK badge, two boost icons)
+		"01098", "01100"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -130,6 +133,37 @@ const TREACHERY_TEMPLATE := {
 	"traits_style": TRAITS_STYLE,
 	"ability_style": ENCOUNTER_ABILITY_STYLE,
 	"flavor_style": ENCOUNTER_FLAVOR_STYLE,
+}
+
+#attachments (encounter cards), measured on Armored Rhino Suit, Charge,
+#Enhanced Ivory Horn (Rhino) and Concussion Blasters (Under Attack): the
+#upgrade frame's layout. The name is printed reading upwards in a white band
+#on the left (kept in English: never covered) and the ATTACHMENT tag, also
+#reading upwards, on a dark band right of it. The ATK / SCH modifier badge
+#(bottom left, x <= 44), the footer (set name and number, from y 394) and
+#the boost icons (bottom right, from y 391) are out of the regions
+const ATTACHMENT_TEMPLATE := {
+	"keep_english": ["name"],
+	#dark band x 43-58 from y ~112 (above: the frame's slanted light line),
+	#light frame line at x 59-60; ATTACHMENT at x 47-55, y 142-190
+	"type_tag": {"region": Rect2(45, 114, 13, 84), "ink_columns": Vector2(46, 56), "ink": "light",
+			"orientation": "vertical", "text_inside": true},
+	#white box x 44-284 (shaded from x 285), y 200-393; its top rows (y
+	#200-209) are a shaded border. Traits line first (centered, y 212-220),
+	#only 6 rows above the rules text (first_paragraph_gap_rows, as on
+	#villains); the box gets slightly darker downwards (source_mirror).
+	#The ATK / SCH badge reaches into the box's bottom left corner (to x ~58,
+	#from y ~340: 01099, 01100, 01153): ink touching the region's border is
+	#frame (frame_components, as on side schemes): never taken for text nor
+	#covered, and the Korean text stops above it. The background rows must
+	#be clean over the whole width (source_full_width)
+	"text_box": {"region": Rect2(48, 210, 234, 178), "ink_columns": Vector2(50, 280), "ink": "dark",
+			"first_paragraph_gap_rows": 3, "source_mirror": true, "frame_components": true,
+			"source_full_width": true},
+	"type_style": {"size": 10.0, "min_size": 7.0, "color": Color("f4f2f0"), "max_width": 60},
+	"traits_style": TRAITS_STYLE,
+	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 56, "right": 279, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 56, "right": 279, "color": Color("3c3a38"), "gap": 6},
 }
 
 #main schemes (rotated: LANDSCAPE_UNITS, as the card is read), measured on
@@ -292,6 +326,7 @@ const TEMPLATES := {
 	"main_scheme": MAIN_SCHEME_TEMPLATE,
 	"side_scheme": SIDE_SCHEME_TEMPLATE,
 	"treachery": TREACHERY_TEMPLATE,
+	"attachment": ATTACHMENT_TEMPLATE,
 }
 
 #per card exceptions: same keys as a template, merged over it
@@ -378,7 +413,11 @@ static func analyze(card_id: String, texture: Texture, template: Dictionary, has
 			result["title"] = _analyze_vertical_band(image, k, title_spec)
 		else:
 			result["title"] = _analyze_band(image, k, title_spec)
-	result["type_tag"] = _analyze_band(image, k, template["type_tag"])
+	#vertical tags (attachments: printed reading upwards, like upgrade names)
+	if template["type_tag"].get("orientation", "") == "vertical":
+		result["type_tag"] = _analyze_vertical_band(image, k, template["type_tag"])
+	else:
+		result["type_tag"] = _analyze_band(image, k, template["type_tag"])
 	#traits on their own band (identities), else part of the text box
 	if template.has("traits"):
 		result["traits"] = _analyze_band(image, k, template["traits"])
@@ -576,6 +615,9 @@ static func _analyze_vertical_band(image: Image, k: Vector2, spec: Dictionary) -
 	var last = ink_rows.find_last(true)
 	if first < 0:
 		return {"error": "no text found"}
+	#text_inside: see _analyze_band
+	if spec.get("text_inside", false) and (first == 0 or last == ink_rows.size() - 1):
+		return {"error": "text reaches the region border (cut?)"}
 	var clean = _widest_clean_run(ink_rows)
 	if !clean:
 		return {"error": "no text-free background to hide the text with"}
