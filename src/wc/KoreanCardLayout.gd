@@ -139,8 +139,13 @@ const SIDE_SCHEME_TEMPLATE := {
 	"rotated": true,
 	"keep_english": ["name"],
 	"flavor_first": true,
-	#SIDE SCHEME: grey-white text at u 129-255, v 57-66 on a dark band
-	"type_tag": {"region": Rect2(120, 52, 142, 16), "ink_rows": Vector2(56, 67), "ink": "light", "text_inside": true},
+	#SIDE SCHEME: grey-white text at u 204-257, v 57-66, on a dark band that
+	#goes right to u ~300; its left end changes with the art (u ~189-200:
+	#art, the slanted frame or a glint; measured on 01107, 01109, 01126,
+	#01128, 01156, 01166). The band is found in the region (dark_band): rows
+	#53-56 and 67-68, above and under the text, are dark only on the band
+	"type_tag": {"region": Rect2(150, 52, 140, 16), "ink_rows": Vector2(56, 66), "ink": "light", "text_inside": true,
+			"dark_band": {"margin_rows": [Vector2(53, 56), Vector2(67, 68)]}},
 	#lines of a paragraph are at most 8 rows apart, paragraphs 12+
 	#the panel's left frame line (u 204-205) shows near its bottom: the rows
 	#repeated over the text must be clean over the whole width
@@ -384,6 +389,15 @@ static func _widest_clean_run(ink_flags: Array) -> Array:
 static func _analyze_band(image: Image, k: Vector2, spec: Dictionary) -> Dictionary:
 	var region: Rect2 = spec["region"]
 	var rows = spec.get("ink_rows", Vector2(region.position.y, region.end.y - 1))
+	#dark_band: the text is printed on a dark band whose left end changes
+	#from card to card (art, frame): region is only the search area, the
+	#band is found in it and the text is measured inside the band only
+	var dark_band = spec.get("dark_band", {})
+	if dark_band:
+		var band = _find_dark_band(image, k, region, dark_band["margin_rows"])
+		if !band:
+			return {"error": "no dark band at the right end of the region"}
+		region = Rect2(band[0], region.position.y, band[1] - band[0] + 1, region.size.y)
 	var ink_columns = []
 	for x in range(int(region.position.x), int(region.end.x)):
 		var has_ink = false
@@ -399,9 +413,17 @@ static func _analyze_band(image: Image, k: Vector2, spec: Dictionary) -> Diction
 	#text_inside: the whole text must be in the region (else it may go on
 	#outside it, and would only be partly hidden)
 	if spec.get("text_inside", false) and (first == 0 or last == ink_columns.size() - 1):
+		if dark_band:
+			return {"error": "text reaches the end of the dark band (u %d-%d: cut, or art next to it?)" % [region.position.x, region.end.x - 1]}
 		return {"error": "text reaches the region border (cut?)"}
 	var source_flags = ink_columns
-	if spec.get("source_uniform", false):
+	if dark_band:
+		#only columns dark over the whole cover height can be stretched over
+		#the text (not the band's end, a frame line or a glint)
+		source_flags = []
+		for i in ink_columns.size():
+			source_flags.append(ink_columns[i] or !_is_dark_column(image, k, region.position.x + i, Vector2(region.position.y, region.end.y - 1)))
+	elif spec.get("source_uniform", false):
 		#bands with a horizontal gradient at their ends: only the columns as
 		#bright as the band's background can be stretched over the text
 		source_flags = _non_background_columns(image, k, region, rows, ink_columns)
@@ -431,6 +453,35 @@ static func _analyze_band(image: Image, k: Vector2, spec: Dictionary) -> Diction
 				result["marker"] = Rect2(x0 + ink_runs[0][0] - 1, region.position.y, w + 2, region.size.y)
 				result["name_text"] = Rect2(x0 + ink_runs[1][0], region.position.y, last - ink_runs[1][0] + 1, region.size.y)
 	return result
+
+#the dark band of a dark_band spec: [first column, last column], found from
+#the region's right end (always on the band) going left while the band's
+#margin rows (above and under the text) are dark. Art, a frame line or a
+#glint at the band's end are lighter there and stop it. [] if the region's
+#right end is not on a dark band
+static func _find_dark_band(image: Image, k: Vector2, region: Rect2, margin_rows: Array) -> Array:
+	var last = int(region.end.x) - 1
+	var first = last + 1
+	for x in range(last, int(region.position.x) - 1, -1):
+		var dark = true
+		for rows in margin_rows:
+			if !_is_dark_column(image, k, x, rows):
+				dark = false
+				break
+		if !dark:
+			break
+		first = x
+	if first > last:
+		return []
+	return [first, last]
+
+#true when the pixels of column x are dark (the "dark" ink test) on all
+#rows from rows.x to rows.y
+static func _is_dark_column(image: Image, k: Vector2, x: int, rows: Vector2) -> bool:
+	for y in range(int(rows.x), int(rows.y) + 1):
+		if !_is_ink(image, k, x, y, "dark"):
+			return false
+	return true
 
 #true for the columns that can't be used to hide text: ink, or text-free
 #but darker than the band's background (its brightest text-free columns)
