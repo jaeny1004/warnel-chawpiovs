@@ -53,7 +53,10 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		#the rest of the Spider-Man starter deck (Spider-Man, Justice and basic
 		#cards): events, allies, supports, upgrades and resources
 		"01004", "01085", "01086", "01058", "01059", "01083", "01006", "01063", "01064",
-		"01009", "01065", "01093", "01062", "01088", "01089", "01090"]
+		"01009", "01065", "01093", "01062", "01088", "01089", "01090",
+		#Spider-Man's obligation (Eviction Notice) and the rest of his nemesis
+		#set: Highway Robbery, Vulture, The Vulture's Plans
+		"01165", "01166", "01167", "01169"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -365,6 +368,10 @@ const TEMPLATES := {
 	"main_scheme": MAIN_SCHEME_TEMPLATE,
 	"side_scheme": SIDE_SCHEME_TEMPLATE,
 	"treachery": TREACHERY_TEMPLATE,
+	#obligations (hero encounter cards), checked on Eviction Notice: the
+	#treachery frame (name, OBLIGATION tag under it, art, white text box
+	#from y 241, footer and boost icons from y 392)
+	"obligation": TREACHERY_TEMPLATE,
 	"attachment": ATTACHMENT_TEMPLATE,
 	"resource": RESOURCE_TEMPLATE,
 }
