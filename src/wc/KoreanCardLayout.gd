@@ -49,7 +49,11 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		#"I'm Tough", Explosion, False Alarm, Advance, Assault, Caught Off
 		#Guard, Gang-Up, Shadow of the Past
 		"01095", "01096", "01102", "01103", "01110", "01108",
-		"01105", "01111", "01112", "01186", "01187", "01188", "01189", "01190"]
+		"01105", "01111", "01112", "01186", "01187", "01188", "01189", "01190",
+		#the rest of the Spider-Man starter deck (Spider-Man, Justice and basic
+		#cards): events, allies, supports, upgrades and resources
+		"01004", "01085", "01086", "01058", "01059", "01083", "01006", "01063", "01064",
+		"01009", "01065", "01093", "01062", "01088", "01089", "01090"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -263,6 +267,29 @@ const SIDE_SCHEME_TEMPLATE := {
 	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 208, "right": 398, "color": Color("3c3a38"), "gap": 6},
 }
 
+#resources, measured on The Power of Justice (justice) and Energy, Genius,
+#Strength (basic): the art fills the top, the title band is low (white, y
+#239-263, text y 247-262; dark slanted left end at x 11-14, shaded right
+#end), the RESOURCE tag under it (dark, x 15-98, y 278-289), then the text
+#box (y 290-391; its top rows, under the tag, are shaded). The printed
+#resource icons (bottom left, from y ~365 on basic resources) reach into
+#the box: frame_components keeps them (never covered, the Korean text stops
+#above them). The aspect name (JUSTICE, BASIC) is in the footer: as printed
+const RESOURCE_TEMPLATE := {
+	#the title letters go down to y 263 (the band ends at y 264)
+	"title": {"region": Rect2(30, 241, 236, 24), "ink_rows": Vector2(245, 264), "ink": "dark", "source_uniform": true},
+	#the tag is solid dark from x ~28 to ~88 only (halftone dots at both
+	#ends, which must not be stretched over the text)
+	"type_tag": {"region": Rect2(28, 278, 61, 11), "ink_rows": Vector2(279, 288), "ink": "light", "text_inside": true},
+	"text_box": {"region": Rect2(20, 303, 246, 85), "ink_columns": Vector2(22, 264), "ink": "dark",
+			"frame_components": true, "source_full_width": true},
+	"name_style": NAME_STYLE,
+	"type_style": TYPE_STYLE,
+	"traits_style": TRAITS_STYLE,
+	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 26, "right": 262, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 26, "right": 262, "color": Color("3c3a38"), "gap": 6},
+}
+
 const TEMPLATES := {
 	#measured on the core set event cards (hero, justice, basic aspects):
 	#same frame for all of them, only the text inside changes
@@ -339,6 +366,7 @@ const TEMPLATES := {
 	"side_scheme": SIDE_SCHEME_TEMPLATE,
 	"treachery": TREACHERY_TEMPLATE,
 	"attachment": ATTACHMENT_TEMPLATE,
+	"resource": RESOURCE_TEMPLATE,
 }
 
 #per card exceptions: same keys as a template, merged over it

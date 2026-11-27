@@ -246,6 +246,11 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 	#printed parts kept in English by the localization policy (not a
 	#missing translation): their Korean data, if any, is not used
 	var keep_english = Layout.KEEP_ENGLISH + template.get("keep_english", [])
+	#character names stay in English (localization policy): a "Korean" name
+	#that is the English name keeps the printed title (shortname: the name
+	#without the subname, e.g. "Daredevil" for "Daredevil - Matt Murdock")
+	if texts["name"] and texts["name"] in [card_data.get("Name", ""), card_data.get("shortname", "")]:
+		keep_english.append("name")
 	if "name" in keep_english:
 		texts["name"] = ""
 	for part in [["name", _has(card_data, "Name")], ["subname", has_subname]]:
