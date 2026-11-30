@@ -68,7 +68,15 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		#set (Imminent Overload, Whiplash, Electric Whip Attack,
 		#Electromagnetic Backlash)
 		"01030", "01031", "01032", "01033", "01034", "01035", "01036", "01037", "01038", "01039",
-		"01170", "01171", "01172", "01173", "01174"]
+		"01170", "01171", "01172", "01173", "01174",
+		#Black Panther starter deck (Black Panther and Protection cards; the
+		#basic cards are above), his obligation (Affairs of State) and nemesis
+		#set (Killmonger, Heart-Shaped Herb, Ritual Combat; Usurp The Throne
+		#is above)
+		"01041", "01042", "01043a", "01043b", "01043c", "01043d", "01044", "01045",
+		"01046", "01047", "01048", "01049",
+		"01075", "01076", "01077", "01078", "01079", "01080", "01081", "01082",
+		"01155", "01157", "01158", "01159"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -309,7 +317,11 @@ const RESOURCE_TEMPLATE := {
 	#and curve from x ~20 (y 367) to x ~36 (y 386): in the region they were
 	#taken for text
 	"text_box": {"region": Rect2(20, 303, 246, 66), "ink_columns": Vector2(22, 264), "ink": "dark",
-			"frame_components": true, "source_full_width": true},
+			"frame_components": true, "source_full_width": true,
+			#descenders of the last line (g, y) go down to y 370, under the
+			#region: the frame scan goes down to y 374, so they are not taken
+			#for frame (never covered) and the cover reaches them
+			"frame_scan_bottom": 374},
 	"name_style": NAME_STYLE,
 	"type_style": TYPE_STYLE,
 	"traits_style": TRAITS_STYLE,
@@ -369,7 +381,7 @@ const TEMPLATES := {
 	#printed star before the name, moved next to the Korean name like on
 	#allies (unique cards only)
 	"support": {
-		"title": {"region": Rect2(62, 15, 214, 21), "ink_rows": Vector2(17, 34), "ink": "dark", "source_uniform": true, "unique_marker": true},
+		"title": {"region": Rect2(62, 15, 214, 21), "ink_rows": Vector2(17, 34), "ink": "dark", "source_uniform": true, "unique_marker": true, "marker_min_gap": 2},
 		"type_tag": TYPE_TAG,
 		"text_box": {"region": Rect2(22, 254, 256, 123), "ink_columns": Vector2(26, 274), "ink": "dark"},
 		"name_style": NAME_STYLE,
@@ -390,8 +402,15 @@ const TEMPLATES := {
 		#text y 52-59, white border line at y 46)
 		"type_tag": {"region": Rect2(2, 49, 64, 13), "ink": "light"},
 		#ink from x 48 and down to y 371: below, the box's rounded corners
-		#(text ends at y 371 on Web-Shooter)
-		"text_box": {"region": Rect2(38, 254, 240, 118), "ink_columns": Vector2(48, 274), "ink": "dark"},
+		#(text ends at y 371 on Web-Shooter). A long text goes down to y ~379
+		#(Energy Daggers): the region goes down to y 385 (the footer band
+		#starts at y 388), the box's rounded bottom and the hero icon there
+		#are frame (frame_components, looked for from y 356 only: never
+		#covered, never taken for text). keep_out: the hero icon over the
+		#box's bottom right corner (x 256+, from y 370 on every upgrade
+		#measured; no text there)
+		"text_box": {"region": Rect2(38, 254, 240, 132), "ink_columns": Vector2(48, 274), "ink": "dark",
+				"frame_components": true, "frame_scan_top": 356, "keep_out": [Rect2(254, 369, 24, 18)]},
 		"name_style": {"size": 15.0, "min_size": 10.0, "color": Color("3a3637"), "max_width": 220},
 		"type_style": TYPE_STYLE,
 		"traits_style": TRAITS_STYLE,
@@ -629,7 +648,9 @@ static func _analyze_band(image: Image, k: Vector2, spec: Dictionary) -> Diction
 		if ink_runs.size() >= 2:
 			var w = ink_runs[0][1] - ink_runs[0][0] + 1
 			#star: 9-10 wide, 5-6 gap; letters are 2-3 apart (measured)
-			if w <= 12 and gaps_after[0] >= 4:
+			#marker_min_gap: some frames print the star closer to the name
+			#(supports: 2 on The Golden City, 5 on Stark Tower)
+			if w <= 12 and gaps_after[0] >= spec.get("marker_min_gap", 4):
 				result["marker"] = Rect2(x0 + ink_runs[0][0] - 1, region.position.y, w + 2, region.size.y)
 				result["name_text"] = Rect2(x0 + ink_runs[1][0], region.position.y, last - ink_runs[1][0] + 1, region.size.y)
 	return result
