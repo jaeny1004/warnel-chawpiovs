@@ -119,6 +119,9 @@ func check_card(card_id: String, extra_korean := {}) -> Dictionary:
 		reasons.append("%s: %s" % [part, plan["diagnostics"][part]])
 	if plan["untranslated"]:
 		reasons.append("no Korean data for: " + PoolStringArray(plan["untranslated"]).join(", "))
+	#not a failure (localization policy): reported only
+	if plan.get("flavor_omitted", false):
+		reasons.append("flavor not translated (allowed; the English flavor is hidden)")
 	row["reasons"] = PoolStringArray(reasons).join(" | ")
 	if !ko_data:
 		row["verdict"] = "SKIP"

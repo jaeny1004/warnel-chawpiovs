@@ -56,7 +56,13 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		"01009", "01065", "01093", "01062", "01088", "01089", "01090",
 		#Spider-Man's obligation (Eviction Notice) and the rest of his nemesis
 		#set: Highway Robbery, Vulture, The Vulture's Plans
-		"01165", "01166", "01167", "01169"]
+		"01165", "01166", "01167", "01169",
+		#She-Hulk starter deck (She-Hulk, Aggression cards), her obligation
+		#(Legal Work) and nemesis set (Personal Challenge, Titania,
+		#Genetically Enhanced, Titania's Fury)
+		"01020", "01021", "01022", "01023", "01024", "01025", "01026", "01027", "01028",
+		"01050", "01051", "01052", "01053", "01054", "01055", "01056", "01057",
+		"01160", "01161", "01162", "01163", "01164"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -88,8 +94,15 @@ const IDENTITY_TEMPLATE := {
 	#not by the box's white rows
 	"traits": {"region": Rect2(24, 263, 246, 14), "ink_rows": Vector2(265, 277), "ink": "dark"},
 	#text box under the strip; its right side is a slanted dark line (x 273+)
-	#and the box's rounded bottom starts at y 370
-	"text_box": {"region": Rect2(22, 279, 250, 91), "ink_columns": Vector2(24, 270), "ink": "dark"},
+	#and the box's rounded bottom starts at y 370. A long flavor goes down to
+	#y ~381 with its descenders (Jennifer Walters): the region goes down to
+	#y 385, the rounded bottom's border is frame there (frame_components,
+	#looked for from y 366 only: never covered, never taken for text)
+	#keep_out: the hero icon over the box's bottom right corner (from y 372,
+	#x 255+ on every identity measured; no text there): never text, never
+	#covered
+	"text_box": {"region": Rect2(22, 279, 250, 107), "ink_columns": Vector2(24, 270), "ink": "dark",
+			"frame_components": true, "frame_scan_top": 366, "keep_out": [Rect2(250, 371, 22, 16)]},
 	"type_style": {"size": 10.0, "min_size": 7.0, "color": Color("f4f2f0"), "max_width": 50, "align": "center"},
 	"traits_style": TRAITS_STYLE,
 	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 27, "right": 268, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
@@ -284,7 +297,12 @@ const RESOURCE_TEMPLATE := {
 	#the tag is solid dark from x ~28 to ~88 only (halftone dots at both
 	#ends, which must not be stretched over the text)
 	"type_tag": {"region": Rect2(28, 278, 61, 11), "ink_rows": Vector2(279, 288), "ink": "light", "text_inside": true},
-	"text_box": {"region": Rect2(20, 303, 246, 85), "ink_columns": Vector2(22, 264), "ink": "dark",
+	#the region ends 2 rows under the last text row (y 366 at most): the
+	#box's rounded bottom corners are left out (never covered). On the red
+	#(aggression) frame the border lines of the bottom left corner are dark
+	#and curve from x ~20 (y 367) to x ~36 (y 386): in the region they were
+	#taken for text
+	"text_box": {"region": Rect2(20, 303, 246, 66), "ink_columns": Vector2(22, 264), "ink": "dark",
 			"frame_components": true, "source_full_width": true},
 	"name_style": NAME_STYLE,
 	"type_style": TYPE_STYLE,
@@ -302,7 +320,13 @@ const TEMPLATES := {
 		"title": {"region": Rect2(62, 15, 236, 21), "ink_rows": Vector2(17, 34), "ink": "dark"},
 		"type_tag": TYPE_TAG,
 		#text box: traits, ability text and flavor, top to bottom
-		"text_box": {"region": Rect2(22, 254, 268, 108), "ink_columns": Vector2(26, 286), "ink": "dark"},
+		#a long flavor goes down to y ~371 with its descenders (Legal
+		#Practice, Split Personality): the region goes down to y 375 (rows
+		#372-376 are empty), the hero icon reaching into the box at the
+		#bottom right is frame (frame_components, looked for from y 356 only:
+		#never covered, never taken for text)
+		"text_box": {"region": Rect2(22, 254, 268, 122), "ink_columns": Vector2(26, 286), "ink": "dark",
+				"frame_components": true, "frame_scan_top": 356},
 		"name_style": NAME_STYLE,
 		"type_style": TYPE_STYLE,
 		"traits_style": TRAITS_STYLE,
@@ -333,9 +357,11 @@ const TEMPLATES := {
 		"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 29, "right": 272, "color": Color("3c3a38"), "gap": 6},
 	},
 	#measured on Avengers Mansion, Helicarrier: event frame, but the title band
-	#darkens from x ~268 like on allies
+	#darkens from x ~268 like on allies. A long title goes to x 272
+	#(Superhuman Law Division; the band's slanted end is at x 277+): the
+	#title region goes to x 275
 	"support": {
-		"title": {"region": Rect2(62, 15, 204, 21), "ink_rows": Vector2(17, 34), "ink": "dark", "source_uniform": true},
+		"title": {"region": Rect2(62, 15, 214, 21), "ink_rows": Vector2(17, 34), "ink": "dark", "source_uniform": true},
 		"type_tag": TYPE_TAG,
 		"text_box": {"region": Rect2(22, 254, 256, 123), "ink_columns": Vector2(26, 274), "ink": "dark"},
 		"name_style": NAME_STYLE,
@@ -709,8 +735,12 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		#frame_scan_bottom: last row of that scan, in the frame's bottom band
 		#(the band is then its bottom border: a letter just above it is not)
 		var scan_bottom = spec.get("frame_scan_bottom", region.end.y - 1)
+		#frame_scan_top: first row of that scan (default: the region's top),
+		#for frames whose border only reaches into the bottom of the region
+		#(the art and the traits line above are never taken for frame)
+		var scan_top = spec.get("frame_scan_top", region.position.y)
 		#a rule line reaching the scanned area's border is not frame
-		frame = _border_components(image, k, Rect2(scan_left, region.position.y, cols.y - scan_left + 1, scan_bottom - region.position.y + 1), spec["ink"], keep_out + _grown(rules, 1))
+		frame = _border_components(image, k, Rect2(scan_left, scan_top, cols.y - scan_left + 1, scan_bottom - scan_top + 1), spec["ink"], keep_out + _grown(rules, 1))
 	var ink_rows = []
 	for y in range(int(region.position.y), int(region.end.y)):
 		var count = 0

@@ -203,7 +203,10 @@ func _get_texts(card_data: Dictionary, ko_data: Dictionary) -> Dictionary:
 			#one trait without translation: keep the English line
 			traits = []
 			break
-		traits.append(translated + ".")
+		#each trait ends with a dot, as printed. A translation kept as the
+		#original name may already end with one (S.H.I.E.L.D., A.I.M.):
+		#no second dot
+		traits.append(translated if translated.ends_with(".") else translated + ".")
 	result["traits"] = PoolStringArray(traits).join(" ")
 	return result
 
@@ -263,10 +266,13 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 	for part in [["name", _has(card_data, "Name") and !texts["name"]],
 			["type", _has(card_data, "type_name") and !texts["type"]],
 			["traits", has_traits and !texts["traits"]],
-			["text", _has(card_data, "text") and !texts["ability"]],
-			["flavor", has_flavor and !texts["flavor"]]]:
+			["text", _has(card_data, "text") and !texts["ability"]]]:
 		if part[1] and !(part[0] in keep_english):
 			plan["untranslated"].append(part[0])
+	#the flavor text may be left untranslated (localization policy: no game
+	#effect). The printed English flavor is still hidden with the rest of
+	#the text box; only the Korean ability text is drawn
+	plan["flavor_omitted"] = has_flavor and !texts["flavor"]
 
 	#title: only with a Korean name (and a title region in the template)
 	var title = analysis.get("title", {})
@@ -294,9 +300,6 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 	if box_ok and !Layout.part_ok(box):
 		box_ok = false
 		diag["text_box"] = box.get("error", "not measured")
-	elif box_ok and has_flavor and !texts["flavor"]:
-		box_ok = false
-		diag["text_box"] = "flavor not translated"
 	elif box_ok and _unsupported_tags(texts["ability"]):
 		#an icon the overlay can't draw would be missing from the text
 		box_ok = false
