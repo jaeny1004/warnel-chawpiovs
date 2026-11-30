@@ -208,6 +208,10 @@ func _get_texts(card_data: Dictionary, ko_data: Dictionary) -> Dictionary:
 		#no second dot
 		traits.append(translated if translated.ends_with(".") else translated + ".")
 	result["traits"] = PoolStringArray(traits).join(" ")
+	#traits printed on the card but missing from the card data (e.g. 01172
+	#Whiplash, printed CRIMINAL.): the Korean data gives the Korean line
+	if !traits_str and ko_data.get("traits", ""):
+		result["traits"] = ko_data["traits"]
 	return result
 
 #a printed property with a value (card data can hold null for missing ones)
@@ -261,7 +265,8 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 			plan["kept_english"].append(part[0])
 
 	#printed English parts without a Korean translation (kept as printed)
-	var has_traits = _has(card_data, "traits")
+	#traits printed but missing from the card data: see _get_texts()
+	var has_traits = _has(card_data, "traits") or ko_data.get("traits", "") != ""
 	var has_flavor = _has(card_data, "flavor")
 	for part in [["name", _has(card_data, "Name") and !texts["name"]],
 			["type", _has(card_data, "type_name") and !texts["type"]],
@@ -586,7 +591,7 @@ func _draw() -> void:
 
 	#1. hide the English text
 	if plan["title_ok"]:
-		_cover_stretch(texture, analysis["title"])
+		_cover_stretch(texture, _title_for(analysis["title"], card_data.get("is_unique", false)))
 	if plan["type_ok"]:
 		_cover_stretch(texture, analysis["type_tag"])
 	if plan["traits_ok"]:
@@ -606,7 +611,7 @@ func _draw() -> void:
 
 	#2. Korean texts
 	if plan["title_ok"]:
-		_draw_name(texts["name"], analysis["title"], template["name_style"], texture, card_data.get("is_unique", false))
+		_draw_name(texts["name"], _title_for(analysis["title"], card_data.get("is_unique", false)), template["name_style"], texture, card_data.get("is_unique", false))
 	if plan["type_ok"]:
 		var tag_rect: Rect2 = analysis["type_tag"]["text"]
 		var type_style = template["type_style"]
@@ -737,6 +742,17 @@ static func _subtract_rects(rect: Rect2, holes: Array) -> Array:
 func _baseline_for_center(rect: Rect2, font: Font) -> float:
 	return rect.position.y + rect.size.y / 2.0 + (font.get_ascent() - font.get_descent()) / 2.0 / REF_PX_PER_UNIT
 
+#a vertical title of a unique card with its printed star found (see
+#KoreanCardLayout._analyze_vertical_band): the star is not covered and the
+#Korean name starts above it
+static func _title_for(title: Dictionary, is_unique: bool) -> Dictionary:
+	if !(is_unique and title.get("vertical", false) and title.has("text_without_marker")):
+		return title
+	var result = title.duplicate()
+	result["text"] = title["text_without_marker"]
+	result["cover"] = title["cover_without_marker"]
+	return result
+
 #name: where the English name was (centered, or for vertical titles ending
 #where it ended), smaller if too long. The printed star of unique cards is
 #copied from the image next to the Korean name
@@ -823,8 +839,26 @@ func _draw_lines(layout: Dictionary, font: DynamicFont, left: float, color: Colo
 				draw_set_transform_matrix(Transform2D.IDENTITY)
 			elif run.has("shape"):
 				_draw_shape(run["shape"], Rect2(x, baseline - ascent * 0.9, icon_size * SHAPE_WIDTHS.get(run["shape"], 0.7), icon_size), color)
+			elif run["text"] == "→":
+				#the font's arrow has a hairline shaft, lost on small cards
+				#(Pepper Potts): drawn as a shape with the letters' stroke,
+				#in the glyph's own width (the line layout doesn't change)
+				_draw_arrow(Rect2(x, baseline - ascent, _width(font, "→"), ascent), color)
 			else:
 				_draw_text(font, Vector2(x, baseline), run["text"], color, run["bold"], run["italic"])
+
+#an arrow (→) in rect r (template units: its width, ascent high): a shaft on
+#the middle of the lower case letters and a filled head
+func _draw_arrow(r: Rect2, color: Color) -> void:
+	draw_set_transform_matrix(_logical_transform())
+	var y = r.position.y + r.size.y * 0.62
+	var stroke = r.size.y * 0.09
+	var head = r.size.y * 0.30
+	var left = r.position.x + r.size.x * 0.08
+	var right = r.position.x + r.size.x * 0.92
+	draw_rect(Rect2(left, y - stroke / 2.0, right - head * 0.8 - left, stroke), color)
+	draw_colored_polygon(PoolVector2Array([Vector2(right - head, y - head * 0.6), Vector2(right, y), Vector2(right - head, y + head * 0.6)]), color)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 #icons drawn as shapes, in a rect (template units)
 func _draw_shape(shape: String, r: Rect2, color: Color) -> void:

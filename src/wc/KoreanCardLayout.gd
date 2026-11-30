@@ -62,7 +62,13 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		#Genetically Enhanced, Titania's Fury)
 		"01020", "01021", "01022", "01023", "01024", "01025", "01026", "01027", "01028",
 		"01050", "01051", "01052", "01053", "01054", "01055", "01056", "01057",
-		"01160", "01161", "01162", "01163", "01164"]
+		"01160", "01161", "01162", "01163", "01164",
+		#Iron Man starter deck (Iron Man cards; the Aggression and basic
+		#cards are above), his obligation (Business Problems) and nemesis
+		#set (Imminent Overload, Whiplash, Electric Whip Attack,
+		#Electromagnetic Backlash)
+		"01030", "01031", "01032", "01033", "01034", "01035", "01036", "01037", "01038", "01039",
+		"01170", "01171", "01172", "01173", "01174"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -359,9 +365,11 @@ const TEMPLATES := {
 	#measured on Avengers Mansion, Helicarrier: event frame, but the title band
 	#darkens from x ~268 like on allies. A long title goes to x 272
 	#(Superhuman Law Division; the band's slanted end is at x 277+): the
-	#title region goes to x 275
+	#title region goes to x 275. Unique supports (Stark Tower) have the
+	#printed star before the name, moved next to the Korean name like on
+	#allies (unique cards only)
 	"support": {
-		"title": {"region": Rect2(62, 15, 214, 21), "ink_rows": Vector2(17, 34), "ink": "dark", "source_uniform": true},
+		"title": {"region": Rect2(62, 15, 214, 21), "ink_rows": Vector2(17, 34), "ink": "dark", "source_uniform": true, "unique_marker": true},
 		"type_tag": TYPE_TAG,
 		"text_box": {"region": Rect2(22, 254, 256, 123), "ink_columns": Vector2(26, 274), "ink": "dark"},
 		"name_style": NAME_STYLE,
@@ -374,7 +382,10 @@ const TEMPLATES := {
 	#(reading upwards) in a white band on the left, ending at the same height
 	#for every card; the text box starts right of that band
 	"upgrade": {
-		"title": {"region": Rect2(8, 88, 26, 228), "ink_columns": Vector2(12, 32), "ink": "dark", "orientation": "vertical", "align": "end"},
+		#unique upgrades (Arc Reactor, Mark V Armor...) have the printed star
+		#at the bottom of the name (its start, reading upwards): kept as
+		#printed under the Korean name (unique cards only)
+		"title": {"region": Rect2(8, 88, 26, 228), "ink_columns": Vector2(12, 32), "ink": "dark", "orientation": "vertical", "align": "end", "unique_marker": true},
 		#the UPGRADE tag is higher than on the other frames (black y 48-63,
 		#text y 52-59, white border line at y 46)
 		"type_tag": {"region": Rect2(2, 49, 64, 13), "ink": "light"},
@@ -696,12 +707,31 @@ static func _analyze_vertical_band(image: Image, k: Vector2, spec: Dictionary) -
 		return {"error": "no text-free background to hide the text with"}
 	var y0 = region.position.y
 	var cover_start = max(region.position.y, y0 + first - 2)
-	return {
+	var result = {
 		"text": Rect2(region.position.x, y0 + first, region.size.x, last - first + 1),
 		"cover": Rect2(region.position.x, cover_start, region.size.x, min(region.end.y, y0 + last + 3) - cover_start),
 		"source": Rect2(region.position.x, y0 + clean[0], region.size.x, clean[1]),
 		"vertical": true,
 	}
+	#unique_marker: the printed star is the name's first ink group, at its
+	#bottom (reading upwards): 9 rows, 4-5 rows apart from the letters
+	#(letters: 1-3 apart; measured). Same rule as _analyze_band. The text
+	#and cover without it are returned as well: KoreanCardOverlay uses them
+	#for cards that are unique in their data only (the star stays printed)
+	if spec.get("unique_marker", false):
+		var ink_runs = []
+		for r in _runs(ink_rows):
+			if r[2]:
+				ink_runs.append(r)
+		if ink_runs.size() >= 2:
+			var star = ink_runs[-1]
+			var before = ink_runs[-2]
+			var h = star[1] - star[0] + 1
+			if h <= 12 and star[0] - before[1] - 1 >= 4:
+				result["marker"] = Rect2(region.position.x, y0 + star[0] - 1, region.size.x, h + 2)
+				result["text_without_marker"] = Rect2(region.position.x, y0 + first, region.size.x, before[1] - first + 1)
+				result["cover_without_marker"] = Rect2(region.position.x, cover_start, region.size.x, y0 + before[1] + 3 - cover_start)
+	return result
 
 #the text box: groups of text lines (clusters), the area to hide and the
 #text-free rows used to hide it (repeated vertically). keep_out areas are
