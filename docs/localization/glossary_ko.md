@@ -13,6 +13,7 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
   현재 활성 카드 면 90개, `card_data_ko.json` 90개 항목
 - 2026-11-30 갱신(3): Iron Man 기본 덱 한국어화(I절). 활성 카드 면 105개, `card_data_ko.json` 105개 항목
 - 2026-11-30 갱신(4): Black Panther 기본 덱 한국어화(J절). 활성 카드 면 129개, `card_data_ko.json` 129개 항목
+- 2026-11-30 갱신(5): Captain Marvel 기본 덱 한국어화(K절). 활성 카드 면 151개, `card_data_ko.json` 151개 항목
 
 ## 상태 표기
 
@@ -487,3 +488,45 @@ CSV의 상태 열(제안 / 정책상 영어 유지)은 바꾸지 않았고 "현�
 - 강화 카드 본문 영역을 y 385까지 넓힘(01046처럼 긴 본문의 마지막 줄 영어가 남던 문제). 하단 둥근 테두리는 프레임으로, 오른쪽 아래 히어로 아이콘은 `keep_out`으로 처리
 - 지원 카드 고유 별: 별과 제목 사이 간격이 2인 카드(01045 The Golden City)도 감지하도록 `marker_min_gap` 옵션 추가(지원 카드만 2, 다른 유형은 기존 4)
 - 자원 카드: 마지막 줄의 아래로 내려가는 글자(g, y)가 영역 아래로 나와 지워지지 않던 문제(01079 "(green)") → `frame_scan_bottom` 374
+
+## K. Captain Marvel 작업에서 새로 쓴 용어 (2026-11-30)
+
+모두 **검토 필요**입니다(공식 번역 대조 전). 기존 확정 번역(반응, 난입, 히어로 행동, 쇄도, 부스트 등)은 그대로 재사용했습니다.
+
+| 영어 | 한국어 | 사용 카드 | 근거·비고 |
+|---|---|---|---|
+| confuse the villain | 악당을 혼란 상태로 만듭니다 | 01011 | 01112 "혼란 상태가 됩니다"와 같은 계열 |
+| You are stunned. | 당신은 기절 상태가 됩니다. | 01175 | |
+| prevent N of that damage | 그 피해 중 N을 방지합니다 | 01017 | 01019b "위협 중 1을 방지"와 같은 형식 |
+| energy counter | 에너지 카운터 | 01018 | |
+| arrow counter | 화살 카운터 | 01066 | 기존 UI 카운터 "arrow" → "화살" |
+| choose THW or ATK ... gets +2 to the chosen power | 저지 또는 공격 중 하나를 선택 ... 선택한 능력치에 +2 | 01068 | power = 능력치 (검토 필요) |
+| ally limit | 동료 한도 | 01073 | |
+| Pay the printed cost of an ally | 동료 1장의 인쇄된 비용을 지불 | 01071 | |
+| put ... into play under your control | 당신의 통제하에 게임에 냅니다 | 01071 | control = 통제 (사용자 확정) |
+| Discard each [energy] resource from your hand | 당신의 손패에 있는 각 [energy] 자원을 버립니다 | 01179 | 인쇄된 [energy] 자원을 가진 카드를 버린다는 뜻. 직역 유지(검토 필요) |
+| Give to the Carol Danvers player. | Carol Danvers 플레이어에게 줍니다. | 01175 | 기존 의무 카드와 같은 형식 |
+| 카드 제목 | 위기 차단, 광자 폭발, 에너지 흡수, Alpha Flight 스테이션, Captain Marvel의 헬멧, 우주 비행, 에너지 채널, 준비 태세, 선두 지휘, 지원 요청, 통솔의 힘, 트리스켈리온, 사기 고양 | | 인물 카드(Spider-Woman, Hawkeye, Maria Hill, Vision)는 영어. 조우 카드는 영어 |
+
+특성 (`translation.ko.csv`에 추가한 2개): Kree → 크리(종족, CSV 상태 "검토 필요" 그대로), Android → 안드로이드(CSV 상태 "제안" 그대로).
+
+검토가 필요한 명칭 (임의로 확정하지 않음):
+- **Alpha Flight 스테이션:** Alpha Flight는 팀 이름이라 0-5절에 따라 영어, "Station"만 번역("Stark 타워"와 같은 방식)
+- **트리스켈리온 (The Triskelion):** S.H.I.E.L.D. 본부 건물의 고유명사. 장소 카드 제목이라 음차(용어집에 선례 없음)
+- **Captain Marvel의 헬멧:** 인물 이름 + 일반 명사
+- **크리 (Kree):** 종족 이름이라 0-5절 대상이 아님. 특성과 플레이버(01176, 01179) 모두 "크리"로 통일
+- **사기 고양 (Inspired), 선두 지휘 (Lead from the Front), 준비 태세 (Get Ready), 지원 요청 (Make the Call):** 의역한 카드 제목
+
+인쇄된 카드와 원본 데이터가 다른 곳 (인쇄 기준):
+- 01014 Energy Absorption 플레이버 출처: 데이터 "—Carol Danvers", 인쇄 "—Captain Marvel"
+- 01073 The Triskelion 플레이버: 데이터 "This they made it tall enough?", 인쇄 "Think they made it tall enough?"
+- 01017 Cosmic Flight: 데이터 "(<i>defense</i>)", 인쇄는 일반 형식 → "<i>(방어)</i>"
+
+카드별 예외 (`KoreanCardLayout.CARD_OVERRIDES`):
+- **01176 The Psyche-Magnitron (숙적 부가 음모):** 인쇄된 플레이버와 효과 문단 사이 간격(5행)이 줄 간격(6~8행)보다 좁아
+  두 문단이 하나로 감지됩니다. `printed_flavor_merged` 예외로 아이콘 위의 한 문단을 플레이버+효과로 보고 함께 가린 뒤
+  한국어 플레이버와 효과를 다시 그립니다(2026-11-30 활성화). 좌표는 바꾸지 않았고, 다른 부가 음모의 감지 기준도 그대로입니다.
+
+카드 표시 방식 보완 (2026-11-30):
+- 이벤트 카드: 오른쪽 아래 히어로 아이콘(Captain Marvel의 가는 별 무늬, x 256+, y 363+)이 본문으로 잡혀 PARTIAL이 되던 문제 → `keep_out` 추가.
+  그 결과 기존 01023, 01025는 아이콘 옆 줄이 좁아져 14pt 6줄로 다시 배치됨(잘림 없음, 비교 이미지로 확인)

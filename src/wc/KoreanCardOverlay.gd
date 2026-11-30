@@ -401,6 +401,11 @@ func _plan_split_box(plan: Dictionary, texts: Dictionary, template: Dictionary, 
 	var upper = {"ability": PoolStringArray(paragraphs.slice(0, cut - 1) if cut > 0 else []).join("\n"), "flavor": texts["flavor"]}
 	var lower = {"ability": PoolStringArray(paragraphs.slice(cut, paragraphs.size() - 1) if below else []).join("\n"), "flavor": ""}
 	var expected_above = int(has_flavor) + int(upper["ability"] != "")
+	#printed_flavor_merged (per card, KoreanCardLayout.CARD_OVERRIDES): the
+	#flavor and the ability are printed as one paragraph there (hidden
+	#together, the Korean texts drawn in their place)
+	if template.get("printed_flavor_merged", false) and has_flavor and upper["ability"] != "":
+		expected_above -= 1
 	if above.size() < expected_above:
 		diag["text_box"] = "%d paragraph(s) printed above the picture, at least %d expected" % [above.size(), expected_above]
 		return false

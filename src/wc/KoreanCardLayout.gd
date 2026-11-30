@@ -76,7 +76,15 @@ const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "0
 		"01041", "01042", "01043a", "01043b", "01043c", "01043d", "01044", "01045",
 		"01046", "01047", "01048", "01049",
 		"01075", "01076", "01077", "01078", "01079", "01080", "01081", "01082",
-		"01155", "01157", "01158", "01159"]
+		"01155", "01157", "01158", "01159",
+		#Captain Marvel starter deck (Captain Marvel and Leadership cards; the
+		#basic cards are above), her obligation (Family Emergency) and nemesis
+		#set (The Psyche-Magnitron, Yon-Rogg, Kree Manipulator, Yon-Rogg's
+		#Treason)
+		"01011", "01012", "01013", "01014", "01015", "01016", "01017", "01018",
+		"01066", "01067", "01068", "01069", "01070", "01071", "01072", "01073", "01074",
+		#(01176 The Psyche-Magnitron: see CARD_OVERRIDES)
+		"01175", "01176", "01177", "01178", "01179"]
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -343,8 +351,11 @@ const TEMPLATES := {
 		#372-376 are empty), the hero icon reaching into the box at the
 		#bottom right is frame (frame_components, looked for from y 356 only:
 		#never covered, never taken for text)
+		#keep_out: the hero icon over the box's bottom right corner (Captain
+		#Marvel's thin star lines start at x 256, y 363; She-Hulk's at y
+		#370; no text there): never text, never covered
 		"text_box": {"region": Rect2(22, 254, 268, 122), "ink_columns": Vector2(26, 286), "ink": "dark",
-				"frame_components": true, "frame_scan_top": 356},
+				"frame_components": true, "frame_scan_top": 356, "keep_out": [Rect2(254, 362, 36, 14)]},
 		"name_style": NAME_STYLE,
 		"type_style": TYPE_STYLE,
 		"traits_style": TRAITS_STYLE,
@@ -433,7 +444,12 @@ const TEMPLATES := {
 }
 
 #per card exceptions: same keys as a template, merged over it
-const CARD_OVERRIDES := {}
+const CARD_OVERRIDES := {
+	#The Psyche-Magnitron: its flavor and ability are printed closer together
+	#(5 rows) than its lines (6-8 rows): they are found as one paragraph
+	#above the scheme icon (see KoreanCardOverlay._plan_split_box)
+	"01176": {"printed_flavor_merged": true},
+}
 
 static func is_enabled_card(card_id: String) -> bool:
 	return card_id in ENABLED_CARDS
