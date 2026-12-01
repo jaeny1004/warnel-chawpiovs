@@ -703,7 +703,9 @@ const HERO_GRID_LAYOUT := {
 			},
 			{
 				"name": "upgrade_support",
-				"type": "grid"				
+				"type": "grid",
+				#same size as the identity at most (see BoardOrganizer)
+				"max_rescale": 1.0,
 			}
 		]
 		}		

@@ -61,6 +61,9 @@ var _unused_nodes_detached:= false
 var _removed_control_nodes:= []
 
 var hints:= []
+#set when a drag is cancelled (UICancelRouter): the release of the left
+#button that ends it must not play the card
+var ignore_next_release := false
 
 #activity script tied to a villain/minion attacking or scheming
 #might be used for other stuff eventually
@@ -2839,6 +2842,10 @@ func _on_Card_gui_input(event) -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 			$Control.set_default_cursor_shape(Input.CURSOR_ARROW)
 			cfc.card_drag_ongoing = null
+			if ignore_next_release:
+				ignore_next_release = false
+				cfc.remove_ongoing_process(self, "_on_Card_gui_input_"  + canonical_name)
+				return
 			match state:
 				CardState.DRAGGED:
 					# if the card was being dragged, it's index is very high

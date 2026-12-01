@@ -31,6 +31,18 @@ const _SIMPLE_ANNOUNCE_SCENE = preload(_SIMPLE_ANNOUNCE_SCENE_FILE)
 const _STACK_GENERIC_SCENE_FILE = CFConst.PATH_CUSTOM + "board/StackEventDisplay.tscn"
 const _STACK_GENERIC_SCENE = preload(_STACK_GENERIC_SCENE_FILE)
 
+#non-blocking notifications and local event log (see NotificationLayer.gd)
+const _NOTIFICATION_LAYER_SCRIPT = preload("res://src/wc/board/NotificationLayer.gd")
+#local setting: how information about stack events is shown
+#"detailed" (default, the existing popup with its OK button) or "auto"
+#(non-blocking toast). Only this client's screen is concerned
+const ANNOUNCE_STYLE_SETTING := "announce_style"
+const ANNOUNCE_STYLE_DETAILED := "detailed"
+const ANNOUNCE_STYLE_AUTO := "auto"
+#local setting: the "Don't show this tip again" choices, kept between games
+#(list of ignore list paths, see get_ignore_list_path())
+const SAVED_IGNORE_LIST_SETTING := "announce_ignore_list"
+
 
 const DEFAULT_TOP_COLOR:= Color8(50, 50, 50, 255)
 const DEFAULT_BOTTOM_COLOR:= Color8(18, 18, 18, 255)
@@ -82,6 +94,12 @@ func init_notifications_level():
 	for key in ["trigger", "boost", "cards", "script_name", "reveal"]:
 		if !ignore_stack_events.has(key):
 			ignore_stack_events[key] = {}
+	#the player's saved "Don't show this tip again" choices (not in debug,
+	#which shows everything)
+	if notifications_level != "debug":
+		for path in cfc.game_settings.get(SAVED_IGNORE_LIST_SETTING, []):
+			if typeof(path) == TYPE_ARRAY and path:
+				_add_path_to_ignore_list(path)
 
 func _ready():
 	init_notifications_level()
@@ -97,6 +115,7 @@ func skip_announcer(value:bool=true):
 	_skip_announcer = value
 
 func _stack_event_deleted(event):
+	_notify_deleted_event(event)
 	for announce in ongoing_announces:
 		var ongoing_announce_object = announce.get("object", null)
 		if ongoing_announce_object == event:
@@ -354,6 +373,14 @@ func get_ignore_list_path(owner_card, stack_event):
 	
 func add_event_to_ignore_list(owner_card, stack_event):
 	var path = get_ignore_list_path (owner_card, stack_event)
+	_add_path_to_ignore_list(path)
+	#kept for the next games (local setting, never sent to other players)
+	var saved: Array = cfc.game_settings.get(SAVED_IGNORE_LIST_SETTING, []).duplicate()
+	if !path in saved:
+		saved.append(path)
+		cfc.set_setting(SAVED_IGNORE_LIST_SETTING, saved)
+
+func _add_path_to_ignore_list(path: Array):
 	var root = ignore_stack_events
 	var last_index = path.size() -1
 	for i in range (path.size()):
@@ -446,14 +473,262 @@ func show_stack_announce(stack_object, mode = GlobalScriptStack.InterruptMode.NO
 		if !force_show_interrupt:
 			return false	
 
+	if announce_style() == ANNOUNCE_STYLE_AUTO:
+		#information only: shown as a toast and not waited for. The stack
+		#goes on exactly as after the OK button of the detailed popup
+		#(this is called once per stack event, before its interrupt
+		#checks; decisions are asked by their own windows afterwards).
+		#The toast comes once the event is resolved, with what it did
+		_queue_notification(stack_object, true)
+		return false
+	#the detailed popups are listed in the log as well
+	_queue_notification(stack_object, false)
 	init_generic_stack_display(stack_object, true )
 	return true
-		
+
+#this client's notification style setting
+static func announce_style() -> String:
+	var value = str(cfc.game_settings.get(ANNOUNCE_STYLE_SETTING, ANNOUNCE_STYLE_DETAILED))
+	if value == ANNOUNCE_STYLE_AUTO:
+		return ANNOUNCE_STYLE_AUTO
+	return ANNOUNCE_STYLE_DETAILED
+
+#the board's notification layer, created when first needed
+func get_notification_layer():
+	if !cfc.NMAP.has("board") or !is_instance_valid(cfc.NMAP.board):
+		return null
+	var board = cfc.NMAP.board
+	var layer = board.get_node_or_null("NotificationLayer")
+	if !layer:
+		layer = _NOTIFICATION_LAYER_SCRIPT.new()
+		board.add_child(layer)
+	return layer
+
+#title and fallback text of a stack event (the text the detailed popup
+#shows, made readable). {} when the popup would show nothing (no owner
+#card, paid for by another player's client)
+static func _stack_event_texts(stack_object) -> Dictionary:
+	var owner_card = stack_object.get_owner()
+	if !is_instance_valid(owner_card):
+		return {}
+	var sceng = stack_object.get_sceng()
+	if sceng and sceng.trigger_details.get("network_prepaid", {}):
+		return {}
+	var title = ""
+	if owner_card.has_method("get_translated_property"):
+		title = str(owner_card.get_translated_property("shortname"))
+	if !title:
+		title = str(owner_card.get_property("shortname", ""))
+	var text = str(stack_object.get_display_text())
+	#"<card name>-<action>": the name is already the title
+	var english_name = str(owner_card.get_property("shortname", ""))
+	for name in [title, english_name]:
+		if name and text.begins_with(name + "-"):
+			text = text.substr(name.length() + 1)
+			break
+	return {"title": title, "text": _readable_action(stack_object, text), "card": owner_card}
+
+#internal action names (script names) shown by the stack event text when
+#the card has no printed text for it, as words for the player
+const _ACTION_LABELS := {
+	"move_card_to_container": "Moved cards",
+	"attach_to_card": "Attached",
+	"reveal_encounter": "Encounter card revealed",
+	"enemy_boost": "Boost",
+	"receive_damage": "Damage received",
+}
+static func _readable_action(stack_object, text: String) -> String:
+	var task = stack_object.get_first_task()
+	if is_instance_valid(task) and "script_name" in task:
+		var raw = str(task.script_name).replace("_", " ")
+		if _ACTION_LABELS.has(task.script_name) and text.begins_with(raw):
+			text = TranslationServer.translate(_ACTION_LABELS[task.script_name]) + text.substr(raw.length())
+	return text.replace("facedown card", TranslationServer.translate("Hidden card"))
+
+#
+# notifications of stack events, sent once the event is resolved, from what
+# it actually did (cards actually moved...). Local to this client.
+#
+#stack event -> {title, text (fallback), card, toast (false: log only)}
+var _pending_notifications := {}
+
+func _queue_notification(stack_object, toast: bool):
+	var texts = _stack_event_texts(stack_object)
+	if !texts:
+		return
+	texts["toast"] = toast
+	_pending_notifications[stack_object] = texts
+	var the_stack = gameData.theStack
+	if the_stack and !the_stack.is_connected("script_executed_from_stack", self, "_notify_executed_event"):
+		the_stack.connect("script_executed_from_stack", self, "_notify_executed_event")
+
+func _notify_executed_event(stack_object):
+	if !_pending_notifications.has(stack_object):
+		return
+	var entry = _pending_notifications[stack_object]
+	_pending_notifications.erase(stack_object)
+	var result = describe_executed_event(stack_object)
+	_send_notification(entry, result if result else entry["text"])
+
+#an event removed from the stack before it ran (prevented, cancelled...):
+#what was shown for it is still listed
+func _notify_deleted_event(stack_object):
+	if !_pending_notifications.has(stack_object):
+		return
+	var entry = _pending_notifications[stack_object]
+	_pending_notifications.erase(stack_object)
+	_send_notification(entry, entry["text"])
+
+func _send_notification(entry: Dictionary, text: String):
+	var layer = get_notification_layer()
+	if !layer:
+		return
+	if entry["toast"]:
+		layer.push(entry["title"], text, entry["card"])
+	else:
+		layer.log_only(entry["title"], text)
+
+#what a resolved stack event did, from its tasks (their actual subjects
+#and destinations). "" when one of its tasks isn't described here: the
+#caller then uses the stack event's own text
+static func describe_executed_event(stack_object) -> String:
+	var lines = []
+	for task in stack_object.get_tasks():
+		if !is_instance_valid(task) or !("script_name" in task):
+			continue
+		if task.get("is_cost"):
+			continue
+		match task.script_name:
+			"move_card_to_container":
+				var line = _describe_move(task)
+				if !line:
+					return ""
+				lines.append(line)
+			"mod_tokens":
+				var line = _describe_status(task)
+				if !line:
+					return ""
+				lines.append(line)
+			"nop", "context_closed":
+				continue
+			_:
+				return ""
+	return PoolStringArray(lines).join("\n")
+
+static func _describe_move(task) -> String:
+	var definition: Dictionary = task.script_definition
+	var cards = []
+	for card in task.subjects:
+		if is_instance_valid(card):
+			cards.append(card)
+	var dest_name = definition.get("dest_container", "")
+	if typeof(dest_name) != TYPE_STRING or !dest_name:
+		if !cards:
+			return ""
+		dest_name = cards[0].get_parent().name
+	var dest = _container_label(dest_name)
+	if !dest:
+		return ""
+	var src = ""
+	var src_name = definition.get("src_container", "")
+	if typeof(src_name) == TYPE_STRING and src_name:
+		src = _container_label(src_name)
+		if !src:
+			return ""
+		if str(definition.get("subject_index", "")) == "top":
+			src = TranslationServer.translate("Top of {container}").format({"container": src})
+	var count = TranslationServer.translate("no cards")
+	if cards:
+		count = TranslationServer.translate("{count} card(s)").format({"count": cards.size()})
+	#(">": the game fonts draw the arrow sign as a thin dash)
+	var line = (src + " > " if src else "> ") + dest + ": " + count
+	#card names only where everybody can see them (face up, not in a hand
+	#or a deck)
+	var base = _container_base(dest_name)
+	if cards and !(base in ["hand", "deck", "deck_villain"]):
+		var names = []
+		for card in cards:
+			if !card.is_faceup:
+				return line
+			var name = card.get_translated_property("shortname") if card.has_method("get_translated_property") else ""
+			names.append(str(name) if name else str(card.get_property("shortname", "")))
+		line += " (" + PoolStringArray(names).join(", ") + ")"
+	return line
+
+#status tokens given or removed (stunned, confused, tough), with the cards
+#that actually got them (cards in play: everybody sees them).
+#Translation keys already used by the game's menus
+const _STATUS_LABELS := {
+	"stunned": ["Stunned", "Remove Stunned"],
+	"confused": ["Confused", "Remove Confused"],
+	"tough": ["Tough", ""],
+}
+static func _describe_status(task) -> String:
+	var token_name = str(task.get_property("token_name", ""))
+	if !_STATUS_LABELS.has(token_name):
+		return ""
+	var modification = task.retrieve_integer_property("modification", 0)
+	if !modification:
+		return ""
+	var label = _STATUS_LABELS[token_name][0 if modification > 0 else 1]
+	if !label:
+		return ""
+	var names = []
+	for card in task.subjects:
+		if !is_instance_valid(card):
+			continue
+		var name = card.get_translated_property("shortname") if card.has_method("get_translated_property") else ""
+		names.append(str(name) if name else str(card.get_property("shortname", "")))
+	if !names:
+		return ""
+	return TranslationServer.translate(label) + ": " + PoolStringArray(names).join(", ")
+
+const _CONTAINER_LABELS := {
+	"deck": "your deck",
+	"hand": "your hand",
+	"discard": "your discard pile",
+	"deck_villain": "the encounter deck",
+	"discard_villain": "the encounter discard pile",
+}
+static func _container_base(container_name: String) -> String:
+	var base = container_name
+	while base and base[base.length() - 1] in "0123456789":
+		base = base.substr(0, base.length() - 1)
+	return base
+
+#"" for containers not listed (the stack event's own text is used then)
+static func _container_label(container_name: String) -> String:
+	var base = _container_base(container_name)
+	if !_CONTAINER_LABELS.has(base):
+		return ""
+	var label = TranslationServer.translate(_CONTAINER_LABELS[base])
+	#a player's own pile: the hero's name when there are several players
+	var index = container_name.substr(base.length())
+	if index and gameData.get_team_size() > 1:
+		var hero = gameData.get_identity_card(int(index))
+		if is_instance_valid(hero):
+			var hero_name = hero.get_translated_property("shortname") if hero.has_method("get_translated_property") else ""
+			label += " (" + str(hero_name if hero_name else hero.get_property("shortname", "")) + ")"
+	return label
+
 func _stack_interrupt(stack_object, mode = GlobalScriptStack.InterruptMode.NONE):
 	#we're skipping forced interrupts...
 	if mode != GlobalScriptStack.InterruptMode.OPTIONAL_INTERRUPT_CHECK:
-		return	
+		return
 	init_generic_stack_display(stack_object, false )
+	call_deferred("_hint_interrupt_controls")
+
+#"Right click or Esc: give up the interrupt", when the choice is this
+#player's (see UICancelRouter)
+func _hint_interrupt_controls():
+	var router = null
+	if cfc.NMAP.has("board") and is_instance_valid(cfc.NMAP.board):
+		router = cfc.NMAP.board.get_node_or_null("UICancelRouter")
+	if !router or !router._hero_phase_that_can_pass():
+		return
+	var layer = get_notification_layer()
+	if layer:
+		layer.hint(tr("Right click or Esc: give up the interrupt"))
 
 func init_generic_stack_display(stack_object, show_ok):
 

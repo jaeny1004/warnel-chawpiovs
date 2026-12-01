@@ -91,6 +91,11 @@ func setup(def:Dictionary, hero_id, _scale = 0):
 				#an empty grid with this flag takes no room at all (by default,
 				#an empty grid still takes a spacer)
 				"take_no_space_if_empty": child.get("take_no_space_if_empty", false),
+				#a grid with this key is never scaled up more than this by its
+				#parent box (which grows its content to fill its max size):
+				#its cards keep their normal play size when there are few of
+				#them, and still get smaller when the row doesn't fit
+				"max_rescale": child.get("max_rescale", 0),
 			}
 			my_children.append(child_data)
 
@@ -251,7 +256,8 @@ func rescale(inherited_scale:float = 1) -> float:
 			continue
 		if child as BoardPlacementGrid:
 			if child.get_all_cards():
-				child_data["rescale"] = scale	
+				var max_rescale = child_data.get("max_rescale", 0)
+				child_data["rescale"] = min(scale, max_rescale) if max_rescale else scale
 			pass
 		elif child as Pile:
 			#TODO

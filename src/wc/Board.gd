@@ -98,6 +98,10 @@ func _ready() -> void:
 	gameData.theStack.connect("manual_interaction_added_to_stack", self, "_manual_action_happened")	
 	#setup the controller handler
 	gamepadHandler.connect_viewport()	
+	#right click / Esc as "cancel / go back" (local UI only)
+	add_child(preload("res://src/wc/board/UICancelRouter.gd").new())
+	#[Log] [Auto ON/OFF] buttons and notifications
+	gameData.theAnnouncer.call_deferred("get_notification_layer")
 		
 	board_ready()
 

@@ -458,6 +458,11 @@ func _on_OKButton_pressed():
 	terminate()
 
 func _input(event):	
+	#only an information popup (OK button) is closed by Esc here: an
+	#interrupt window is folded by UICancelRouter and stays until the
+	#player plays a card or passes
+	if !ok_button_initialized or !ok_button.visible:
+		return
 	if gamepadHandler.is_ui_cancel_pressed(event):
 		get_tree().is_input_handled()
 		_on_OKButton_pressed()

@@ -6,6 +6,10 @@ onready var v_box_container = $PanelContainer/general/VBoxContainer
 onready var file_dialog = get_node("%FileDialog")
 onready var h_box_container = $PanelContainer/general/VBoxContainer/DebugContainer
 onready var advanced_settings_container = get_node("%AdvancedSettingsContainer")
+#local notification settings (see Announcer.announce_style() and
+#NotificationLayer.toast_duration()): never sent to the other players
+const ANNOUNCE_STYLES := ["detailed", "auto"]
+const TOAST_DURATIONS := [1.5, 3.0, 5.0]
 const NOTIFICATION_LEVELS := [
 	"noob",
 	"normal",
@@ -235,6 +239,16 @@ func load_options():
 			options_button.select(i)
 			break
 			
+	var style_button:OptionButton = get_node("%AnnounceStyle")
+	style_button.select(ANNOUNCE_STYLES.find(Announcer.announce_style()))
+	var duration_button:OptionButton = get_node("%ToastDuration")
+	var duration = float(cfc.game_settings.get("toast_duration", 3.0))
+	var duration_index = 1
+	for i in TOAST_DURATIONS.size():
+		if abs(TOAST_DURATIONS[i] - duration) < 0.01:
+			duration_index = i
+	duration_button.select(duration_index)
+
 	var adventure_mode = cfc.game_settings.get("adventure_mode", true)
 	var adv_check:CheckBox = get_node("%AdventureMode")
 	adv_check.set_pressed_no_signal(adventure_mode)		
@@ -252,6 +266,11 @@ func save_options():
 	cfc.game_settings["notifications_level"] = NOTIFICATION_LEVELS[options_button.selected]
 	gameData.theAnnouncer.init_notifications_level()
 	
+	var style_button:OptionButton = get_node("%AnnounceStyle")
+	cfc.game_settings["announce_style"] = ANNOUNCE_STYLES[style_button.selected]
+	var duration_button:OptionButton = get_node("%ToastDuration")
+	cfc.game_settings["toast_duration"] = TOAST_DURATIONS[duration_button.selected]
+
 	var adv_check:CheckBox = get_node("%AdventureMode")
 	cfc.game_settings["adventure_mode"] = adv_check.pressed
 
@@ -275,6 +294,9 @@ const NON_ADVANCED_OPTIONS = [
 	"lang",
 	"music_volume", 	 
 	"notifications_level",
+	"announce_style",
+	"toast_duration",
+	"announce_ignore_list",
 	"sfx_volume",	
 ]
 	

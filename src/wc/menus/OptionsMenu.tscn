@@ -232,6 +232,46 @@ text = "Noob (very verbose)"
 items = [ "Noob (very verbose)", null, false, 0, null, "Normal", null, false, 1, null, "Expert (only show interrupts)", null, false, 2, null, "Debug (show everything)", null, false, 3, null ]
 selected = 0
 
+[node name="AnnounceStyleBox" type="HBoxContainer" parent="PanelContainer/gameplay/VBoxContainer"]
+margin_top = 126.0
+margin_right = 1896.0
+margin_bottom = 166.0
+
+[node name="Label" type="Label" parent="PanelContainer/gameplay/VBoxContainer/AnnounceStyleBox"]
+margin_top = 5.0
+margin_right = 139.0
+margin_bottom = 35.0
+text = "Notification style"
+
+[node name="AnnounceStyle" type="OptionButton" parent="PanelContainer/gameplay/VBoxContainer/AnnounceStyleBox"]
+unique_name_in_owner = true
+margin_left = 142.0
+margin_right = 366.0
+margin_bottom = 40.0
+text = "Detailed (popups with OK)"
+items = [ "Detailed (popups with OK)", null, false, 0, null, "Automatic (toasts, no OK)", null, false, 1, null ]
+selected = 0
+
+[node name="ToastDurationBox" type="HBoxContainer" parent="PanelContainer/gameplay/VBoxContainer"]
+margin_top = 170.0
+margin_right = 1896.0
+margin_bottom = 210.0
+
+[node name="Label" type="Label" parent="PanelContainer/gameplay/VBoxContainer/ToastDurationBox"]
+margin_top = 5.0
+margin_right = 139.0
+margin_bottom = 35.0
+text = "Toast duration"
+
+[node name="ToastDuration" type="OptionButton" parent="PanelContainer/gameplay/VBoxContainer/ToastDurationBox"]
+unique_name_in_owner = true
+margin_left = 142.0
+margin_right = 366.0
+margin_bottom = 40.0
+text = "Normal (3 s)"
+items = [ "Fast (1.5 s)", null, false, 0, null, "Normal (3 s)", null, false, 1, null, "Slow (5 s)", null, false, 2, null ]
+selected = 1
+
 [node name="AdventureMode" type="CheckBox" parent="PanelContainer/gameplay/VBoxContainer"]
 unique_name_in_owner = true
 margin_top = 148.0

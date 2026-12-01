@@ -328,6 +328,11 @@ func grab_focus():
 
 func _input(event):
 	if gamepadHandler.is_ui_cancel_pressed(event):
+		#Esc (keyboard) only closes or folds windows (UICancelRouter): giving
+		#up an interrupt is done with the PASS button itself. The cancel
+		#button of a controller keeps its PASS shortcut
+		if !(event is InputEventJoypadButton):
+			return
 		if !can_hero_pass():
 			return
 		grab_focus()

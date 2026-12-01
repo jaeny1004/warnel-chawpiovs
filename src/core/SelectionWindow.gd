@@ -187,6 +187,13 @@ func initiate_selection(_card_array: Array) -> void:
 			current_parent = card.get_parent()
 			
 			dupe_selection = card.get_duplicate()
+			#the copy is cached by the card: it must show the card as it is
+			#now (e.g. an identity that changed form since the copy was made),
+			#otherwise a new copy is made. Display only: the card itself (id,
+			#abilities, state) is not changed
+			if dupe_selection.canonical_id != card.canonical_id:
+				card._duplicate = null
+				dupe_selection = card.get_duplicate()
 
 		card_sample = dupe_selection
 		var card_grid_obj = grid_card_object_scene.instance()
@@ -199,6 +206,7 @@ func initiate_selection(_card_array: Array) -> void:
 		_card_dupe_map[card] = dupe_selection
 		# warning-ignore:return_value_discarded
 		dupe_selection.set_is_faceup(true,true)
+		_sync_dupe_flip_visuals(dupe_selection)
 		if !can_select_cards_with_zero_value and (get_count([card]) <= 0):
 			dupe_selection.to_grayscale()
 		else:
@@ -747,6 +755,18 @@ func dry_run(_card_array: Array) -> void:
 func _extra_dupe_ready(_dupe_selection: Card, _card: Card) -> void:
 	pass
 
+# Instantly shows the front of a copy (or its back if it is facedown), as
+# ViewportCardFocus._sync_dupe_flip_visuals does: set_is_faceup() does
+# nothing when the copy already is faceup, so its front/back visibility is
+# whatever it was (for an identity, the back is its other form)
+func _sync_dupe_flip_visuals(dupe: Card) -> void:
+	if !is_instance_valid(dupe._card_front_container) or !is_instance_valid(dupe._card_back_container):
+		return
+	if dupe.is_faceup or dupe.is_viewed:
+		dupe._flip_card(dupe._card_back_container, dupe._card_front_container, true)
+	else:
+		dupe._flip_card(dupe._card_front_container, dupe._card_back_container, true)
+
 # integer up_down manipulation buttons
 func spinbox_value_changed( new_value,  dupe_selection: Card, origin_card) -> void:
 	var current_total = get_count(card_array)
@@ -942,6 +962,10 @@ func _on_alternate_ok_pressed() -> void:
 
 func _input(event):	
 	if gamepadHandler.is_ui_cancel_pressed(event):
+		#a selection without a Cancel button is mandatory: Esc doesn't
+		#close it
+		if !cancel_button.visible:
+			return
 		get_tree().is_input_handled()
 		_on_cancel_pressed()
 		return
