@@ -59,7 +59,12 @@ func setup(token_name: String, _token_drawer = null) -> void:
 	var image = tex.get_data()
 	new_texture.create_from_image(image)
 	textrect.texture = new_texture
-	$Name.text = display_name.capitalize()
+	#a bit bigger than the 50 px of the icon image (same icon, same colours)
+	textrect.expand = true
+	textrect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	textrect.rect_min_size = Vector2(ICON_SIZE, ICON_SIZE)
+	#the name shown when the drawer is open (card hovered), translated
+	$Name.text = tr(display_name.capitalize())
 
 
 
@@ -75,10 +80,70 @@ func set_count(value := 1) -> void:
 
 func refresh_display():
 	if is_inside_tree():
+		_hide_if_shown_as_health()
+		_hide_if_shown_by_identity_menu()
+		if canonical_name in STATUS_ICONS:
+			#a picture instead of the letter S, C or T; a number only when
+			#there are several (steady)
+			_show_status_icon()
+			count_label.text = str(count) if count > 1 else ""
+			count_label.add_font_override("font", _label_font(NUMBER_FONT, 24))
+			return
 		if token_drawer and (token_drawer.get_max(get_token_name()) == count):
 			count_label.text = canonical_name[0].to_upper()
+			#a letter (S, C, T: statuses) doesn't look like a number
+			count_label.add_font_override("font", _label_font(LETTER_FONT, 40))
 		else:
 			count_label.text = str(count)
+			count_label.add_font_override("font", _label_font(NUMBER_FONT, 36 if count_label.text.length() < 2 else 30))
+
+#statuses shown with a picture (src/wc/StatusTokenIcon.gd)
+const STATUS_ICONS := ["stunned", "confused", "tough"]
+const _STATUS_ICON_SCRIPT = preload("res://src/wc/StatusTokenIcon.gd")
+func _show_status_icon() -> void:
+	var center = $CenterContainer
+	if center.has_node("StatusIcon"):
+		return
+	var icon = _STATUS_ICON_SCRIPT.new(canonical_name)
+	center.add_child(icon)
+	#over the coloured circle, under the count
+	center.move_child(icon, 1)
+
+#the damage of a character is shown as its remaining health
+#(CardTemplate.display_health): its damage token isn't shown
+func _hide_if_shown_as_health() -> void:
+	if canonical_name != "damage" or !token_drawer:
+		return
+	var card = token_drawer.get("owner_card")
+	if is_instance_valid(card) and card.has_method("shows_remaining_health"):
+		visible = !card.shows_remaining_health()
+
+#the uses left of an identity's own ability (e.g. once per round) are shown
+#by its action menu (IdentityActionMenu): its "_" token isn't shown here
+func _hide_if_shown_by_identity_menu() -> void:
+	if !canonical_name.begins_with("_") or canonical_name.begins_with("__") or !token_drawer:
+		return
+	var card = token_drawer.get("owner_card")
+	if is_instance_valid(card) and card.has_method("is_ability_limit_token") and card.is_ability_limit_token(canonical_name):
+		visible = false
+
+#display only: size of the token icon, fonts of its value (white with a thick
+#black outline, readable on every icon colour)
+const ICON_SIZE := 58
+const NUMBER_FONT := "res://fonts/Xolonium-Regular.ttf"
+const LETTER_FONT := "res://fonts/Bangers-Regular.ttf"
+var _label_fonts := {}
+func _label_font(path: String, size: int) -> DynamicFont:
+	var key = path + str(size)
+	if !_label_fonts.has(key):
+		var font = DynamicFont.new()
+		font.font_data = load(path)
+		font.size = size
+		font.outline_size = 4
+		font.outline_color = Color(0, 0, 0, 1)
+		font.use_filter = true
+		_label_fonts[key] = font
+	return _label_fonts[key]
 
 
 # Returns the amount of tokens of this type

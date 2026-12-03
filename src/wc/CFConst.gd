@@ -477,31 +477,47 @@ const TYPECODE_TO_GRID := {
 	"environment" : "villain_misc"
 }
 
+#decks and discard piles (player and encounter): small
+const PILE_SCALE := 0.36
+#the main scheme: this much bigger than the side schemes (its grid's size),
+#close to the villain card's weight on the screen
+const MAIN_SCHEME_SCALE := 1.25
+#its slot keeps the row's height: the card is raised this much (px), its top
+#level with the villain's, above the enemy row
+const MAIN_SCHEME_RAISE := 50.0
 const GRID_SETUP := {
+	#encounter deck and discard pile: small (PILE_SCALE), the room goes to
+	#the villain and the schemes
 	"discard_villain" :{
 		"x" : 0,
 		"y" : 20,
 		"type" : "pile",
 		"faceup" : true,
-		"scale" : 0.5			
+		"scale" : PILE_SCALE
 	},	
 	"deck_villain" :{
-		"x" : 150,
+		"x" : 85,
 		"y" : 20,
 		"type" : "pile",
-		"scale" : 0.5			
+		"scale" : PILE_SCALE
 	},		
 	"villain" : {
-		"x" : 250,
+		"x" : 140,
 		"y" : 20,
 		"auto_extend": false,
+		"scale": 1.45,
 	},
+	#main and side schemes (one grid), under the HUD band. The main scheme
+	#is shown MAIN_SCHEME_SCALE times bigger than the side schemes
 	"schemes" : {
-		"x" : 600,
-		"y" : 20,
+		"x" : 405,
+		#(slots are squares: a landscape card sits in their middle; the
+		#bigger main scheme's slot is as tall as the others, only wider)
+		"y" : 30,
+		"scale": 1.35,
 	},
 	"villain_misc" : {
-		"x" : 1500,
+		"x" : 1250,
 		"y" : 20,
 		"columns": 1,
 	},
@@ -607,108 +623,212 @@ const HERO_GRID_SETUP := {
 								
 }
 
+#hero zone cards (identity, enemies, allies, upgrades, supports): play
+#size times this. The other rows of the hero zone get at most this size
+#(max_rescale) and get smaller when they don't fit
+const BOARD_CARD_SCALE := 1.12
+#the hero's identity: the biggest card of the hero zone
+const IDENTITY_CARD_SCALE := 1.45
+#allies, upgrades and supports: at most this (smaller when they don't fit)
+const SUPPORT_CARD_SCALE := 1.3
+#the hand, lowered while the mouse isn't on it (WCHand): by this much
+#(pixels, 1920x1080): its cards show their name, cost and picture. It comes
+#up in HAND_SLIDE_TIME seconds, and goes down HAND_LOWER_DELAY seconds after
+#the mouse left it
+const HAND_COLLAPSE_OFFSET := 70
+
+#short combat effects on the board (CombatFx.gd), instead of the enemy
+#activation banner, the "N DAMAGE" arrow and the interrupt window's card
+#copy (display only)
+const COMBAT_FX := true
+const HAND_SLIDE_TIME := 0.18
+const HAND_LOWER_DELAY := 0.15
+#a card hovered in the hand: this much bigger, raised this much (pixels),
+#and its neighbours pushed aside this much of the former push (1.0)
+const HAND_FOCUS_SCALE := 1.15
+const HAND_FOCUS_RISE := 36.0
+const HAND_NEIGHBOUR_PUSH := 0.15
+#the gap between hand cards (their angle on the hand's oval): this much of
+#the original one (1.0)
+const HAND_CARD_SPACING := 0.87
+
+#the player's field rows (allies; upgrades and supports): their cards are
+#as big as the rows' height allows (FIELD_CARD_MAX_SCALE at most), get
+#smaller only down to FIELD_CARD_MIN_SCALE (the former play size) when a
+#row is full, and the row scrolls past that (FieldScroller)
+const FIELD_CARD_MAX_SCALE := 1.3
+const FIELD_CARD_MIN_SCALE := 0.93
+#room under each field row (card units, ~12 pixels)
+const FIELD_ROW_GAP := 19
+
+#the local player's deck (bottom) and discard pile (on top of it), in the
+#bottom left corner of the screen (where the hand's "Hand: x/y" was). Same
+#size as before. Board.init_board_organizers places them with this box
+#instead of in the hero's layout (other heroes keep theirs there)
+const HERO_PILES_LAYOUT := {
+	"name": "hero_piles_corner",
+	"type": "vertical",
+	"x": 20,
+	"y": 863,
+	"children": [
+		{
+			"name": "discard",
+			"type": "pile",
+			"scale": PILE_SCALE,
+			#a small gap between the two piles (card units)
+			"gap": 14,
+		},
+		{
+			"name": "deck",
+			"type": "pile",
+			"scale": PILE_SCALE,
+			"gap": 14,
+		}
+	]
+}
+
 const HERO_GRID_LAYOUT := {
-	"type": "horizontal",
+	#top: what the hero faces (encounter cards, engaged minions)
+	#bottom: the hero's own cards. The two rows split the space between the
+	#villain area (top of the screen) and the hand (bottom)
+	"type": "vertical",
 	"x" : 500,
 	"y": 220,
 	"children" : [
 		{
-		"name": "left",
-		"type": "vertical",
-		"children": [
-			{
-				"name": "encounters",
-				"type": "horizontal",
-				"children": [
-					{
-						"name": "encounters_facedown",
-						"type": "pile",
-						"scale": 0.5,				
-					},
-# Example of spacer usage					
-#					{
-#						"name": "test",
-#						"type": "spacer",
-#						"scale": 0.5,				
-#					},					
-					{
-						"name": "encounters_reveal",
-						"type": "pile",
-						"scale": 0.5,									
-					}					
-				]
-			},
-			{
-				"name": "identity",
-				"type": "grid"				
-			},
-			{
-				"name": "hero_piles",
-				"type": "horizontal",
-				"children": [
-					{
-						"name": "discard",
-						"type": "pile",
-						"scale": 0.5,											
-					},
-					{
-						"name": "deck",
-						"type": "pile",
-						"scale": 0.5,											
-					}					
-				]				
-			}
-		]
-		},
-		{
-			"name": "middle",
-			"type" : "vertical",		
+			"name": "enemy_row",
+			"type": "horizontal",
+			#(x1.2 in a single player game) the row ends before the card
+			#closeup area on the right of the screen
+			"max_width": 1200,
+			#both limits are needed (a box with only one gets no room)
+			"max_height": 240,
 			"children": [
 				{
-					"name": "optional_discard_a",
-					"type": "pile",
-					"scale": 0.5,											
+					"name": "encounters",
+					"type": "horizontal",
+					"children": [
+						{
+							"name": "encounters_facedown",
+							"type": "pile",
+							"scale": PILE_SCALE,
+						},
+						{
+							"name": "encounters_reveal",
+							"type": "pile",
+							"scale": PILE_SCALE,
+						}
+					]
+				},
+				#the minions start right of the (taller) villain card (two
+				#spacers: as wide as one twice as big, half as tall)
+				{
+					"name": "villain_side",
+					"type": "spacer",
+					"scale": 0.36,
 				},
 				{
-					"name": "optional_deck_a",
-					"type": "pile",
-					"scale": 0.5,											
-				}					
-			]					
+					"name": "villain_side_2",
+					"type": "spacer",
+					"scale": 0.36,
+				},
+				{
+					"name": "misc_encounter",
+					"type": "grid",
+					"take_no_space_if_empty": true,
+					"max_rescale": BOARD_CARD_SCALE,
+				},
+				{
+					"name": "enemies",
+					"type": "grid",
+					#minions are never shown bigger than the identity
+					"max_rescale": BOARD_CARD_SCALE,
+				},
+			]
 		},
 		{
-		"name": "right",
-		"type": "vertical",
-		"max_width" : 1000,
-		"max_height": 600,
-		"children": [
-			{
-				"name": "enemy_zone",
-				"type": "horizontal",
-				"children": [
-					{
-						"name": "misc_encounter",
-						"type": "grid",
-						"take_no_space_if_empty": true,				
-					},									
-					{
-						"name": "enemies",
-						"type": "grid"				
-					},					
-				]				
-			},			
-			{
-				"name": "allies",
-				"type": "grid"				
-			},
-			{
-				"name": "upgrade_support",
-				"type": "grid",
-				#same size as the identity at most (see BoardOrganizer)
-				"max_rescale": 1.0,
-			}
-		]
-		}		
+			"name": "player_row",
+			"type": "horizontal",
+			"children": [
+				{
+					#deck and discard pile at the left edge of the hero's area
+					"name": "hero_piles",
+					"type": "vertical",
+					"children": [
+						{
+							"name": "deck",
+							"type": "pile",
+							"scale": PILE_SCALE,
+						},
+						{
+							"name": "discard",
+							"type": "pile",
+							"scale": PILE_SCALE,
+						}
+					]
+				},
+				{
+					#room left of the identity (future action menu)
+					"name": "identity_side",
+					"type": "spacer",
+					"scale": 0.35,
+				},
+				{
+					"name": "identity",
+					"type": "grid",
+					"scale": IDENTITY_CARD_SCALE,
+				},
+				{
+					"name": "middle",
+					"type" : "vertical",
+					"children": [
+						{
+							"name": "optional_discard_a",
+							"type": "pile",
+							"scale": 0.5,
+						},
+						{
+							"name": "optional_deck_a",
+							"type": "pile",
+							"scale": 0.5,
+						}
+					]
+				},
+				{
+					"name": "right",
+					"type": "vertical",
+					#as wide as the screen allows (the card closeup avoids
+					#the hovered card): ends before the right edge
+					"max_end_x": 1900,
+					#two rows of cards down to the lowered hand (its cards'
+					#top: ~870 + HAND_COLLAPSE_OFFSET = ~940) and above the
+					#heroes' portraits (bottom right, from y 915). The card
+					#size follows from this height
+					"max_end_y": 912,
+					"children": [
+						#each card takes its own width (turned: its height),
+						#as big as the height allows; smaller only when the
+						#row is full, then the row scrolls (FieldScroller)
+						{
+							"name": "allies",
+							"type": "grid",
+							"fit": true,
+							"max_rescale": FIELD_CARD_MAX_SCALE,
+							"min_rescale": FIELD_CARD_MIN_SCALE,
+							"row_gap": FIELD_ROW_GAP,
+						},
+						{
+							"name": "upgrade_support",
+							"type": "grid",
+							"fit": true,
+							"max_rescale": FIELD_CARD_MAX_SCALE,
+							"min_rescale": FIELD_CARD_MIN_SCALE,
+							"row_gap": FIELD_ROW_GAP,
+						}
+					]
+				}
+			]
+		}
 	]
 }
 

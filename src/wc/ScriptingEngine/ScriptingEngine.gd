@@ -1342,7 +1342,10 @@ func receive_damage(script: ScriptTask) -> int:
 			var hint_str = str(amount)
 			if "overkill_splash" in tags and !"attack" in tags:
 				hint_str = "Overkill " + str(amount)
-			card.hint(hint_str, Color8(255,50,50))
+			#(display only) the amount is shown by the board's combat effects
+			#as "-N" (CombatFx): no second number. Overkill keeps its text
+			if !CFConst.COMBAT_FX or hint_str != str(amount):
+				card.hint(hint_str, Color8(255,50,50))
 			damage_happened = amount
 			if amount == 1:
 				gameData.play_sfx("small_damage*")	

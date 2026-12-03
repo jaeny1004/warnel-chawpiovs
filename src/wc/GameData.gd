@@ -1712,6 +1712,11 @@ func enemy_activates(delta) :
 		else:
 			action = "scheme" 	
 
+	#display only (never read by the rules): which enemy acts, how, against
+	#which hero. The UI shows the live attack / scheme value of that action,
+	#the hero's field and the combat effects from it
+	display_enemy_action = {"enemy": enemy, "action": action, "target_hero_id": target_hero_id, "target": target_friendly}
+
 	var status = "stunned" if (action=="attack") else "confused"
 	var hint_color = Color8(50,200,50) if (action=="attack") else Color8(240,110,255)
 	if target_friendly.get_controller_hero_id() != get_current_local_hero_id():
@@ -1769,7 +1774,10 @@ func enemy_activates(delta) :
 					"top_texture_filename": enemy.get_art_filename(false),
 					"bottom_texture_filename": target_friendly.get_art_filename(),
 				}
-				theAnnouncer.simple_announce(announce_settings )
+				#(display only) shown by the board's combat effects instead
+				#(CombatFx: the enemy and its target outlined, a short text)
+				if !CFConst.COMBAT_FX:
+					theAnnouncer.simple_announce(announce_settings )
 							
 
 				 #some cleanup to prevent any misunderstanding
@@ -1861,6 +1869,8 @@ func enemy_activates(delta) :
 
 
 var _current_activity_script_modifiers = []
+#see enemy_activates (display only)
+var display_enemy_action := {}
 var _latest_activity_script = null
 func set_latest_activity_script(script):
 	_latest_activity_script = script

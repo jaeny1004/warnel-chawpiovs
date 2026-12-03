@@ -190,6 +190,15 @@ static func sort_index_ascending_alternate(c1, c2) -> bool:
 		
 	return (c1.get_index() < c2.get_index())
 
+# Same, cards in a hand first: a hand is drawn above the board (a risen
+# hand covers the bottom of the board), its cards take the mouse
+static func sort_index_ascending_hand_first(c1, c2) -> bool:
+	var h1 = c1.get_parent() != null and c1.get_parent().is_in_group("hands")
+	var h2 = c2.get_parent() != null and c2.get_parent().is_in_group("hands")
+	if h1 != h2:
+		return h2
+	return sort_index_ascending(c1, c2)
+
 # Used with sort_custom to find the highest child index among multiple cards
 static func sort_index_ascending(c1, c2) -> bool:
 	# Cards with higher index get moved to the back of the Array

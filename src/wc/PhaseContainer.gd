@@ -27,6 +27,8 @@ func toggle_display_debug(on_off):
 	show_text_edit =  on_off
 	if text_edit:
 		text_edit.visible = on_off
+	if phaseLabel:
+		phaseLabel.visible = on_off
 
 func create_text_edit():
 	if not cfc.NMAP.has("board") or not is_instance_valid(cfc.NMAP.board):
@@ -145,6 +147,9 @@ func step_string_to_step_id(stepString:String) -> int:
 
 func update_text():
 	phaseLabel.text = StepStrings[current_step]
+	#internal step name: debug only (the round and phase are shown at the
+	#top of the board, see NotificationLayer)
+	phaseLabel.visible = cfc._debug
 
 # Called when the node enters the scene tree for the first time.
 func _ready():

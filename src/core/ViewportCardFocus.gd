@@ -28,10 +28,13 @@ var vbc_rect_offset:= Vector2(0,0)
 
 var show_card_focus = true
 
+#where the closeup card is shown (screen coordinates)
+var last_display_rect := Rect2()
+
 func _process(_delta:float):
 #	display_debug_info()
 	resize()
-	pass
+	_check_placement()
 
 func resize():
 	if _current_focus_source and is_instance_valid(_current_focus_source):
@@ -188,23 +191,21 @@ func reposition_vbc():
 			$VBC.rect_rotation = 0
 			vbc_rect_offset = Vector2 (0,0)
 		
-		#if announcer has an announce on the right of the screen e.g. stackeventdisplay)
-		#we don't want to cover it	
-		if gameData.theAnnouncer.is_right_side_announce_ongoing(false):	
-			display_position = Vector2( spacer, spacer)
-			if mouse_pos.x < display_size.x + (spacer*2) and mouse_pos.y < display_size.y + (spacer*2):
-				display_position.y = view_size.y -  display_size.y - spacer
-		elif mouse_pos.x + display_size.x + (spacer*2) >= view_size.x :
-			display_position = Vector2( spacer, spacer)
-		else:
-			display_position = Vector2(view_size.x - display_size.x - spacer,  spacer)
-		
-		#last resort if I end up overlapping my own card
-		var vbc_bounding:Rect2 = Rect2(display_position, display_size)
-		if vbc_bounding.intersects( source_bounding):
-			display_position.x = board_top_left_corner.x + board_card_size.x + spacer
-			if display_position.x + display_size.x + (spacer*2) >= view_size.x :
-				display_position.x = spacer
+		#room on the right for the copy's tokens, which stick out of the card
+		var token_room = _token_room(card, display_size)
+		var choice = _choose_display_place(display_size + Vector2(token_room, 0), source_bounding, view_size, spacer)
+		if choice.empty():
+			#no place that leaves the windows and buttons visible: hidden
+			#for now
+			$VBC.visible = false
+			last_display_rect = Rect2()
+			_placement_signature = _protected_signature(view_size)
+			return
+		display_position = choice["position"]
+		$VBC.rect_scale = Vector2(choice["scale"], choice["scale"])
+		vbc_rect_offset *= choice["scale"]
+		last_display_rect = Rect2(display_position, (display_size + Vector2(token_room, 0)) * choice["scale"])
+		_placement_signature = _protected_signature(view_size)
 		
 
 					
@@ -290,26 +291,38 @@ func focus_card(card: Card, _show_preview := true) -> void:
 		# This way we can standardize its scale and look and not worry about
 		# what happens on the table.
 		var dupe_focus: Card
+		#a copy (e.g. a card in a selection or payment window): its closeup
+		#is made from the real card, which is on the board (its numbers,
+		#health, tokens and current face, as the board shows them)
+		var model = card
+		if card.get("is_duplicate_of") and is_instance_valid(card.is_duplicate_of):
+			model = card.is_duplicate_of
+		#a kept copy made before the card changed (e.g. an identity that changed
+		#form: same card, other side): made again, never shown with the other
+		#side's picture and numbers
+		if _previously_focused_cards.has(card) and is_instance_valid(_previously_focused_cards[card]) 				and _previously_focused_cards[card].canonical_id != model.canonical_id:
+			forget_card(card)
+			_current_focus_source = card
 		if _previously_focused_cards.has(card) and is_instance_valid(_previously_focused_cards[card]):
 			dupe_focus = _previously_focused_cards[card]
 			add_card(dupe_focus, card)
 			# warning-ignore:return_value_discarded
-			dupe_focus.set_is_faceup(card.is_faceup, true)
-			dupe_focus.is_viewed = card.is_viewed
+			dupe_focus.set_is_faceup(model.is_faceup, true)
+			dupe_focus.is_viewed = model.is_viewed
 			# While a dupe is not displayed it has no parent, so the flips
 			# forwarded to it by the original card are skipped by
 			# set_is_faceup (but the WC override still hides the front on
 			# facedown). Its front/back visibility can't be trusted: force it.
 			_sync_dupe_flip_visuals(dupe_focus)
-			var tokens_dict = card.tokens.export_to_json()
+			var tokens_dict = model.tokens.export_to_json()
 			dupe_focus.tokens.load_from_json(tokens_dict)
 		else:
-			dupe_focus = card.duplicate(DUPLICATE_USE_INSTANCING)
+			dupe_focus = model.duplicate(DUPLICATE_USE_INSTANCING)
 			card.connect("card_texture_changed", self, "_on_texture_reloaded")
-			dupe_focus.is_duplicate_of = card
+			dupe_focus.is_duplicate_of = model
 			dupe_focus.name = dupe_focus.name + "-VBC"
 			dupe_focus.remove_from_group("cards")
-			_extra_dupe_preparation(dupe_focus, card)
+			_extra_dupe_preparation(dupe_focus, model)
 			# We display a "pure" version of the card
 			# This means we hide buttons, tokens etc
 			dupe_focus.set_state(Card.CardState.VIEWPORT_FOCUS)
@@ -320,10 +333,15 @@ func focus_card(card: Card, _show_preview := true) -> void:
 
 			dupe_focus.set_position(Vector2(0,0))						
 			add_card(dupe_focus, card)
-			_extra_dupe_ready(dupe_focus, card)
+			_extra_dupe_ready(dupe_focus, model)
+			#its tokens made again from the card's (as when a copy is reused): the
+			#copies made by duplicate() lose what their script knew (a status
+			#shown with its picture...)
+			if is_instance_valid(dupe_focus.tokens):
+				dupe_focus.tokens.load_from_json(model.tokens.export_to_json())
 
-			dupe_focus.is_faceup = card.is_faceup
-			dupe_focus.is_viewed = card.is_viewed
+			dupe_focus.is_faceup = model.is_faceup
+			dupe_focus.is_viewed = model.is_viewed
 			# The visibility/scale of front and back were copied from the
 			# original, which may be in the middle of a flip animation: force them.
 			_sync_dupe_flip_visuals(dupe_focus)
@@ -346,19 +364,7 @@ func focus_card(card: Card, _show_preview := true) -> void:
 		garbage_collection()
 		reposition()
 
-		#hide everything and wait until display
-		$VBC.visible = false
-#		for c in _previously_focused_cards.values():
-#			if not is_instance_valid(c):
-#				continue
-#			c.visible = false		
-		yield(get_tree().create_timer(WAIT_BEFORE_PREVIEW), "timeout")	
-		if is_instance_valid(_current_focus_source):
-			var c = _previously_focused_cards.get(_current_focus_source, null)
-			if is_instance_valid(c) and c == dupe_focus:
-				reposition()
-				#c.visible = true			
-		
+		#shown at once (it used to be hidden WAIT_BEFORE_PREVIEW seconds)
 		return
 			
 
@@ -379,15 +385,20 @@ func _on_card_reloaded(card, _details):
 		forget_card(card)
 
 # Hides the focus viewport when we're done looking at it
-func unfocus(card: Card) -> void:
-	if _current_focus_source == card:
-		_current_focus_source = null
-		garbage_collection()
-		reposition()
+func unfocus(card: Card, _force := false) -> void:
+	#(idle cards call this every frame: only the card shown matters)
+	if _current_focus_source != card:
+		return
+	_current_focus_source = null
+	garbage_collection()
+	reposition()
 
 
 # Tells the currently focused card to stop focusing.
 func unfocus_all() -> void:
+	#(the focused card may have been freed since)
+	if !is_instance_valid(_current_focus_source):
+		_current_focus_source = null
 	if _current_focus_source:
 		_current_focus_source.set_to_idle()
 		garbage_collection()
@@ -430,7 +441,7 @@ func _extra_dupe_ready(dupe_focus: Card, card: Card) -> void:
 	
 	
 func _input(event):				
-	if event.is_action_pressed("ui_toggle_big_card"):	
+	if event.is_action_pressed("ui_toggle_big_card"):
 		show_card_focus = !show_card_focus
 		emit_signal("show_card_focus_changed", show_card_focus)
 		reposition()		
@@ -456,3 +467,107 @@ func queue_free():
 	for c in _previously_focused_cards.keys():
 		forget_card(c)	
 	.queue_free()
+
+#
+# closeup placement: on the right of the screen when it covers nothing
+# important, else in the next free place
+#
+
+#screen areas the closeup must not cover (board HUD buttons at the top
+#right, phase button and portraits at the bottom right, windows on the
+#right, an open selection window)
+func _protected_rects(view_size: Vector2) -> Array:
+	var rects = []
+	#[Round | Phase] [LOG] [AUTO] [options] (see NotificationLayer)
+	rects.append(Rect2(view_size.x * 0.55, 0, view_size.x * 0.45, 56))
+	if cfc.NMAP.has("board") and is_instance_valid(cfc.NMAP.board):
+		var layer = cfc.NMAP.board.get_node_or_null("NotificationLayer")
+		if layer and layer.get("_turn_button") and layer._turn_button.visible:
+			rects.append(layer._turn_button.get_global_rect().grow(8))
+		if gameData.phaseContainer:
+			for hero_phase in gameData.phaseContainer.heroesStatus:
+				if is_instance_valid(hero_phase) and hero_phase.is_visible_in_tree():
+					rects.append(hero_phase.get_node("%ColorRect").get_global_rect().grow(8))
+	#windows shown on the right of the screen (interrupts, stack events)
+	if gameData.theAnnouncer:
+		for announce in gameData.theAnnouncer.ongoing_announces:
+			var scene = announce.get("storage", {}).get("scene", null)
+			if is_instance_valid(scene) and scene.get("control") and scene.visible:
+				var control: Control = scene.control
+				rects.append(Rect2(control.get_global_position(), control.rect_size * control.rect_scale).grow(8))
+	var modal = cfc.get_modal_menu()
+	if modal and modal is Control and modal.visible:
+		var panel = modal.get_node_or_null("Panel")
+		var target = panel if panel else modal
+		rects.append(Rect2(target.get_global_position(), target.rect_size * target.rect_scale).grow(8))
+	return rects
+
+#where and how big the closeup is shown: {position, scale}, or {} when it
+#can't be shown without covering a window or a button. Smaller sizes are
+#tried when the full size doesn't fit
+const CLOSEUP_SCALES := [1.0, 0.8, 0.65]
+func _choose_display_place(display_size: Vector2, source: Rect2, view_size: Vector2, spacer: float) -> Dictionary:
+	for scale in CLOSEUP_SCALES:
+		var position = _choose_display_position(display_size * scale, source, view_size, spacer)
+		if position != null:
+			return {"position": position, "scale": scale}
+	return {}
+
+#width (closeup pixels) of the tokens past the right edge of an upright
+#card shown in the closeup, 0 without tokens
+func _token_room(card, display_size: Vector2) -> float:
+	if card._horizontal or !is_instance_valid(card.tokens) or !card.tokens.get_all_tokens(false):
+		return 0.0
+	var outside = Token.ICON_SIZE + TokenDrawer.CLOSED_OFFSET_UPRIGHT
+	return max(outside, 0) * display_size.x / max(card.canonical_size.x, 1.0) + 4
+
+func _choose_display_position(display_size: Vector2, source: Rect2, view_size: Vector2, spacer: float):
+	var protected = _protected_rects(view_size)
+	var top = 60.0
+	var candidates = [
+		#right, under the HUD buttons
+		Vector2(view_size.x - display_size.x - spacer, top),
+	]
+	#left of the right side windows
+	for r in protected:
+		if r.position.x > view_size.x * 0.5 and r.position.y > 40:
+			candidates.append(Vector2(r.position.x - display_size.x - spacer, top))
+	#right of the hovered card
+	candidates.append(Vector2(source.end.x + spacer, top))
+	#left of the hovered card
+	candidates.append(Vector2(source.position.x - display_size.x - spacer, top))
+	#left of the screen (the former place), then its bottom
+	candidates.append(Vector2(spacer, spacer))
+	candidates.append(Vector2(spacer, view_size.y - display_size.y - spacer))
+	var screen = Rect2(Vector2(0, 0), view_size)
+	for candidate in candidates:
+		var rect = Rect2(candidate, display_size)
+		if !screen.encloses(rect):
+			continue
+		if rect.intersects(source):
+			continue
+		var blocked = false
+		for r in protected:
+			if rect.intersects(r):
+				blocked = true
+				break
+		if !blocked:
+			return candidate
+	return null
+
+#the protected areas move (a window sliding in, a selection opening...):
+#the closeup is placed again when they change
+var _placement_signature := ""
+var _placement_check_time := 0
+func _protected_signature(view_size: Vector2) -> String:
+	return str(_protected_rects(view_size))
+
+func _check_placement():
+	if !is_instance_valid(_current_focus_source):
+		return
+	if OS.get_ticks_msec() < _placement_check_time:
+		return
+	_placement_check_time = OS.get_ticks_msec() + 150
+	var view_size = get_viewport().size / cfc.screen_scale
+	if _protected_signature(view_size) != _placement_signature:
+		reposition()

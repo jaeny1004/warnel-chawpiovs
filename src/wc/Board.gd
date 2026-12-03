@@ -98,8 +98,13 @@ func _ready() -> void:
 	gameData.theStack.connect("manual_interaction_added_to_stack", self, "_manual_action_happened")	
 	#setup the controller handler
 	gamepadHandler.connect_viewport()	
+	#a risen hand covers the bottom of the board: its cards take the mouse
+	#(see WCHand: the hand is lowered while the mouse isn't on it)
+	mouse_pointer.priority_sort_function = "sort_index_ascending_hand_first"
 	#right click / Esc as "cancel / go back" (local UI only)
 	add_child(preload("res://src/wc/board/UICancelRouter.gd").new())
+	#red / blue outlines around enemies and allies (display only)
+	add_child(preload("res://src/wc/board/ZoneTint.gd").new())
 	#[Log] [Auto ON/OFF] buttons and notifications
 	gameData.theAnnouncer.call_deferred("get_notification_layer")
 		
@@ -108,7 +113,10 @@ func _ready() -> void:
 func init_wallpaper():
 	var new_img = WCUtils.load_img("user://Gfx/wallpaper.png")
 	if not new_img:
-		return	
+		#no wallpaper of the player's: the navy board background (drawn by a
+		#shader over the default picture, see BoardBackground.gd)
+		get_node("%wallpaper").material = preload("res://src/wc/board/BoardBackground.gd").make_material()
+		return
 	var imgtex = ImageTexture.new()
 	imgtex.create_from_image(new_img)
 	var wallpaper:TextureRect = get_node("%wallpaper")
@@ -381,18 +389,12 @@ func _process(delta:float):
 
 #todo move to a config file
 func get_hero_grid_start_coordinates():
-	var start_ys = [220,0,0,0]
-	var start_xs = [500,0,0,0]
-	match get_team_size():
-		2:
-			start_ys = [220,420]
-		3:
-			start_ys = [220,320, 520]
-		4:
-			start_ys = [220, 220, 420, 620]
-		_:
-			start_ys = [300,0,0,0]
-			start_xs = [150,0,0,0]
+	#the hero whose field is shown: its area starts under the villain area
+	#(index 0). The other heroes' areas (multiplayer) are kept out of the
+	#screen: their cards and their game state are unchanged, the
+	#portraits show their field in the main area (view_hero)
+	var start_ys = [245, 0, 0, 0]
+	var start_xs = [20, OFFSCREEN_X, OFFSCREEN_X + 700, OFFSCREEN_X + 1400]
 	
 	return {
 		"x": start_xs,
@@ -452,6 +454,9 @@ func grid_setup():
 			grid.set_columns(grid_columns)			
 			var grid_scale = grid_info.get("scale", 1)				
 			grid.rescale(CFConst.PLAY_AREA_SCALE  * grid_scale)
+			#the main scheme: shown bigger than the side schemes of its grid
+			if grid_name == "schemes":
+				grid.main_scheme_scale = CFConst.MAIN_SCHEME_SCALE
 			# A small delay to allow the instance to be added
 			add_child(grid)
 			current_containers.append(grid)
@@ -622,9 +627,56 @@ func prepare_hero_grid_layout(hero_id):
 	return grid_layout
 
 
+#removes a box of the hero layout by name, at any depth
+func _remove_layout_child(layout: Dictionary, name: String) -> bool:
+	var children = layout.get("children", [])
+	for child in children:
+		if child.get("name", "") == name:
+			children.erase(child)
+			return true
+		if _remove_layout_child(child, name):
+			return true
+	return false
+
+#
+# the field shown (multiplayer): local display only. The local player's
+# current hero (control: hand, actions, its "current local hero") and the
+# hero whose field is shown are two things: a click on another player's
+# portrait shows that player's field in the main area, without changing
+# what this player controls. Nothing is sent on the network
+#
+const OFFSCREEN_X := 6000
+var _viewed_hero_id := 0
+
+#the hero whose field is shown (the local current hero by default)
+func get_viewed_hero_id() -> int:
+	var local = gameData.get_current_local_hero_id()
+	if _viewed_hero_id < 1 or _viewed_hero_id > get_team_size() or _viewed_hero_id == local:
+		return local
+	return _viewed_hero_id
+
+func view_hero(hero_id: int) -> void:
+	if hero_id < 1 or hero_id > get_team_size() or hero_id == get_viewed_hero_id():
+		return
+	_viewed_hero_id = hero_id
+	init_board_organizers(gameData.get_current_local_hero_id())
+
+#a box of the hero layout by name, at any depth
+func _find_layout_child(layout: Dictionary, name: String):
+	for child in layout.get("children", []):
+		if child.get("name", "") == name:
+			return child
+		var found = _find_layout_child(child, name)
+		if found:
+			return found
+	return null
+
 func init_board_organizers(current_hero_id):
 	board_organizers = []
 	var other_counter = 0
+	#the field in the main area: the hero viewed (the current one unless
+	#another player's portrait was clicked)
+	current_hero_id = get_viewed_hero_id()
 	
 	var start_coords = get_hero_grid_start_coordinates()
 	var start_xs = start_coords["x"]
@@ -645,13 +697,28 @@ func init_board_organizers(current_hero_id):
 			other_counter+=1
 			#hacky way to force resize
 			var children = grid_layout["children"]
-			var right_container_def = children[1]
-			for child in children:
-				if child.get("name","") == "right":
-					right_container_def = child
-					break
+			var right_container_def = _find_layout_child(grid_layout, "right")
+			if !right_container_def:
+				right_container_def = children[1]
 			right_container_def["max_width"] = 400	
 			right_container_def["max_height"] = 200
+			#(out of the screen: no screen limits)
+			right_container_def.erase("max_end_x")
+			right_container_def.erase("max_end_y")
+		if hero_id == current_hero_id and get_team_size() > 1:
+			#multiplayer: the portraits of the heroes stand at the bottom
+			#right, over the field's height: the field ends before them
+			var right_def = _find_layout_child(grid_layout, "right")
+			if right_def and right_def.has("max_end_x"):
+				right_def["max_end_x"] = 1775 * overall_scale.x
+		if hero_id == current_hero_id:
+			#the local hero's deck and discard pile: in the bottom left
+			#corner (their own box), not in the field row
+			if _remove_layout_child(grid_layout, "hero_piles"):
+				var piles_organizer = BoardOrganizer.new()
+				piles_organizer.setup(CFConst.HERO_PILES_LAYOUT, hero_id, 1)
+				board_organizers.append(piles_organizer)
+				piles_organizer.organize()
 		var board_organizer = BoardOrganizer.new()
 		board_organizer.setup(grid_layout,hero_id, scale)
 		board_organizer.set_absolute_position(Vector2(start_x, start_y))
@@ -1545,6 +1612,8 @@ func _current_playing_hero_changed (trigger_details: Dictionary = {}):
 		new_hand.enable()
 		new_hand.re_place()	
 
+	#the hero now controlled is the one shown
+	_viewed_hero_id = 0
 	init_board_organizers(new_hero_id)
 
 	if (previous_hero_id == new_hero_id):

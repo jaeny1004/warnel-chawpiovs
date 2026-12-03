@@ -38,8 +38,12 @@ var _next_scene = ""
 var _next_scene_counter = 0
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
-	if cfc.game_settings.has("fullscreen"):
-		cfc.set_fullscreen(cfc.game_settings["fullscreen"])
+	#the game starts full screen (project setting display/window/size/
+	#fullscreen): a windowed mode saved by an earlier toggle doesn't come
+	#back at start (the game isn't laid out for windows). A run asked
+	#windowed on the command line (--windowed, --resolution: tests) stays so
+	if cfc.game_settings.get("fullscreen", false):
+		cfc.set_fullscreen(true)
 	
 
 	

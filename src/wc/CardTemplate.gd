@@ -797,26 +797,38 @@ func display_threat():
 	healthbar.set_threat(total_threat, current_threat)
 	pass
 	
+#a character with health (hero, villain, ally, minion...): its damage is
+#shown as its remaining health on its side icon (SideIcons: heart / health,
+#white or red), not as a damage token
+func shows_remaining_health() -> bool:
+	return properties.get("type_code", "") in CFConst.CHARACTER_CARD_TYPES and properties.has("health")
+
+#a card scrolled out of its field row (BoardOrganizer: hidden) doesn't
+#take the mouse
+func set_control_mouse_filters(value = true) -> void:
+	if has_meta("scrolled_out"):
+		value = false
+	.set_control_mouse_filters(value)
+
+#a "_" token that limits the uses of one of this identity's own abilities
+#(IdentityAbilities.limit_tokens): shown by the identity's action menu, not
+#as a token on the card. The token itself is unchanged
+const _IDENTITY_ABILITIES = preload("res://src/wc/board/IdentityAbilities.gd")
+var _limit_tokens_cache := {}
+func is_ability_limit_token(token_name: String) -> bool:
+	if !(properties.get("type_code", "") in ["hero", "alter_ego"]):
+		return false
+	if !_limit_tokens_cache.has(canonical_id):
+		_limit_tokens_cache[canonical_id] = _IDENTITY_ABILITIES.limit_tokens(self)
+	return token_name in _limit_tokens_cache[canonical_id]
+
+#the remaining health of a character is shown by its side icon (SideIcons):
+#the thin health bar told the same thing
 func display_health():
 	if !healthbar:
 		return
-	if get_state_exec() != "board":
+	if shows_remaining_health():
 		healthbar.set_visible(false)
-		return
-
-	var type_code = get_property("type_code", 0)
-	if !(type_code in ["hero", "alter_ego", "villain", "leader"]):
-		return
-
-	var total_health = get_property("health", 0)
-	if !total_health:
-		return
-	var total_damage = self.tokens.get_token_count("damage")
-	var remaining_health = total_health-total_damage
-	if remaining_health<0:
-		remaining_health= 0
-	healthbar.set_health(total_health, remaining_health)
-	pass
 
 func position_ui_elements():
 	if _horizontal:
@@ -937,6 +949,10 @@ func disable_focus_mode():
 #
 
 func _class_specific_input(event) -> void:
+	#the mouse wheel isn't a click: it scrolls the field rows (FieldScroller),
+	#it doesn't pick (or drop) a target
+	if event is InputEventMouseButton and event.button_index in [BUTTON_WHEEL_UP, BUTTON_WHEEL_DOWN, BUTTON_WHEEL_LEFT, BUTTON_WHEEL_RIGHT]:
+		return
 	if event is InputEventMouseButton and not event.is_pressed():
 		if targeting_arrow and targeting_arrow.is_targeting:
 			if event.get_button_index() == 2: #todo have a cancel button on screen instead
@@ -1308,6 +1324,10 @@ func set_state(value: int) -> void:
 	state = value
 	if prev_state != state:					
 		emit_signal("state_changed", self, prev_state, state)
+		#a card scrolled out of its field row (BoardOrganizer) that leaves
+		#the board is shown again
+		if has_meta("scrolled_out") and !(state in [CardState.ON_PLAY_BOARD, CardState.FOCUSED_ON_BOARD, CardState.DROPPING_TO_BOARD]):
+			BoardOrganizer.set_card_in_window(self, true)
 		
 		#TODO hack refreshing cost if we hover the card, because sometimes cost gets incorrectly stuck
 		if state in [CardState.FOCUSED_IN_HAND, CardState.FOCUSED_ON_BOARD]:
@@ -2872,7 +2892,10 @@ func _on_Card_gui_input(event) -> void:
 					_focus_completed = false
 				_:
 					if state != CardState.FOCUSED_IN_HAND:
-						attempt_to_play(true)
+						#the player's identity in their turn: its action menu
+						#(which then runs the card the same way); otherwise as before
+						if !_toggle_identity_action_menu():
+							attempt_to_play(true)
 		else:
 			_process_more_card_inputs(event)
 	elif event is InputEvent:
@@ -2880,6 +2903,23 @@ func _on_Card_gui_input(event) -> void:
 			attempt_to_play(true)
 			
 	cfc.remove_ongoing_process(self, "_on_Card_gui_input_"  + canonical_name)	
+
+const _IDENTITY_ACTION_MENU_SCRIPT = preload("res://src/wc/board/IdentityActionMenu.gd")
+#opens the action menu of this identity (see IdentityActionMenu.gd; it also
+#opens when the mouse is over the identity, and never closes on this click).
+#false when the menu isn't used for this click (the click does what it did)
+func _toggle_identity_action_menu() -> bool:
+	if !_IDENTITY_ACTION_MENU_SCRIPT.wanted_for(self):
+		return false
+	var layer = gameData.theAnnouncer.get_notification_layer() if gameData.theAnnouncer else null
+	if !layer:
+		return false
+	var menu = layer.get_node_or_null("IdentityActionMenu")
+	if !menu:
+		menu = _IDENTITY_ACTION_MENU_SCRIPT.new()
+		layer.add_child(menu)
+	menu.show_for(self)
+	return true
 
 func compute_message_fragment(message_data, trigger_details):
 	var script = trigger_details.get("event_object", null)

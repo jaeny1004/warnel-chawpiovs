@@ -52,6 +52,57 @@ onready var ok_button = get_node("%OKButton")
 var show_ok = false
 var ok_button_initialized = false
 
+#compact: a chance to interrupt / respond, shown as a short line at the top
+#of the screen (no card copy, no arrows). Same life as the full display
+var compact := false
+var _compact_label: Label = null
+func set_compact(value: bool) -> void:
+	compact = value
+	if compact:
+		for arrow in arrows:
+			remove_child(arrow)
+			arrow.queue_free()
+		arrows = []
+
+func _update_compact() -> void:
+	if !compact:
+		return
+	if is_instance_valid(control):
+		control.visible = false
+	if is_instance_valid(shadow):
+		shadow.visible = false
+	if !_compact_label:
+		_compact_label = Label.new()
+		_compact_label.name = "CompactLine"
+		_compact_label.align = Label.ALIGN_CENTER
+		var style = StyleBoxFlat.new()
+		style.bg_color = Color(0.07, 0.09, 0.16, 0.92)
+		style.border_color = Color("ffd23f")
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(8)
+		style.content_margin_left = 16
+		style.content_margin_right = 16
+		style.content_margin_top = 6
+		style.content_margin_bottom = 6
+		_compact_label.add_stylebox_override("normal", style)
+		_compact_label.add_color_override("font_color", Color("f4f2f0"))
+		_compact_label.add_font_override("font", cfc.get_font("res://fonts/NotoSansKR-Regular.otf", 20) if ResourceLoader.exists("res://fonts/NotoSansKR-Regular.otf") else cfc.get_font("res://fonts/Xolonium-Regular.ttf", 18))
+		_compact_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_compact_label)
+	var text = tr("Interrupt / response") + ": " + _plain(text_loaded)
+	if _compact_label.text != text:
+		_compact_label.text = text
+		_compact_label.rect_size = Vector2()
+	var size = _compact_label.get_combined_minimum_size()
+	_compact_label.rect_global_position = Vector2(960 - size.x / 2, 108) * cfc.hardcoded_positions_modifier
+
+static func _plain(bbcode: String) -> String:
+	var regex = RegEx.new()
+	regex.compile("\\[[^\\]]*\\]")
+	var text = regex.sub(bbcode, "", true)
+	text = text.replace("\n", " ")
+	return text.strip_edges()
+
 
 func _init():
 	self.visible = false
@@ -106,6 +157,7 @@ func _process(_delta):
 		rect_position = control.rect_position
 	init_display()
 	show_arrows()
+	_update_compact()
 
 	_display_ok_button()
 
@@ -145,6 +197,7 @@ func init_display(forced = false):
 	control.rect_position = owner_card.global_position
 
 	move_to_target_position()	
+	_use_korean_font_if_needed(text_loaded)
 	display_text.bbcode_text = text_loaded
 	initialized = load_card_texture()
 
@@ -188,7 +241,7 @@ func is_finished() -> bool:
 	return (status == ANIMATION_STATUS.STOPPED)
 
 func init_arrows():
-	if !owner_card:
+	if !owner_card or compact:
 		return
 	
 	
@@ -222,8 +275,40 @@ func card_image_download_complete(card_id):
 	if owner_card.canonical_id != card_id:
 		return
 	
-	card_texture.texture =  owner_card.get_cropped_art_texture(false, true)
+	var tex = _full_card_texture()
+	card_texture.texture = tex if tex else owner_card.get_cropped_art_texture(false, true)
 	card_texture.self_modulate = Color(1,1,1)
+
+#the whole card (same picture as the cropped one: its back when facedown),
+#fitted in the picture box (keep aspect, centered) instead of its top
+#square, so its text isn't cut. Horizontal cards keep the cropped picture
+func _full_card_texture():
+	if !is_instance_valid(owner_card) or owner_card._horizontal:
+		return null
+	var filename = owner_card.get_art_filename(false)
+	if !filename:
+		return null
+	var img = WCUtils.load_img(filename)
+	if !img:
+		return null
+	var tex = ImageTexture.new()
+	tex.create_from_image(img)
+	return tex
+
+#the panel's text uses the engine's default font, which has no Hangul:
+#a font with the game's Korean fallback when the text has Korean in it
+#(other texts are drawn exactly as before)
+const _KOREAN_FONT_PATH := "res://fonts/korean/NanumGothic-Regular.ttf"
+func _use_korean_font_if_needed(text: String) -> void:
+	for i in text.length():
+		var code = text.ord_at(i)
+		if (code >= 0xAC00 and code <= 0xD7A3) or (code >= 0x1100 and code <= 0x11FF) or (code >= 0x3130 and code <= 0x318F):
+			var font = DynamicFont.new()
+			font.font_data = load(_KOREAN_FONT_PATH)
+			font.size = 14
+			font.use_filter = true
+			display_text.add_font_override("normal_font", font)
+			return
 
 func load_card_texture() -> bool:
 	if !owner_card:
@@ -232,7 +317,9 @@ func load_card_texture() -> bool:
 	if !card_texture:
 		return false
 		
-	var tex = owner_card.get_cropped_art_texture(false)
+	var tex = _full_card_texture()
+	if !tex:
+		tex = owner_card.get_cropped_art_texture(false)
 	if tex:
 		card_texture.texture = tex
 	else:
@@ -278,7 +365,11 @@ func load_text():
 		return
 			
 	if stack_event:
-		text_loaded = stack_event.get_display_text()
+		#an enemy's attack: who attacks whom, rather than the internal step
+		#name ("Klaw-enemy initiates attack"). Display only
+		text_loaded = _attack_text()
+		if !text_loaded:
+			text_loaded = stack_event.get_display_text()
 	else:
 		if owner_card:
 			text_loaded = owner_card.get_printed_text()
@@ -286,6 +377,27 @@ func load_text():
 			text_loaded = ""
 
 	set_text_loaded(text_loaded)	
+
+const _ATTACK_STEPS := ["enemy_would_attack", "enemy_initiates_attack"]
+#"Klaw attacks Spider-Man" for the steps before an enemy's attack (the
+#attacker and the hero it attacks, both on the board), "" otherwise
+func _attack_text() -> String:
+	if !(stack_event is SignalStackScript) or !(stack_event.script_name in _ATTACK_STEPS):
+		return ""
+	var target = stack_event.script_definition.get("target", null)
+	if !is_instance_valid(owner_card) or !is_instance_valid(target) or !(target is Card):
+		return ""
+	if !owner_card.is_faceup or !target.is_faceup:
+		return ""
+	return tr("%s attacks %s") % [_card_name(owner_card), _card_name(target)]
+
+static func _card_name(card) -> String:
+	var name = ""
+	if card.has_method("get_translated_property"):
+		name = str(card.get_translated_property("shortname"))
+	if !name:
+		name = str(card.get_property("shortname", ""))
+	return name
 
 func load_from_event(event):
 	stack_event = event

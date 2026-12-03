@@ -203,6 +203,23 @@ func set_h_separation(value):
 func set_columns(value):
 	$GridContainer.columns = value
 
+#slots as wide as their card's footprint (BoardPlacementSlot.fit_width)
+#instead of squares: set by the WC board layout (BoardOrganizer "fit")
+var fit_slots := false
+#a main scheme in this grid is shown this much bigger (its slot too): set by
+#the WC board for the schemes grid (CFConst.MAIN_SCHEME_SCALE)
+var main_scheme_scale := 1.0
+func set_fit_slots(value: bool) -> void:
+	if fit_slots == value:
+		return
+	fit_slots = value
+	for slot in get_all_slots():
+		slot.rescale()
+
+#the gap between two slots (pixels)
+func get_h_separation() -> float:
+	return float($GridContainer.get("custom_constants/hseparation"))
+
 
 static func _ignore_mouse(control: Control) -> void:
 	control.mouse_filter = Control.MOUSE_FILTER_IGNORE

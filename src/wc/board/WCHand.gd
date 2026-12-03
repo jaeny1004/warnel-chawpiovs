@@ -6,6 +6,9 @@ func _ready() -> void:
 	$Control/ManipulationButtons/DiscardRandom.connect("pressed",self,'_on_DiscardRandom_Button_pressed')
 	excess_cards = ExcessCardsBehaviour.ALLOW
 	card_size = card_size * cfc.hardcoded_positions_modifier
+	#the "Hand: x/y" text isn't shown (its corner holds the player's deck and
+	#discard pile). Display only: the hand size and its rules are unchanged
+	$Counters.visible = false
 
 	scripting_bus.connect("card_moved_to_hand", self, "_on_card_moved")
 	scripting_bus.connect("card_moved_to_board", self, "_on_card_moved")
@@ -13,6 +16,7 @@ func _ready() -> void:
 	gameData.connect("game_started", self, "_on_game_started")	
 
 func _process(_delta: float) -> void:
+	_update_slide(_delta)
 	var hero_id = get_my_hero_id()
 	var hero = gameData.get_identity_card(hero_id)
 	if hero and is_instance_valid(hero):
@@ -101,6 +105,9 @@ func re_place() -> void:
 		# When the hand is adjusted by its anchor
 		# we need to move adjust it according to the margin
 		position.y += bottom_margin
+	#(the hand's place when it is up; it is lowered by its slide)
+	_base_y = position.y
+	position.y = _base_y + _slide
 	# Finally we make sure the cards organize according to the new
 	# hand-size.
 
@@ -132,6 +139,135 @@ func _adjust_collision_area() -> void:
 		pass
 	else:
 		pass
+
+#
+# lowered hand: while the mouse isn't on it, the hand is lowered by
+# CFConst.HAND_COLLAPSE_OFFSET (its cards show their name, cost and
+# picture); it comes up (HAND_SLIDE_TIME) when the mouse enters it, and goes
+# down again a moment after the mouse left it. Display only: the cards stay
+# in the hand, in the same order and fan. The player's field is laid out for
+# the lowered hand: the hand that comes up covers the bottom of the field
+# for a moment (drawn above it, and the clicks there are its own).
+#
+# The areas that move it don't move with it (no up and down loop): it
+# comes up when the mouse enters the strip of the lowered cards, and goes
+# down when the mouse is out of the area of the risen cards. It stays up
+# while one of its cards is hovered or dragged, or is a target to pick.
+#
+var _base_y := 0.0
+var _slide := float(CFConst.HAND_COLLAPSE_OFFSET)
+var _raised := false
+var _left_at := 0
+#a click taken from a card under the risen hand: its release too
+var _swallow_release := {}
+
+#the hand's place when it is up (cards that come into focus rise from it)
+func get_expanded_y() -> float:
+	return _base_y
+
+func is_raised() -> bool:
+	return _raised
+
+#the risen cards' area (screen), from their places in the hand, or an
+#empty rect without cards. Computed again at most every 0.1 s (or when the
+#hand changes): it is asked every frame
+var _cards_rect_cache := Rect2()
+var _cards_rect_at := 0
+var _cards_rect_key := ""
+func _cards_rect() -> Rect2:
+	var key = str(get_card_count()) + "/" + str(_base_y) + "/" + str(position.x)
+	if key == _cards_rect_key and OS.get_ticks_msec() < _cards_rect_at:
+		return _cards_rect_cache
+	_cards_rect_key = key
+	_cards_rect_at = OS.get_ticks_msec() + 100
+	_cards_rect_cache = _compute_cards_rect()
+	return _cards_rect_cache
+
+func _compute_cards_rect() -> Rect2:
+	var result = Rect2()
+	var first = true
+	for c in get_all_cards():
+		if !is_instance_valid(c) or c.state in [c.CardState.DRAGGED, c.CardState.MOVING_TO_CONTAINER]:
+			continue
+		var local = c.recalculate_position()
+		var r = Rect2(Vector2(position.x, _base_y) + local, c.card_size * c.scale)
+		result = r if first else result.merge(r)
+		first = false
+	return result
+
+func _wants_raised(mouse: Vector2) -> bool:
+	if !visible or !get_all_cards():
+		return false
+	for c in get_all_cards():
+		if c.state in [c.CardState.FOCUSED_IN_HAND, c.CardState.DRAGGED]:
+			return true
+	var dragged = cfc.card_drag_ongoing
+	if is_instance_valid(dragged) and dragged.get_parent() == self:
+		return true
+	#a card of this hand to pick as a target
+	var targeting = gameData.is_targeting_ongoing() if gameData.has_method("is_targeting_ongoing") else null
+	if is_instance_valid(targeting) and targeting.targeting_arrow:
+		for c in targeting.targeting_arrow.valid_targets:
+			if is_instance_valid(c) and c.get_parent() == self:
+				return true
+	var cards = _cards_rect()
+	if !cards.size.x:
+		return false
+	if _raised:
+		#the risen cards' area (a bit larger)
+		return cards.grow_individual(30, 20, 30, 0).has_point(mouse)
+	#the strip of the lowered cards
+	var strip = Rect2(cards.position.x - 10, cards.position.y + HAND_COLLAPSE_OFFSET_PX() - 4, cards.size.x + 20, 2000)
+	return strip.has_point(mouse)
+
+static func HAND_COLLAPSE_OFFSET_PX() -> float:
+	return float(CFConst.HAND_COLLAPSE_OFFSET)
+
+func _update_slide(delta: float) -> void:
+	if !visible or !get_card_count():
+		return
+	var mouse = get_global_mouse_position()
+	var want = _wants_raised(mouse)
+	#a window or a revealed card shown big: the hand stays as it is
+	var window = cfc.get_modal_menu()
+	if window and window.visible:
+		want = _raised
+	if want:
+		_raised = true
+		_left_at = 0
+	elif _raised:
+		if !_left_at:
+			_left_at = OS.get_ticks_msec()
+		elif OS.get_ticks_msec() - _left_at > int(CFConst.HAND_LOWER_DELAY * 1000):
+			_raised = false
+			_left_at = 0
+	var target = 0.0 if _raised else HAND_COLLAPSE_OFFSET_PX()
+	if _slide != target:
+		var step = HAND_COLLAPSE_OFFSET_PX() * delta / max(CFConst.HAND_SLIDE_TIME, 0.01)
+		_slide = clamp(target, _slide - step, _slide + step) if abs(target - _slide) > step else target
+		position.y = _base_y + _slide
+
+#a click on the risen hand never reaches the field card under it
+func _input(event):
+	if !(event is InputEventMouseButton) or !(event.button_index in [BUTTON_LEFT, BUTTON_RIGHT]):
+		return
+	if !event.pressed:
+		if _swallow_release.get(event.button_index, false):
+			_swallow_release.erase(event.button_index)
+			get_tree().set_input_as_handled()
+		return
+	if !_raised or !visible:
+		return
+	var mouse = get_global_mouse_position()
+	var cards = _cards_rect()
+	#only the part of the field the risen hand covers
+	if !Rect2(cards.position.x - 10, cards.position.y - 10, cards.size.x + 20, HAND_COLLAPSE_OFFSET_PX() + 10).has_point(mouse):
+		return
+	var pointer = cfc.NMAP.board.mouse_pointer if cfc.NMAP.has("board") and is_instance_valid(cfc.NMAP.board) else null
+	var focused = pointer.current_focused_card if pointer else null
+	if is_instance_valid(focused) and focused.get_parent() == cfc.NMAP.board:
+		_swallow_release[event.button_index] = true
+		get_tree().set_input_as_handled()
 
 func get_my_hero_id():
 	var hero_id = self.name.substr(self.name.length()-1)

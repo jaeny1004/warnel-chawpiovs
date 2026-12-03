@@ -575,6 +575,7 @@ func _draw() -> void:
 	if get_parent() and get_parent().get("shader_active"):
 		return
 	diagnostics = {}
+	_drawn_screen_scale = _screen_scale_now()
 	if !art or !art.texture or !art.visible:
 		return
 	var card_data = cfc.get_card_by_id(card_id)
@@ -902,16 +903,74 @@ func _draw_shape(shape: String, r: Rect2, color: Color) -> void:
 #draws a text with its reference font: pos is the baseline start in
 #template units; the font is scaled to the display (and skewed for italic,
 #rotated for vertical names, turned with rotated cards) by the draw transform
+#
+#Small cards: the reference font (REF_PX_PER_UNIT) drawn ~10 times smaller
+#was sampled from low mipmaps of its glyph atlas, which blend each glyph
+#with its neighbours: the strokes became grey smears. A text drawn much
+#smaller than its reference size is drawn with a font of its size on the
+#screen instead (no mipmaps), stretched to the exact width of the reference
+#text: the layout (line breaks, positions, sizes) stays the reference one.
 func _draw_text(font: Font, pos: Vector2, line_text: String, color: Color, bold: bool, italic: bool, rotation := 0.0) -> void:
 	var k = _scale() / REF_PX_PER_UNIT
-	var x_axis = Vector2(1.0, 0).rotated(rotation) / REF_PX_PER_UNIT
-	var y_axis = Vector2(-ITALIC_SKEW if italic else 0.0, 1.0).rotated(rotation) / REF_PX_PER_UNIT
+	var draw_font = font
+	#draw font pixels per reference pixel (x: also matches the width)
+	var fx = 1.0
+	var fy = 1.0
+	var screen_px = font.size * k * _drawn_screen_scale
+	if screen_px > 0 and screen_px < font.size * DISPLAY_FONT_BELOW:
+		var display_size = int(max(MIN_DISPLAY_PX, round(screen_px)))
+		draw_font = _display_font(display_size)
+		fy = float(font.size) / display_size
+		fx = fy
+		var display_width = draw_font.get_string_size(line_text).x * fy
+		if display_width > 0:
+			fx = font.get_string_size(line_text).x / display_width * fy
+	var x_axis = Vector2(fx, 0).rotated(rotation) / REF_PX_PER_UNIT
+	var y_axis = Vector2((-ITALIC_SKEW if italic else 0.0) * fy, fy).rotated(rotation) / REF_PX_PER_UNIT
 	draw_set_transform_matrix(_logical_transform() * Transform2D(x_axis, y_axis, pos))
-	draw_string(font, Vector2.ZERO, line_text, color)
+	draw_string(draw_font, Vector2.ZERO, line_text, color)
 	if bold:
 		#same thickening as before: 5% of the size, at least 0.6 screen pixel
-		draw_string(font, Vector2(max(0.6 / k, font.size * 0.05), 0), line_text, color)
+		draw_string(draw_font, Vector2(max(0.6 / k, font.size * 0.05) / fx, 0), line_text, color)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+#a text drawn smaller than this part of its reference size uses a font of
+#its screen size (see _draw_text)
+const DISPLAY_FONT_BELOW := 0.75
+const MIN_DISPLAY_PX := 5
+var _display_fonts := {}
+func _display_font(pixel_size: int) -> DynamicFont:
+	if !_display_fonts.has(pixel_size):
+		var font = DynamicFont.new()
+		font.font_data = load(FONT_PATH)
+		font.size = pixel_size
+		font.use_filter = true
+		_display_fonts[pixel_size] = font
+	return _display_fonts[pixel_size]
+
+#screen pixels per local unit of this overlay (card scale, board, window)
+func _screen_scale_now() -> float:
+	if !is_inside_tree():
+		return 0.0
+	var scale = get_global_transform_with_canvas().get_scale()
+	var window = get_viewport().get_final_transform().get_scale()
+	return abs(scale.x) * abs(window.x)
+
+#the screen scale the text was drawn for: drawn again when the card's size
+#on the screen changes much (hand card enlarged, closeup copy, board layout)
+var _drawn_screen_scale := 0.0
+const REDRAW_SCALE_CHANGE := 0.12
+func _process(_delta: float) -> void:
+	if !is_visible_in_tree():
+		return
+	var now = _screen_scale_now()
+	#(drawn before it was in the tree / on screen)
+	if _drawn_screen_scale <= 0.0:
+		if now > 0.0:
+			update()
+		return
+	if now > 0.0 and abs(now - _drawn_screen_scale) > _drawn_screen_scale * REDRAW_SCALE_CHANGE:
+		update()
 
 #word wrap (card units): lines of runs, each line with its y and each run
 #with its x. "\n" starts a new paragraph (extra space: paragraph_gap line).

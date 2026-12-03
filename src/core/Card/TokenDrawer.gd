@@ -18,6 +18,12 @@ var _is_horizontal:= false
 var show_manipulation_buttons:= true
 var _locked_for_payment := {}
 var _last_drawer_size = null
+#how far the closed drawer sits over the card's edge (the tokens are
+#Token.ICON_SIZE px): an upright card's drawer sticks out of its right edge
+#(less over its text), a horizontal card's stays inside it (schemes side by
+#side)
+const CLOSED_OFFSET_UPRIGHT := -24
+const CLOSED_OFFSET_HORIZONTAL := 53
 
 
 func _ready() -> void:
@@ -108,9 +114,9 @@ func token_drawer(requested_state := true, forced: bool = false) -> void:
 			var y_modifier = 0
 			
 			if (_is_horizontal):
-				y_modifier = 35
+				y_modifier = CLOSED_OFFSET_HORIZONTAL
 			else:
-				x_modifier = -35
+				x_modifier = CLOSED_OFFSET_UPRIGHT
 			# warning-ignore:return_value_discarded
 			_tween.remove_all()
 			if forced:
@@ -348,15 +354,22 @@ func export_to_json():
 	return result
 
 func load_from_json(description:Dictionary, keep_existing = false):
+	#the tokens replaced leave the drawer now (not only at the end of the
+	#frame): otherwise the new ones, added under the same names, were renamed
+	#"@damage@123"... and no longer found by their names (counts, exports,
+	#and the tokens hidden on purpose, e.g. a character's damage shown as
+	#its remaining health, were shown with their raw count)
 	if keep_existing:
 		for token_name in description:
 			var value =  description[token_name]
 			if (value >0):
 				var node = get_token(token_name)
 				if node:
+					$Drawer/VBoxContainer.remove_child(node)
 					node.queue_free()		
 	else:
 		for child in $Drawer/VBoxContainer.get_children():
+			$Drawer/VBoxContainer.remove_child(child)
 			child.queue_free()	
 
 	var token_names = description.keys()

@@ -270,7 +270,9 @@ func _discover_focus() -> void:
 				and not (current_focused_card
 					and is_instance_valid(current_focused_card.tokens)
 					and current_focused_card.tokens.are_hovered()
-					and current_focused_card.tokens.is_drawer_open):
+					and current_focused_card.tokens.is_drawer_open
+					#(a hand card drawn over that drawer takes the mouse)
+					and !card.get_parent().is_in_group("hands")):
 				# If we already highlighted a card that is lower in index
 				# we remove it's focus state
 				if current_focused_card:

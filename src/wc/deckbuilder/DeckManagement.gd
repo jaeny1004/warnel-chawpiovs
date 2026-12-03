@@ -653,7 +653,7 @@ func _on_DeckCreateCancelButton_pressed():
 	tab_select(main_container)
 
 func _on_CloseExportButton_pressed():
-	OS.window_fullscreen = cfc.game_settings.get("fullscreen", false) 
+	OS.window_fullscreen = cfc.game_settings.get("fullscreen", true) 
 	tab_select(main_container)
 	highlight_deck(current_selected_deck_id)
 

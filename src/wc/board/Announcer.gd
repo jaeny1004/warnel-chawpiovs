@@ -33,6 +33,7 @@ const _STACK_GENERIC_SCENE = preload(_STACK_GENERIC_SCENE_FILE)
 
 #non-blocking notifications and local event log (see NotificationLayer.gd)
 const _NOTIFICATION_LAYER_SCRIPT = preload("res://src/wc/board/NotificationLayer.gd")
+const _PHASE_BANNER_SCRIPT = preload("res://src/wc/board/PhaseBanner.gd")
 #local setting: how information about stack events is shown
 #"detailed" (default, the existing popup with its OK button) or "auto"
 #(non-blocking toast). Only this client's screen is concerned
@@ -56,7 +57,8 @@ const _script_name_to_function:={
 	"simple_announce" : "simple_announce",
 	"generic_stack": "generic_stack",
 	"choices_menu": "choices_menu",
-	"black_cover" : "black_cover"
+	"black_cover" : "black_cover",
+	"reveal_spotlight": "reveal_spotlight",
 }
 
 func add_child_to_board(child, details = {}):
@@ -132,6 +134,7 @@ func _step_started(_trigger_object, details:Dictionary):
 		CFConst.PHASE_STEP.PLAYER_TURN:
 			settings["text"] = "Player Phase"
 			settings["subtitle_text"] = "Round " + str(gameData.current_round)
+			settings["_phase_banner"] = {"title": "PLAYER PHASE", "subtitle": "ROUND %d" % gameData.current_round}
 			var my_heroes = gameData.get_my_heroes()
 			var first_player_id = gameData.first_player_hero_id()
 			var hero_to_display = 1
@@ -147,6 +150,7 @@ func _step_started(_trigger_object, details:Dictionary):
 		CFConst.PHASE_STEP.VILLAIN_THREAT:
 			settings["text"] = "Villain Phase"
 			settings["subtitle_text"] = "Round " + str(gameData.current_round)
+			settings["_phase_banner"] = {"title": "VILLAIN PHASE", "subtitle": "ROUND %d" % gameData.current_round}
 			var villain_card = gameData.get_villain()
 			if villain_card:
 				var filename = villain_card.get_art_filename()
@@ -165,6 +169,7 @@ func _step_started(_trigger_object, details:Dictionary):
 					"duration": 2,
 					"animation_style": Announce.ANIMATION_STYLE.SPEED_OUT,
 					"top_texture_filename": texture_filename,
+					"_phase_banner": {"title": "REVEAL ENCOUNTERS", "subtitle": "VILLAIN PHASE"},
 			}		
 	if settings:
 		var announce = {
@@ -457,7 +462,14 @@ func can_display_stack_event(stack_object, mode = GlobalScriptStack.InterruptMod
 	return true
 
 func show_stack_announce(stack_object, mode = GlobalScriptStack.InterruptMode.NONE) -> bool:
-		
+	#a card revealed (encounter card, boost card): shown big first, and the
+	#stack waits for it (blocking announce, like the detailed popup, which
+	#it replaces for this event). The event is still listed (log / toast)
+	if _spotlight_revealed_card(stack_object):
+		if can_display_stack_event(stack_object, mode) and !stack_object.is_silent():
+			_queue_notification(stack_object, announce_style() == ANNOUNCE_STYLE_AUTO)
+		return true
+
 	#if we're interrupting, we'll be showing another message 
 	if mode == GlobalScriptStack.InterruptMode.OPTIONAL_INTERRUPT_CHECK:
 		return false
@@ -485,6 +497,131 @@ func show_stack_announce(stack_object, mode = GlobalScriptStack.InterruptMode.NO
 	_queue_notification(stack_object, false)
 	init_generic_stack_display(stack_object, true )
 	return true
+
+#a card revealed, about to resolve (this is called once per stack event,
+#before its interrupts): shown big in the middle of the screen
+#(RevealSpotlight), and the stack waits for it (a blocking announce until
+#the card is closed: AUTO ON after a few seconds, AUTO OFF on a click).
+#- an encounter card revealed: the reveal step of the encounter the game is
+#  revealing now (any type: treachery, minion, side scheme, attachment...;
+#  also by surge or another card's effect, which reveal the same way)
+#- a boost card turned face up during an enemy's activation
+#Face up only: the same card every player sees revealed. True when shown
+const _REVEAL_SPOTLIGHT_SCRIPT = preload("res://src/wc/board/RevealSpotlight.gd")
+func _spotlight_revealed_card(stack_object) -> bool:
+	if _skip_announcer or !stack_object or !stack_object.has_method("get_first_task_name"):
+		return false
+	var card = null
+	match stack_object.get_first_task_name():
+		"reveal_encounter":
+			card = stack_object.get_owner()
+			if card != gameData.get("_current_encounter"):
+				return false
+		"boost_card_revealed":
+			card = stack_object.get_owner()
+		_:
+			return _spotlight_effect_source(stack_object)
+	if !is_instance_valid(card) or !card.is_faceup:
+		return false
+	var spotlight = get_reveal_spotlight()
+	if !spotlight:
+		return false
+	var announce = {
+		"announce": "reveal_spotlight",
+		"object": stack_object,
+		"is_blocking": true,
+		"storage": {"request": spotlight.request(card)},
+		"current_delta": 0.0,
+	}
+	ongoing_announces.append(announce)
+	return true
+
+#a villain / main scheme effect starting (its When Revealed, the scenario
+#setup): its card is shown big first, with what the effect is, and the
+#stack waits for it as for a revealed card. Then (card_moved_to_board) the
+#encounter cards this effect puts into play are shown too, each with its
+#cause (not waited for: the card is already in play, as the rules say).
+#Once per effect; face up cards only (what every player sees)
+const EFFECT_SOURCE_TYPES := ["main_scheme", "villain"]
+const EFFECT_TRIGGERS := ["reveal", "setup"]
+var _effect_sources_shown := {}
+var _effect_source := {}
+var _effect_signal_hooked := false
+func _spotlight_effect_source(stack_object) -> bool:
+	if !stack_object.has_method("get_sceng"):
+		return false
+	var sceng = stack_object.get_sceng()
+	if !sceng or !(str(sceng.get("trigger")) in EFFECT_TRIGGERS):
+		return false
+	var card = sceng.owner
+	if !is_instance_valid(card) or !card.is_faceup or !(card.get_property("type_code", "") in EFFECT_SOURCE_TYPES):
+		return false
+	var key = str(stack_object.get_instance_id())
+	if _effect_sources_shown.has(key):
+		return false
+	_effect_sources_shown[key] = true
+	var spotlight = get_reveal_spotlight()
+	if !spotlight:
+		return false
+	var caption = effect_caption(card, str(sceng.trigger))
+	_effect_source = {"card": card, "object": stack_object, "caption": caption, "until": 0}
+	if !_effect_signal_hooked:
+		_effect_signal_hooked = true
+		scripting_bus.connect("card_moved_to_board", self, "_on_effect_result")
+	var announce = {
+		"announce": "reveal_spotlight",
+		"object": stack_object,
+		"is_blocking": true,
+		"storage": {"request": spotlight.request(card, caption)},
+		"current_delta": 0.0,
+	}
+	ongoing_announces.append(announce)
+	return true
+
+#what is shown above an effect's card: whose effect, which one
+func effect_caption(card, trigger: String) -> String:
+	var kind = "Main scheme" if card.get_property("type_code", "") == "main_scheme" else "Villain"
+	if trigger == "setup":
+		return tr("Scenario setup") + "  ·  " + _short_name(card)
+	return tr(kind + ": When Revealed") + "  ·  " + _short_name(card)
+
+static func _short_name(card) -> String:
+	var name = card.get_property("shortname", "") if card.get_property("shortname", "") else card.canonical_name
+	return str(name).split(" - ")[0]
+
+#an encounter card put into play by the effect shown (while it resolves)
+func _on_effect_result(card, details) -> void:
+	if _effect_source.empty() or !is_instance_valid(card) or !card.is_faceup:
+		return
+	var source = _effect_source.get("card")
+	var object = _effect_source.get("object")
+	var resolving = is_instance_valid(gameData.theStack) and object in gameData.theStack.stack
+	if !resolving or card == source:
+		return
+	if card.get_property("type_code", "") in EFFECT_SOURCE_TYPES or card.is_player_card():
+		return
+	var spotlight = get_reveal_spotlight()
+	if spotlight:
+		spotlight.request(card, tr("Put into play by %s") % _short_name(source))
+
+func get_reveal_spotlight():
+	var layer = get_notification_layer()
+	if !layer:
+		return null
+	var spotlight = layer.get_node_or_null("RevealSpotlight")
+	if !spotlight:
+		spotlight = _REVEAL_SPOTLIGHT_SCRIPT.new()
+		layer.add_child(spotlight)
+	return spotlight
+
+func process_reveal_spotlight(announce) -> bool:
+	var spotlight = get_reveal_spotlight()
+	return spotlight != null and spotlight.is_pending(announce["storage"]["request"])
+
+func cleanup_reveal_spotlight(announce):
+	var spotlight = get_reveal_spotlight()
+	if spotlight:
+		spotlight.cancel(announce["storage"]["request"])
 
 #this client's notification style setting
 static func announce_style() -> String:
@@ -716,6 +853,15 @@ func _stack_interrupt(stack_object, mode = GlobalScriptStack.InterruptMode.NONE)
 	if mode != GlobalScriptStack.InterruptMode.OPTIONAL_INTERRUPT_CHECK:
 		return
 	init_generic_stack_display(stack_object, false )
+	#a chance to interrupt / respond: a short line instead of the card copy
+	#and its arrows (the cards that can be played are highlighted, PASS and
+	#right click / Esc as before)
+	if CFConst.COMBAT_FX:
+		for announce in ongoing_announces:
+			if announce.get("object") == stack_object and announce.get("announce") == "generic_stack":
+				var scene = announce.get("storage", {}).get("scene")
+				if is_instance_valid(scene) and scene.has_method("set_compact"):
+					scene.set_compact(true)
 	call_deferred("_hint_interrupt_controls")
 
 #"Right click or Esc: give up the interrupt", when the choice is this
@@ -815,6 +961,11 @@ func init_receive_damage(script:ScriptTask, announce:Dictionary) -> bool:
 	var owner = script.owner
 	var is_player_card = owner.is_player_card()
 
+	#the attack and its damage are shown by the board's combat effects
+	#(CombatFx: the attacker lunges, the card hit flashes, "-N")
+	if CFConst.COMBAT_FX:
+		return false
+
 	#if the owner of the damage is a player,
 	#we want to skip this thing to avoid
 	#making a long announce of an event the players initiated themselves
@@ -897,6 +1048,16 @@ func cleanup_receive_damage(announce):
 
 
 func init_simple_announce(settings:Dictionary, announce):
+	#phase announces: compact banner at the top of the board (same duration
+	#and same blocking as the former full screen announce)
+	if settings.has("_phase_banner"):
+		var banner_data = settings["_phase_banner"]
+		var banner = _PHASE_BANNER_SCRIPT.new()
+		banner.setup(banner_data.get("title", ""), banner_data.get("subtitle", ""), settings.get("duration", 3.0))
+		announce["is_blocking"] = true
+		announce["storage"]["announce"] = banner
+		add_child_to_board(banner, announce)
+		return
 	var top_color:Color = settings.get("top_color", DEFAULT_TOP_COLOR)
 	var bottom_color:Color = settings.get("bottom_color", DEFAULT_BOTTOM_COLOR)
 	var bg_color:Color = settings.get("bg_color", DEFAULT_BG_COLOR)

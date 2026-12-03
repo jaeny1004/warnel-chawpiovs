@@ -128,6 +128,7 @@ func scale_grids():
 						"scale":
 							grid_info[key] = scale 					
 	scale_grid_layout_recursive(CFConst.HERO_GRID_LAYOUT)
+	scale_grid_layout_recursive(CFConst.HERO_PILES_LAYOUT)
 
 func scale_grid_layout_recursive(config):
 	var scale = hardcoded_positions_modifier.x
@@ -137,7 +138,7 @@ func scale_grid_layout_recursive(config):
 				if config.get("type", "") in ["grid", "pile"]:
 					config["scale"] = 1.0
 			for k in config:
-				if k in ["x", "y", "scale", "max_width", "max_height"]:
+				if k in ["x", "y", "scale", "max_width", "max_height", "max_end_x", "max_end_y"]:
 					config[k] = config[k] * scale
 				else:
 					scale_grid_layout_recursive(config[k])
@@ -211,10 +212,15 @@ func _get_cropped_texture(texture : Texture, region : Rect2) -> AtlasTexture:
 	atlas_texture.set_region(region)
 	return atlas_texture
 
+#one font per file AND size: the fonts returned are shared by everything
+#that asked for the same ones. (Changing the size of a font kept per file
+#changed the size of every text already using it: the stat numbers of the
+#cards (SideIcons, 32) shrank whenever another UI asked for the same font
+#in another size.)
 func get_font(path, size) -> DynamicFont:
-	if fonts.has(path):
-		fonts[path].size = size
-		return fonts[path]
+	var key = str(path) + "#" + str(size)
+	if fonts.has(key):
+		return fonts[key]
 		
 	var cache_dynamic_font = DynamicFont.new()
 	cache_dynamic_font.font_data = load(path)
@@ -222,7 +228,7 @@ func get_font(path, size) -> DynamicFont:
 	cache_dynamic_font.set_use_filter(true)
 	if korean_font_fallback:
 		korean_font_fallback.add_fallback_to(cache_dynamic_font)
-	fonts[path] = cache_dynamic_font
+	fonts[key] = cache_dynamic_font
 	return cache_dynamic_font
 
 var _process_period = 0

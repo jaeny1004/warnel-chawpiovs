@@ -2745,31 +2745,19 @@ func _process_card_state() -> void:
 					if not c in neighbours and c != self:
 						c.interruptTweening()
 						c.reorganize_self()
+				#the card hovered: a bit bigger (centered) and raised a little
+				#(CFConst.HAND_FOCUS_*): it stays under the mouse, its
+				#neighbours barely move. The whole card is shown by the closeup
+				var grow = CFConst.HAND_FOCUS_SCALE - 1.0
 				_set_target_position(expected_position \
-						- Vector2(card_size.x \
-						* 0.25,0))
-				# Enough with the fancy calculations. I'm just brute-forcing
-				# The card to stay at the fully within the viewport.
-				var view_size = get_viewport().size / cfc.screen_scale
-				if get_parent().placement == get_parent().Anchors.CONTROL:
-					while  get_parent().get_parent().rect_global_position.y\
-							+ get_parent().bottom_margin \
-							+ _target_position.y \
-							+ card_size.y * 1.5> view_size.y:
-						_target_position.y -= 1
-				else:
-					while get_parent().position.y \
-						+ get_parent().bottom_margin \
-						+ _target_position.y \
-						+ card_size.y > view_size.y:
-						_target_position.y -= 1
+						- Vector2(card_size.x * grow / 2, card_size.y * grow + CFConst.HAND_FOCUS_RISE))
 				# We need to bump up the y postion a bit based on the rotation
 				# We subtract 13 if there is no rotation
 				_set_target_rotation(expected_rotation)
 				# We make sure to remove other tweens of the same type
 				# to avoid a deadlock
 				_add_tween_position(expected_position, _target_position, focus_tween_duration)
-				_add_tween_scale(scale, Vector2(1.5,1.5), focus_tween_duration)
+				_add_tween_scale(scale, Vector2(1, 1) * CFConst.HAND_FOCUS_SCALE, focus_tween_duration)
 
 				if cfc.game_settings.hand_use_oval_shape:
 					_add_tween_rotation($Control.rect_rotation, 0, focus_tween_duration)
@@ -3178,12 +3166,14 @@ func _get_angle_by_index(index_diff = null) -> float:
 	var card_angle_min: float = 6.5
 	# Angle between cards
 	var card_angle = max(min(60 / hand_size, card_angle_max), card_angle_min)
+	#(the gap between hand cards: CFConst.HAND_CARD_SPACING of it)
+	card_angle *= CFConst.HAND_CARD_SPACING
 	# When foucs hand, the card needs to be offset by a certain angle
 	# The current practice is just to find a suitable expression function, if there is a better function, please replace this function: - sign(index_diff) * (1.95-0.3*index_diff*index_diff) * min(card_angle,5)
 	if index_diff != null:
 		return 90 + (half - index) * card_angle \
 				- sign(index_diff) * (1.95 - 0.3 * index_diff * index_diff) \
-				* min(card_angle, 5)
+				* min(card_angle, 5) * CFConst.HAND_NEIGHBOUR_PUSH
 	else:
 		return 90 + (half - index) * card_angle
 

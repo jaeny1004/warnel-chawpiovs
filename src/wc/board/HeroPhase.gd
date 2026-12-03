@@ -54,6 +54,7 @@ func _ready():
 	compute_focus_neighbors()
 
 func _process(_delta):
+	_update_view_frame()
 	if (gameData.get_current_local_hero_id() == hero_index):
 		selected.visible = true
 	else:
@@ -111,6 +112,90 @@ func _process(_delta):
 		else:
 			network_activity.visible = false
 
+#
+# multiplayer: the portraits also choose whose field is shown (local
+# display only, see Board.view_hero). A gold frame and "VIEWING" mark the
+# hero whose field is shown; the existing highlight still marks the hero
+# this player controls
+#
+var _view_frame: Control = null
+func _update_view_frame() -> void:
+	var viewing = false
+	var turn = false
+	var target = false
+	if gameData.get_team_size() > 1 and cfc.NMAP.has("board") and is_instance_valid(cfc.NMAP.board) \
+			and cfc.NMAP.board.has_method("get_viewed_hero_id"):
+		viewing = cfc.NMAP.board.get_viewed_hero_id() == hero_index
+		var phases = gameData.phaseContainer
+		if is_instance_valid(phases):
+			#still playing in the player phase (the heroes play at the same time)
+			turn = phases.current_step == CFConst.PHASE_STEP.PLAYER_TURN and current_state != State.FINISHED
+			#the villain's / an enemy's activation (or an encounter) is for this hero
+			target = (phases.current_step in [CFConst.PHASE_STEP.VILLAIN_ACTIVATES, CFConst.PHASE_STEP.VILLAIN_REVEAL_ENCOUNTER]) \
+					and int(gameData.get_current_activity_hero_target()) == hero_index
+	var any = viewing or turn or target
+	if any and !_view_frame:
+		_view_frame = _ViewFrame.new()
+		_view_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		control.add_child(_view_frame)
+	if _view_frame:
+		_view_frame.visible = any
+		if any:
+			var r = selected.get_rect()
+			_view_frame.rect_position = r.position
+			_view_frame.rect_size = r.size
+			if _view_frame.viewing != viewing or _view_frame.turn != turn or _view_frame.target != target:
+				_view_frame.viewing = viewing
+				_view_frame.turn = turn
+				_view_frame.target = target
+				_view_frame.update()
+
+class _ViewFrame extends Control:
+	var viewing := false
+	var turn := false
+	var target := false
+	func _tag(text: String, at_right: bool, color: Color) -> void:
+		var font = cfc.get_font("res://fonts/Bangers-Regular.ttf", 15)
+		var w = font.get_string_size(text).x
+		var x = rect_size.x - w - 8 if at_right else 2
+		draw_rect(Rect2(Vector2(x - 2, 2), Vector2(w + 6, font.get_height())), Color(0.07, 0.09, 0.16, 0.92), true)
+		draw_rect(Rect2(Vector2(x - 2, 2), Vector2(w + 6, font.get_height())), color, false, 1.5)
+		draw_string(font, Vector2(x + 1, 2 + font.get_ascent()), text, color)
+	func _draw():
+		#villain target: a red frame inside and a tag; still playing: a tag
+		if target:
+			draw_rect(Rect2(Vector2(2, 2), rect_size - Vector2(4, 4)), Color("ff4040"), false, 3.0)
+			_tag(tr("TARGET"), true, Color("ff6b6b"))
+		if turn:
+			_tag(tr("TURN"), false, Color("5dde7a"))
+		if !viewing:
+			return
+		var gold = Color("ffd23f")
+		draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), Color(0, 0, 0, 0.9), false, 7.0)
+		draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), gold, false, 4.0)
+		var font = cfc.get_font("res://fonts/Bangers-Regular.ttf", 18)
+		var text = tr("VIEWING")
+		var w = font.get_string_size(text).x
+		#a band at the bottom, inside the frame (never over another portrait)
+		var band = Rect2(Vector2(0, rect_size.y - font.get_height() - 2), Vector2(rect_size.x, font.get_height() + 2))
+		draw_rect(band, Color(0.07, 0.09, 0.16, 0.9), true)
+		draw_string(font, Vector2(rect_size.x / 2 - w / 2, band.position.y + font.get_ascent() + 1), text, gold)
+
+#a click on a portrait: another player's field is shown (no control
+#change), and my portrait brings mine back. Otherwise (the field shown is
+#this portrait's, or this player controls that hero too) as before: pass /
+#end of the phase, or switch to that hero
+func _view_click() -> bool:
+	if gameData.get_team_size() < 2 or !cfc.NMAP.has("board") or !is_instance_valid(cfc.NMAP.board):
+		return false
+	var board = cfc.NMAP.board
+	if !board.has_method("view_hero") or hero_index == board.get_viewed_hero_id():
+		return false
+	if hero_index in gameData.get_my_heroes() and hero_index != gameData.get_current_local_hero_id():
+		return false
+	board.view_hero(hero_index)
+	return true
+
 func init_hero(_hero_index):
 	hero_index = _hero_index
 
@@ -129,6 +214,9 @@ func update_picture():
 func _on_HeroPhase_gui_input(event):	
 	if event is InputEventMouseButton: #TODO better way to handle Tablets and consoles
 		if event.button_index == BUTTON_LEFT and event.pressed:
+			if _view_click():
+				accept_event()
+				return
 			var _result = heroPhase_action()
 	elif event is InputEvent:
 		if event.is_action_pressed("ui_accept"):
@@ -246,7 +334,11 @@ func _update_labels():
 		label.text = "Ready for Villain"
 	
 	if label.text == "Ready for Villain" and gameData.phaseContainer.current_step != CFConst.PHASE_STEP.PLAYER_TURN:
-		label.text = "--"					
+		label.text = "--"
+	#the local player's current hero: its End Turn / Pass action is shown by
+	#the button next to the portraits (NotificationLayer), not over the
+	#portrait. Other portraits keep their text (Select, Your Friend...)
+	label.visible = !(gameData.can_i_play_this_hero(hero_index) and hero_index == new_hero_index)					
 
 func _game_state_changed(_details:Dictionary):
 	_update_labels()

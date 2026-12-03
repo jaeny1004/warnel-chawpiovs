@@ -19,10 +19,10 @@
 #   4. an optional target selection: cancelled (Esc; the right click is
 #      already handled by the targeting arrow itself)
 #   5. a pile's card list (discard pile, deck...): closed
-#   6. the event log: closed
-#   7. the card closeup: closed
-#   8. an optional interrupt offered to this player: given up, as with the
-#      PASS button (its "<" button still folds the window)
+#   6. the event log: closed; then the identity's action menu: closed
+#   7. an optional interrupt offered to this player: given up, as with the
+#      PASS button of the portrait (its "<" button still folds the window)
+#   8. the hover card closeup: closed
 # Nothing happens on the board otherwise.
 #
 # Created by the board (Board._ready). Local to this client.
@@ -41,6 +41,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and !event.pressed and event.button_index == BUTTON_LEFT and _released_guard_card:
 		call_deferred("_clear_release_guard", _released_guard_card)
 		_released_guard_card = null
+	#0. a revealed card shown big (RevealSpotlight): a left or right click
+	#closes it and goes nowhere else (no interrupt given up, no card clicked)
+	var spotlight = _reveal_spotlight()
+	if spotlight and spotlight.take_click(event):
+		get_viewport().set_input_as_handled()
+		return
 	var is_cancel_key = gamepadHandler.is_ui_cancel_pressed(event)
 	var is_right_click = event is InputEventMouseButton and event.pressed \
 			and event.button_index == BUTTON_RIGHT
@@ -52,6 +58,12 @@ func _input(event: InputEvent) -> void:
 		return
 	if handle_cancel(is_right_click, event is InputEventJoypadButton):
 		get_viewport().set_input_as_handled()
+
+func _reveal_spotlight():
+	if !gameData.theAnnouncer:
+		return null
+	var layer = gameData.theAnnouncer.get_notification_layer()
+	return layer.get_node_or_null("RevealSpotlight") if layer else null
 
 #one level is closed, top first. Returns true when something was closed
 #(or the input was used to tell why it can't be). Also used by tests
@@ -101,26 +113,36 @@ func handle_cancel(is_right_click: bool, is_joypad := false) -> bool:
 		layer.close_log()
 		return true
 
-	#7. card closeup
-	if cfc.NMAP.has("main") and is_instance_valid(cfc.NMAP.main) and cfc.NMAP.main.has_method("unfocus_all"):
-		var focus = cfc.NMAP.main
+	#the identity's action menu: closed (it is never open during an
+	#interrupt: it closes itself then)
+	var menu = layer.get_node_or_null("IdentityActionMenu") if layer else null
+	if menu and menu.has_method("is_open") and menu.is_open():
+		menu.close_by_player()
+		return true
+
+	var focus = cfc.NMAP.main if cfc.NMAP.has("main") and is_instance_valid(cfc.NMAP.main) else null
+
+	#7. an optional interrupt / response offered to this player: given up,
+	#exactly as with the PASS button of the portrait (HeroPhase.heroPhase_action:
+	#same checks, game recorder entry and network call). Before the hover
+	#closeup: a card shown because the mouse is over it doesn't take the
+	#right click. Never for forced effects or mandatory choices (handled
+	#above or not offered). The controller's cancel button is handled by
+	#HeroPhase
+	if !is_joypad:
+		var passing_hero = _hero_phase_that_can_pass()
+		if passing_hero:
+			passing_hero.heroPhase_action()
+			return true
+
+	#8. hover card closeup
+	if focus and focus.has_method("unfocus_all"):
 		var source = focus.get("_current_focus_source")
 		if source and is_instance_valid(source):
 			focus.unfocus_all()
 			#a card that doesn't react to set_to_idle() (e.g. in a pile)
 			if focus.get("_current_focus_source") == source:
-				focus.unfocus(source)
-			return true
-
-	#8. an optional interrupt / response offered to this player: given up,
-	#exactly as with the PASS button (HeroPhase.heroPhase_action: same
-	#checks, game recorder entry and network call). Only when nothing above
-	#is open; never for forced effects or mandatory choices (handled above
-	#or not offered). The controller's cancel button is handled by HeroPhase
-	if !is_joypad:
-		var hero_phase = _hero_phase_that_can_pass()
-		if hero_phase:
-			hero_phase.heroPhase_action()
+				focus.unfocus(source, true)
 			return true
 	return false
 
