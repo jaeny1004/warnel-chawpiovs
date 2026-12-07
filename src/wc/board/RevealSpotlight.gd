@@ -28,6 +28,23 @@
 # above it saying why it is shown (Announcer). A landscape card (scheme) is
 # shown turned upright, readable.
 #
+# A boost card with no boost ability (its boost icons only: the engine
+# skips its "boost" step) is shown small instead (UI 3-8, "compact"): turned
+# face up next to the enemy it boosts, with its "+N BOOST", for a short time
+# (AUTO ON), or until a click (AUTO OFF, as the big display). The enemy's
+# ATK / SCH (SideIcons' live value) then grows as the engine adds the
+# boost. A boost card with a boost ability keeps the big display, with what
+# it is ("Boost effect") above it and its "+N BOOST".
+#
+# Kept in view while it can be answered (UI 3-9, "hold"): when the stack
+# waits for this player's optional interrupt / response to the card just
+# revealed (the encounter being revealed, a boost card), and that player has
+# a card to use there (AbilityAlert shows its "!"), the card stays shown,
+# smaller, in the free space right of the middle, until the window is over
+# (used, PASS, the next step). It doesn't hold the game (the stack waits for
+# the player, not for this display), takes no click (PASS, Esc, a click on
+# a card work as before) and covers neither the hand nor the player's cards.
+#
 # Local display only: each client shows the cards revealed (face up) to
 # every player. The card shown is a copy made like the card closeup's
 # (ViewportCardFocus), with its Korean text; the card itself is not moved.
@@ -41,12 +58,33 @@ const SHOW_TIME := 3.0
 const FADE_TIME := 0.15
 #clicks are taken into account only after this (seconds shown)
 const READ_DELAY := 0.35
+#a card closed by a click: the clicks this soon after are taken too (seconds)
+const CLICK_GUARD := 0.4
+var _closed_by_click_at := 0
 #the card's height on the screen (fraction of the view's height)
 const HEIGHT_RATIO := 0.58
 #its center (fraction of the view): over the board, left of the right side
 #windows (interrupt panel, card closeup), above the hand
 const CENTER := Vector2(0.45, 0.45)
 const GOLD := Color("ffd23f")
+#a boost card shown small (icons only): its height (fraction of the view's
+#height), the seconds it stays fully shown with AUTO ON, its turn
+const COMPACT_HEIGHT_RATIO := 0.3
+const COMPACT_SHOW_TIME := 0.45
+const COMPACT_FLIP_TIME := 0.15
+#space between the card shown small and the enemy it boosts
+const COMPACT_GAP := 14.0
+#a card kept in view while it can be answered: its height, its center
+#(fractions of the view: the free space right of the middle)
+const HOLD_HEIGHT_RATIO := 0.42
+const HOLD_CENTER := Vector2(0.62, 0.42)
+var _holding := false
+var _hold_card = null
+const _COMIC = preload("res://src/wc/ComicTheme.gd")
+#the frame around the card shown (its width, its space from the card)
+const FRAME_WIDTH := 4
+const FRAME_GROW := 5.0
+var _frame: Panel
 #a landscape card at most this wide (fraction of the view's width)
 const LANDSCAPE_WIDTH_RATIO := 0.62
 var _display_rect := Rect2()
@@ -60,6 +98,12 @@ var _dupe = null
 var _hint: Label
 #why the card is shown (optional, above it)
 var _caption: Label
+#its boost ("+2 BOOST", optional, over its bottom)
+var _badge: Label
+#the card shown small, next to this card (a boost card: its enemy)
+var _compact := false
+var _full_scale := Vector2()
+var _near = null
 #a landscape card (scheme), turned to be read
 var _turned := false
 var _progress: Control
@@ -80,28 +124,35 @@ func _init():
 	_hint = Label.new()
 	_hint.visible = false
 	_hint.align = Label.ALIGN_CENTER
-	var style = StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.09, 0.16, 0.9)
-	style.border_color = GOLD
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 4
-	style.content_margin_bottom = 4
-	_hint.add_stylebox_override("normal", style)
+	#(the comic look: ComicTheme)
+	_hint.add_stylebox_override("normal", _COMIC.caption_box(GOLD, Vector2(12, 4)))
 	_hint.add_color_override("font_color", GOLD)
 	add_child(_hint)
+	#why the card is shown: a comic caption (gold header strip)
 	_caption = Label.new()
 	_caption.visible = false
 	_caption.align = Label.ALIGN_CENTER
-	var caption_style = style.duplicate()
-	caption_style.set_border_width_all(2)
-	caption_style.content_margin_top = 6
-	caption_style.content_margin_bottom = 6
-	_caption.add_stylebox_override("normal", caption_style)
-	_caption.add_color_override("font_color", Color(1, 1, 1))
+	_COMIC.style_title(_caption)
 	add_child(_caption)
+	_badge = Label.new()
+	_badge.visible = false
+	_badge.align = Label.ALIGN_CENTER
+	var badge_style = _COMIC.caption_box(GOLD, Vector2(12, 4))
+	badge_style.bg_color = _COMIC.RED
+	badge_style.set_border_width_all(3)
+	_badge.add_stylebox_override("normal", badge_style)
+	_badge.add_color_override("font_color", GOLD)
+	add_child(_badge)
+	#the card's frame: an ivory outline, a hard ink shadow (behind the card)
+	_frame = Panel.new()
+	_frame.visible = false
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame_box = _COMIC.panel_box(null, _COMIC.IVORY)
+	frame_box.draw_center = false
+	frame_box.set_border_width_all(FRAME_WIDTH)
+	frame_box.set_corner_radius_all(10)
+	_frame.add_stylebox_override("panel", frame_box)
+	add_child(_frame)
 	_progress = Control.new()
 	_progress.visible = false
 	_progress.connect("draw", self, "_draw_progress")
@@ -110,16 +161,21 @@ func _init():
 func _ready():
 	_hint.add_font_override("font", cfc.get_font("res://fonts/Bangers-Regular.ttf", 22))
 	_caption.add_font_override("font", cfc.get_font("res://fonts/Bangers-Regular.ttf", 28))
+	_badge.add_font_override("font", cfc.get_font("res://fonts/Bangers-Regular.ttf", 30))
 
 #
 # requests (Announcer)
 #
 #a card to show (face up: revealed to every player). Returns its request id
-func request(card, caption := "") -> int:
+#options: "badge" (a line over the card's bottom: "+2 BOOST"), "compact"
+#(shown small next to the card "near")
+func request(card, caption := "", options := {}) -> int:
 	var id = _next_id
 	_next_id += 1
-	_queue.append({"id": id, "card": card, "caption": caption})
+	_queue.append({"id": id, "card": card, "caption": caption, "options": options})
 	if !_current:
+		#(a card kept in view gives way to the new one)
+		_end_hold()
 		_show_next()
 	return id
 
@@ -154,8 +210,14 @@ func _show_next() -> void:
 	_current = null
 	while _queue:
 		var r = _queue.pop_front()
+		var options = r.get("options", {})
+		_compact = options.get("compact", false)
+		_near = options.get("near", null)
 		if _show_card(r["card"]):
 			_current = r
+			_badge.text = options.get("badge", "")
+			_badge.visible = _badge.text != ""
+			_place_badge()
 			_caption.text = r.get("caption", "")
 			_caption.visible = _caption.text != ""
 			_place_caption()
@@ -192,6 +254,7 @@ func _show_card(card) -> bool:
 		dupe.rotation_degrees = 90
 	add_child(dupe)
 	move_child(dupe, 0)
+	move_child(_frame, 0)
 	main._extra_dupe_ready(dupe, card)
 	dupe.is_faceup = card.is_faceup
 	dupe.is_viewed = card.is_viewed
@@ -234,16 +297,129 @@ func _place() -> void:
 		return
 	#(the size shown: a turned card's sides swapped)
 	var shown = Vector2(size.y, size.x) if _turned else size
-	var factor = min(view.y * HEIGHT_RATIO / shown.y, view.x * LANDSCAPE_WIDTH_RATIO / shown.x)
+	var ratio = COMPACT_HEIGHT_RATIO if _compact else (HOLD_HEIGHT_RATIO if _holding else HEIGHT_RATIO)
+	var factor = min(view.y * ratio / shown.y, view.x * LANDSCAPE_WIDTH_RATIO / shown.x)
 	_dupe.scale *= factor
 	shown *= factor
-	var top_left = Vector2(view.x * CENTER.x, view.y * CENTER.y) - shown / 2
+	var center = HOLD_CENTER if _holding else CENTER
+	var top_left = Vector2(view.x * center.x, view.y * center.y) - shown / 2
+	if _compact:
+		top_left = _compact_position(shown, view)
 	#(turned a quarter clockwise around its top left corner)
 	_dupe.position = top_left + (Vector2(shown.x, 0) if _turned else Vector2())
 	_display_rect = Rect2(top_left, shown)
+	_full_scale = _dupe.scale
+	_frame.rect_position = _display_rect.position - Vector2(FRAME_GROW, FRAME_GROW)
+	_frame.rect_size = _display_rect.size + Vector2(FRAME_GROW, FRAME_GROW) * 2
+	#(a card turning face up: its frame once it's turned)
+	_frame.visible = !_compact
 	var r = get_display_rect()
 	_progress.rect_position = Vector2(r.position.x, r.end.y + 8)
 	_progress.rect_size = Vector2(r.size.x, 6)
+
+#a card shown small: right of the card it is about (left when there is no
+#room), its top on that card's top, inside the view
+func _compact_position(shown: Vector2, view: Vector2) -> Vector2:
+	var near = _near_rect()
+	if near.size == Vector2():
+		return Vector2(view.x * CENTER.x, view.y * CENTER.y) - shown / 2
+	var x = near.end.x + COMPACT_GAP
+	if x + shown.x > view.x - 8:
+		x = near.position.x - COMPACT_GAP - shown.x
+	var y = clamp(near.position.y, 8, view.y - shown.y - 40)
+	return Vector2(clamp(x, 8, view.x - shown.x - 8), y)
+
+func _near_rect() -> Rect2:
+	if !is_instance_valid(_near) or !_near.is_inside_tree():
+		return Rect2()
+	var control = _near.get_node_or_null("Control")
+	if !control:
+		return Rect2()
+	var r = control.get_global_rect()
+	#(the board's canvas transform: the card as seen on the screen)
+	var xform = _near.get_viewport().canvas_transform if _near.get_viewport() else Transform2D()
+	var a = xform.xform(r.position)
+	var b = xform.xform(r.end)
+	return Rect2(Vector2(min(a.x, b.x), min(a.y, b.y)), (b - a).abs())
+
+#the "+N BOOST" line: over the bottom of the card
+func _place_badge() -> void:
+	if !_badge.visible:
+		return
+	var r = get_display_rect()
+	_badge.rect_size = Vector2()
+	var size = _badge.get_combined_minimum_size()
+	_badge.rect_position = Vector2(r.position.x + r.size.x / 2 - size.x / 2, r.end.y - size.y - r.size.y * 0.06)
+
+#a card shown small turns face up (t: 0 to 1): its width grows from its
+#middle line
+func _flip(t: float) -> void:
+	if !is_instance_valid(_dupe) or _turned or !_full_scale.x:
+		return
+	var w = _display_rect.size.x
+	_dupe.scale.x = _full_scale.x * max(t, 0.02)
+	_dupe.position.x = _display_rect.position.x + w * (1.0 - t) / 2.0
+
+func is_compact() -> bool:
+	return _compact and is_showing()
+
+#a card kept in view while it can be answered (not holding the game)
+func is_holding() -> bool:
+	return _holding and is_showing()
+
+#
+# a card kept in view while this player can answer it
+#
+#the card the stack's optional interrupt window is about, when it is the
+#card just revealed (the encounter being revealed, a boost card) and this
+#player has a card to use there (AbilityAlert shows its "!")
+func _hold_target():
+	var stack = gameData.theStack
+	if !is_instance_valid(stack) or !stack.is_optional_interrupt_mode():
+		return null
+	var window = cfc.get_modal_menu()
+	if window and window.visible:
+		return null
+	var alert = get_parent().get_node_or_null("AbilityAlert") if get_parent() else null
+	if !alert or !alert.has_chances():
+		return null
+	var event = stack.get("_current_interrupted_event")
+	var stack_object = event.get("stack_object") if event is Dictionary else null
+	if !stack_object or !is_instance_valid(stack_object) or !stack_object.has_method("get_owner"):
+		return null
+	var owner = stack_object.get_owner()
+	if !is_instance_valid(owner) or !owner.is_faceup:
+		return null
+	if owner == gameData.get("_current_encounter") or owner.is_boost():
+		return owner
+	return null
+
+func _update_hold() -> void:
+	var card = _hold_target()
+	if card == _hold_card and (!card or is_instance_valid(_dupe)):
+		return
+	_end_hold()
+	if !card:
+		return
+	_holding = true
+	_compact = false
+	_near = null
+	if _show_card(card):
+		_hold_card = card
+		_badge.visible = false
+		_caption.visible = false
+		_hint.visible = false
+		_progress.visible = false
+		modulate.a = 1.0
+		_frame.visible = true
+	else:
+		_holding = false
+
+func _end_hold() -> void:
+	if _holding:
+		_holding = false
+		_clear_dupe()
+	_hold_card = null
 
 #the line saying why the card is shown: above it
 func _place_caption() -> void:
@@ -270,6 +446,8 @@ func _clear_dupe() -> void:
 	visible = false
 	_hint.visible = false
 	_caption.visible = false
+	_badge.visible = false
+	_frame.visible = false
 	_progress.visible = false
 
 #the screen rectangle the card covers (for tests and other windows)
@@ -289,6 +467,7 @@ func _finish() -> void:
 
 func _process(delta):
 	if !_current:
+		_update_hold()
 		return
 	if !is_instance_valid(_dupe):
 		_clear_dupe()
@@ -308,9 +487,12 @@ func _process(delta):
 			_show_next()
 		return
 	if _fading_in:
-		modulate.a = min(1.0, modulate.a + delta / FADE_TIME)
+		modulate.a = min(1.0, modulate.a + delta / (COMPACT_FLIP_TIME if _compact else FADE_TIME))
+		if _compact:
+			_flip(modulate.a)
 		if modulate.a >= 1.0:
 			_fading_in = false
+			_frame.visible = true
 		return
 	_shown_time += delta
 	var auto = _auto_mode()
@@ -321,13 +503,13 @@ func _process(delta):
 	_was_auto = auto
 	if auto:
 		_auto_time += delta
-	_hint.visible = !auto
-	_progress.visible = auto
-	if !auto:
-		_place_hint()
-	else:
+	#(no "click to continue" line: AUTO OFF waits for a click, unexplained)
+	_hint.visible = false
+	#(no time bar under a card shown so shortly)
+	_progress.visible = auto and !_compact
+	if auto:
 		_progress.update()
-		if _auto_time >= SHOW_TIME:
+		if _auto_time >= (COMPACT_SHOW_TIME if _compact else SHOW_TIME):
 			_finish()
 
 func _draw_progress() -> void:
@@ -347,6 +529,11 @@ func take_click(event) -> bool:
 			return true
 		return false
 	if !_current:
+		#a click right after a card was closed by a click: taken too (a
+		#quick second click doesn't also give up the interrupt that follows)
+		if _closed_by_click_at and OS.get_ticks_msec() - _closed_by_click_at < CLICK_GUARD * 1000:
+			_swallow_release[event.button_index] = true
+			return true
 		return false
 	#the AUTO button stays usable (switching it changes how this card ends)
 	var layer = get_parent()
@@ -359,6 +546,7 @@ func take_click(event) -> bool:
 	_swallow_release[event.button_index] = true
 	if !_fading_in and !_ending and _shown_time >= READ_DELAY:
 		_finish()
+		_closed_by_click_at = OS.get_ticks_msec()
 	return true
 
 func _input(event):

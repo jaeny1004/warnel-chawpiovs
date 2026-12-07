@@ -756,6 +756,9 @@ func enrich_window_title(selectionWindow, script, title:String) -> String:
 func add_modal_menu(object):
 	if not object in modal_menus:
 		modal_menus.append(object)
+		#the board's look for the windows opened over it (comic theme)
+		if NMAP.has("board") and is_instance_valid(NMAP.board) and NMAP.board.has_method("style_modal_window"):
+			NMAP.board.style_modal_window(object)
 	NMAP.board.disable_focus_mode()
 
 func remove_modal_menu(object):

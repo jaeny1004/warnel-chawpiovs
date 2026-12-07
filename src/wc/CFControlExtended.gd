@@ -1864,8 +1864,11 @@ func enrich_window_title(selectionWindow, script, title:String) -> String:
 			var cancel_str = "."
 			if selectionWindow.cancel_button.visible:
 				cancel_str = tr(" or cancel to keep your hand")
-			result = tr("{name}: Mulligan. Choose cards to discard") + cancel_str	
-			result = result.replace("{name}", owner.get_display_name())		
+			#(UI 3-10: what the mulligan does; cancel = nothing discarded, the
+			#hand kept: the selection is optional, then draw to hand size)
+			result = tr("Mulligan phase: discard as many cards from your hand as you want, then draw that many from your deck.")
+			if selectionWindow.cancel_button.visible:
+				result += " " + tr("Cancel to keep your current hand.")		
 	return result;
 
 #A poor man's mechanism to pass parameters betwen scenes

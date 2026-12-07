@@ -30,17 +30,10 @@ func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var panel = PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box = StyleBoxFlat.new()
-	box.bg_color = Color(0.06, 0.08, 0.16, 0.92)
-	box.border_color = Color("ffd23f")
+	#(the comic look: ComicTheme)
+	var box = preload("res://src/wc/ComicTheme.gd").caption_box(Color("ffd23f"), Vector2(28, 4))
 	box.set_border_width_all(3)
-	box.set_corner_radius_all(8)
-	box.content_margin_left = 28
-	box.content_margin_right = 28
-	box.content_margin_top = 4
 	box.content_margin_bottom = 6
-	box.shadow_color = Color(0, 0, 0, 0.5)
-	box.shadow_size = 6
 	panel.add_stylebox_override("panel", box)
 	add_child(panel)
 	var vbox = VBoxContainer.new()

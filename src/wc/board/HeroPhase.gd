@@ -151,6 +151,8 @@ func _update_view_frame() -> void:
 				_view_frame.update()
 
 class _ViewFrame extends Control:
+	#(the comic look: ComicTheme's colors)
+	const _COMIC = preload("res://src/wc/ComicTheme.gd")
 	var viewing := false
 	var turn := false
 	var target := false
@@ -170,15 +172,18 @@ class _ViewFrame extends Control:
 			_tag(tr("TURN"), false, Color("5dde7a"))
 		if !viewing:
 			return
-		var gold = Color("ffd23f")
-		draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), Color(0, 0, 0, 0.9), false, 7.0)
+		#(the comic look: ComicTheme's colors, its hard offset shadow)
+		var comic = _COMIC
+		var gold = comic.GOLD
+		draw_rect(Rect2(Vector2(-3, -3) + comic.BUTTON_SHADOW, rect_size + Vector2(6, 6)), comic.INK, false, 4.0)
+		draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), comic.INK, false, 7.0)
 		draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), gold, false, 4.0)
 		var font = cfc.get_font("res://fonts/Bangers-Regular.ttf", 18)
 		var text = tr("VIEWING")
 		var w = font.get_string_size(text).x
 		#a band at the bottom, inside the frame (never over another portrait)
 		var band = Rect2(Vector2(0, rect_size.y - font.get_height() - 2), Vector2(rect_size.x, font.get_height() + 2))
-		draw_rect(band, Color(0.07, 0.09, 0.16, 0.9), true)
+		draw_rect(band, comic.NAVY_DEEP, true)
 		draw_string(font, Vector2(rect_size.x / 2 - w / 2, band.position.y + font.get_ascent() + 1), text, gold)
 
 #a click on a portrait: another player's field is shown (no control

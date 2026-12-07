@@ -89,19 +89,14 @@ var _ghosts := []
 func _init():
 	name = "CombatFx"
 	z_index = 50
+	#windows pause the game: its effects still end (a hit flash faded out),
+	#not frozen on the screen while a window is open (display only)
+	pause_mode = Node.PAUSE_MODE_PROCESS
 	_text = Label.new()
 	_text.visible = false
 	_text.align = Label.ALIGN_CENTER
-	var style = StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.09, 0.16, 0.92)
-	style.border_color = GOLD
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 16
-	style.content_margin_right = 16
-	style.content_margin_top = 4
-	style.content_margin_bottom = 4
-	_text.add_stylebox_override("normal", style)
+	#(the comic look: ComicTheme)
+	_text.add_stylebox_override("normal", preload("res://src/wc/ComicTheme.gd").caption_box(GOLD, Vector2(16, 4)))
 	_text.add_color_override("font_color", GOLD)
 	add_child(_text)
 
@@ -470,6 +465,10 @@ func _intent_state() -> Dictionary:
 	var info = gameData.get("display_enemy_action")
 	if !info or !is_instance_valid(info.get("enemy")) or !info["enemy"].get("activity_script"):
 		return {}
+	#(the engine's activation still going on: none once it has ended,
+	#resolved or prevented)
+	if gameData.has_method("attack_is_ongoing") and !gameData.attack_is_ongoing():
+		return {}
 	var enemy = info["enemy"]
 	var target = info.get("target")
 	var script = enemy.activity_script
@@ -493,13 +492,8 @@ func _update_intent() -> void:
 	if state.empty():
 		return
 	_intent_line_until = OS.get_ticks_msec() + int(INTENT_LINE_TIME * 1000)
-	var enemy_name = _card_name(state["enemy"])
-	if state.get("defender"):
-		_show_text("%s %s" % [_card_name(state["defender"]), tr("defends")], 1.6)
-	elif state["action"] == "attack" and is_instance_valid(state.get("target")):
-		_show_text("%s → %s  %s" % [enemy_name, _card_name(state["target"]), tr("attacks")], 1.8)
-	elif state["action"] == "scheme":
-		_show_text("%s  %s" % [enemy_name, tr("schemes")], 1.8)
+	#(UI 3-10: no line saying who attacks / defends / schemes: the arrow,
+	#the shield, the villain's banner (VillainBanner) show it)
 
 #the attack going on (display only): its defender's shield once, and how it
 #ended (fully stopped by the defence: an impact, "Blocked")
@@ -572,16 +566,12 @@ var _was_busy := false
 
 func _draw():
 	var now = OS.get_ticks_msec()
-	#the activation: the enemy and its target (or defender) outlined
+	#the activation: the arrow from the enemy to its target (or defender).
+	#(UI 3-10: no outline on the enemy / its target / the defender: the
+	#arrow alone says it)
 	if !_intent.empty() and is_instance_valid(_intent.get("enemy")):
-		var color = RED if _intent.get("action") == "attack" else PURPLE
-		var pulse = 0.65 + 0.35 * sin(now / 140.0)
-		if _on_screen(_intent["enemy"]):
-			draw_rect(card_rect(_intent["enemy"]).grow(4), Color(color.r, color.g, color.b, pulse), false, 4.0)
 		var other = _intent.get("defender") if _intent.get("defender") else _intent.get("target")
 		if _intent.get("action") == "attack" and is_instance_valid(other) and _on_screen(other):
-			var outline = BLUE if _intent.get("defender") else GOLD
-			draw_rect(card_rect(other).grow(4), Color(outline.r, outline.g, outline.b, pulse), false, 4.0)
 			if _on_screen(_intent["enemy"]) and other != _intent["enemy"] and !_flow_hidden():
 				_draw_flow(_center(_intent["enemy"]), _center(other), now)
 	#hit / heal / threat flashes
@@ -650,10 +640,20 @@ func _draw_flow(a: Vector2, b: Vector2, now: int) -> void:
 func _flow_hidden() -> bool:
 	var layer = get_parent()
 	var spotlight = layer.get_node_or_null("RevealSpotlight") if layer else null
+	#(a boost card shown small: the attack's direction stays shown)
+	if spotlight and spotlight.has_method("is_compact") and spotlight.is_compact():
+		return false
+	#(a card kept in view while it can be answered: the attack stays shown)
+	if spotlight and spotlight.has_method("is_holding") and spotlight.is_holding():
+		return false
 	return spotlight and spotlight.has_method("is_showing") and spotlight.is_showing()
 
 func _flow_covers() -> Array:
 	var covers = []
+	var layer = get_parent()
+	var spotlight = layer.get_node_or_null("RevealSpotlight") if layer else null
+	if spotlight and spotlight.has_method("is_compact") and spotlight.is_compact():
+		covers.append(spotlight.get_display_rect().grow(8))
 	var window = cfc.get_modal_menu()
 	if window and window.visible and window is Control:
 		covers.append(window.get_global_rect().grow(8))

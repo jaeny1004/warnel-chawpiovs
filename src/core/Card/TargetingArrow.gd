@@ -35,6 +35,8 @@ func set_display_mode(mode):
 	display_mode = mode
 
 var valid_targets: Array = []
+#the script definition of the targeting going on (display only)
+var targeting_script_definition := {}
 var _stored_destination = null
 var _show_arrow_head = true
 
@@ -215,6 +217,8 @@ func initiate_targeting(_valid_targets, _script_definition:Dictionary = {}, emit
 	if !owner_object.is_a_parent_of(self):
 		owner_object.add_child(self)
 	set_valid_targets(_valid_targets)
+	#(read by the board's displays: what this targeting is for)
+	targeting_script_definition = _script_definition
 	set_color_from_script(_script_definition)
 	if !_script_definition.get("is_optional_target", true):
 		is_optional = false

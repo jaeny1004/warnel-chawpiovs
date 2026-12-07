@@ -75,6 +75,24 @@ func set_groups(grid_or_pile, additional_groups:= []):
 		grid_or_pile.add_to_group(group)
 	
 # Called when the node enters the scene tree for the first time.
+const _COMIC_THEME = preload("res://src/wc/ComicTheme.gd")
+#a window opened over the board (cfc.add_modal_menu): the in-game look
+#(comic boxes, ComicTheme). The board's own theme is unchanged (the cards
+#keep their look)
+func style_modal_window(window) -> void:
+	_COMIC_THEME.style_window(window)
+	#(a window adds its buttons once open, CardChoices: they get the look too)
+	if !get_tree().is_connected("node_added", self, "_on_node_added_to_window"):
+		get_tree().connect("node_added", self, "_on_node_added_to_window")
+
+func _on_node_added_to_window(node) -> void:
+	if !cfc.modal_menus or !(node is Control):
+		return
+	for window in cfc.modal_menus:
+		if is_instance_valid(window) and window.is_a_parent_of(node):
+			_COMIC_THEME.style_new_node(node)
+			return
+
 func _ready() -> void:
 	init_wallpaper()
 	get_node("%Loading").visible = false

@@ -29,6 +29,7 @@ const LOG_WIDTH := 420.0
 const TOP_RATIO := 0.63
 const BOTTOM_RATIO := 0.80
 
+const _COMIC = preload("res://src/wc/ComicTheme.gd")
 const COLOR_BG := Color("1b2238")
 const COLOR_BORDER := Color("ffd23f")
 const COLOR_TITLE := Color("ffd23f")
@@ -68,9 +69,8 @@ func _ready():
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.anchor_right = 1.0
 	_root.anchor_bottom = 1.0
-	var theme = load("res://themes/darktheme/darktheme.theme")
-	if theme:
-		_root.theme = theme
+	#the in-game look (darktheme's fonts, comic boxes: ComicTheme)
+	_root.theme = _COMIC.get_theme()
 	add_child(_root)
 	#the identity's action menu, with its ability status stars shown from
 	#the start (IdentityActionMenu.gd)
@@ -82,6 +82,18 @@ func _ready():
 	#short combat effects (attacks, damage, healing, threat, statuses)
 	if !has_node("CombatFx"):
 		add_child(preload("res://src/wc/board/CombatFx.gd").new())
+	#a chance to interrupt / respond: a "!" on the cards that can (AbilityAlert.gd)
+	if !has_node("AbilityAlert"):
+		add_child(preload("res://src/wc/board/AbilityAlert.gd").new())
+	#Guard / Crisis frames, locked targets (RuleFrames.gd)
+	if !has_node("RuleFrames"):
+		add_child(preload("res://src/wc/board/RuleFrames.gd").new())
+	#cards moving between decks, discard piles and hands (CardMoveFx.gd)
+	if !has_node("CardMoveFx"):
+		add_child(preload("res://src/wc/board/CardMoveFx.gd").new())
+	#the villain's attack / scheme banner (VillainBanner.gd)
+	if !has_node("VillainBanner"):
+		add_child(preload("res://src/wc/board/VillainBanner.gd").new())
 	#multiplayer: the field shown follows the game (FieldAutoView.gd)
 	if !has_node("FieldAutoView"):
 		add_child(preload("res://src/wc/board/FieldAutoView.gd").new())
@@ -130,12 +142,7 @@ func _ready():
 	_phase_label.add_color_override("font_color_shadow", Color(0, 0, 0, 0.8))
 	_phase_label.add_constant_override("shadow_offset_x", 2)
 	_phase_label.add_constant_override("shadow_offset_y", 2)
-	var phase_box = StyleBoxFlat.new()
-	phase_box.bg_color = Color(0.08, 0.1, 0.16, 0.72)
-	phase_box.set_corner_radius_all(6)
-	phase_box.content_margin_left = 12
-	phase_box.content_margin_right = 12
-	_phase_label.add_stylebox_override("normal", phase_box)
+	_phase_label.add_stylebox_override("normal", _COMIC.caption_box(_COMIC.GOLD, Vector2(12, 0)))
 	_hud_row.add_child(_phase_label)
 	_hud_row.move_child(_phase_label, 0)
 
@@ -215,17 +222,8 @@ func _portraits_left() -> float:
 	return left
 
 static func _panel_style() -> StyleBoxFlat:
-	var style = StyleBoxFlat.new()
-	style.bg_color = COLOR_BG
-	style.border_color = COLOR_BORDER
+	var style = _COMIC.caption_box(COLOR_BORDER, Vector2(10, 6))
 	style.set_border_width_all(3)
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 10
-	style.content_margin_right = 10
-	style.content_margin_top = 6
-	style.content_margin_bottom = 6
-	style.shadow_color = Color(0, 0, 0, 0.4)
-	style.shadow_size = 4
 	return style
 
 #a toast: title (card name), BBCode text (the card's printed ability, as the
@@ -407,26 +405,12 @@ func _update_turn_button() -> void:
 	#fixed size (a longer text doesn't widen it)
 	_turn_button.rect_size = Vector2(200, 58)
 	_turn_button.disabled = !target[1]
+	#END TURN: red, PASS: gold, not usable now: grey (comic button)
 	var colors = {
-		"end": [Color("d32f2f"), Color("ffd23f"), Color("ffffff")],
-		"pass": [Color("ffd23f"), Color("fff3b0"), Color("1b2238")],
-		"off": [Color("3a3f4b"), Color("6b7280"), Color("c0c4cc")],
-	}[target[2] if target[1] else "off"]
-	var box = StyleBoxFlat.new()
-	box.bg_color = colors[0]
-	box.border_color = colors[1]
-	box.set_border_width_all(3)
-	box.set_corner_radius_all(8)
-	box.shadow_color = Color(0, 0, 0, 0.45)
-	box.shadow_size = 4
-	var hover = box.duplicate()
-	hover.bg_color = colors[0].lightened(0.15)
-	for style_state in ["normal", "focus", "disabled"]:
-		_turn_button.add_stylebox_override(style_state, box)
-	_turn_button.add_stylebox_override("hover", hover)
-	_turn_button.add_stylebox_override("pressed", hover)
-	for color_name in ["font_color", "font_color_hover", "font_color_pressed", "font_color_disabled"]:
-		_turn_button.add_color_override(color_name, colors[2])
+		"end": [_COMIC.RED, Color("ffffff")],
+		"pass": [_COMIC.GOLD, _COMIC.INK],
+	}.get(target[2], [_COMIC.RED, Color("ffffff")])
+	_COMIC.action_button(_turn_button, colors[0], colors[1], target[1])
 
 #same as a click on the portrait: HeroPhase checks again that this player
 #may act, and sends the change to the other players as before
@@ -452,18 +436,8 @@ func _update_auto_button() -> void:
 	var on = style == "auto"
 	_auto_button.text = "AUTO ON" if on else "AUTO OFF"
 	_auto_button.hint_tooltip = tr("Automatic (toasts, no OK)") if on else tr("Detailed (popups with OK)")
-	var box = StyleBoxFlat.new()
-	box.set_corner_radius_all(5)
-	box.set_border_width_all(2)
-	box.content_margin_left = 6
-	box.content_margin_right = 6
-	if on:
-		box.bg_color = Color("ffd23f")
-		box.border_color = Color("fff3b0")
-	else:
-		box.bg_color = Color("3a3f4b")
-		box.border_color = Color("8a8f99")
-	var text_color = Color("1b2238") if on else Color("d0d3d8")
+	var box = _COMIC.toggle_box(on)
+	var text_color = _COMIC.INK if on else _COMIC.IVORY
 	for state in ["normal", "hover", "pressed", "focus"]:
 		_auto_button.add_stylebox_override(state, box)
 	for color_name in ["font_color", "font_color_hover", "font_color_pressed"]:

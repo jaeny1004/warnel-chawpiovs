@@ -449,6 +449,23 @@ static func thwart_unpatroled(card, action_character, owner_card, tags = []):
 					else:
 						return false
 	return result
+#Crisis: while a scheme with the crisis icon is in play, the players can't
+#remove threat from the main scheme. Returns the cards giving that crisis
+#(empty: no restriction). Same test as the threat removal itself
+#(CardTemplate.remove_threat): any card in play with "scheme_crisis" that
+#considers this main scheme active, unless the action bypasses crisis
+static func threat_removal_crisis(card, action_character, tags = []) -> Array:
+	var crisis_cards = []
+	if !(card in gameData.get_main_schemes()):
+		return crisis_cards
+	var bypass_crisis = action_character.get_property("bypass_crisis", 0, true) if action_character else 0
+	if bypass_crisis or ("bypass_crisis" in tags):
+		return crisis_cards
+	for other_card in cfc.NMAP.board.get_all_cards():
+		if other_card.get_property("scheme_crisis", 0, true) and card in other_card.get_active_main_schemes():
+			crisis_cards.append(other_card)
+	return crisis_cards
+
 #returns false if attack is blocked by guard, a dictionary with details otherwise
 static func attack_guarded_status(card, action_character, owner_card): # , card_scripts, type := "trigger", owner_card = null):
 	var result = {
@@ -647,7 +664,16 @@ static func check_validity(card, card_scripts, type := "trigger", owner_card = n
 						
 		#thwart is patroled and cannot proceed
 		if !thwart_unpatroled(card, action_character, owner_card, tags):
-			return false	
+			return false
+
+	#Crisis: a player card's thwart / threat removal can't target the main
+	#scheme (checked when choosing the target, before any cost is paid: the
+	#threat removal itself refused it only after the hero had exhausted)
+	if type in ["subject", "seek", "tutor", "index"] and (script_name in ["thwart", "remove_threat"] or "thwart" in tags or "remove_threat" in tags):
+		if owner_card and owner_card.has_method("is_player_card") and owner_card.is_player_card():
+			var crisis_actor = owner_card.get_action_character()
+			if threat_removal_crisis(card, crisis_actor, tags):
+				return false
 
 	var card_matches = true
 	if !is_instance_valid(card):

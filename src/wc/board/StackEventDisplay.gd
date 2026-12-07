@@ -52,8 +52,8 @@ onready var ok_button = get_node("%OKButton")
 var show_ok = false
 var ok_button_initialized = false
 
-#compact: a chance to interrupt / respond, shown as a short line at the top
-#of the screen (no card copy, no arrows). Same life as the full display
+#compact: a chance to interrupt / respond: nothing of this panel shown (no
+#card copy, no arrows, no line). Same life as the full display
 var compact := false
 var _compact_label: Label = null
 func set_compact(value: bool) -> void:
@@ -71,30 +71,10 @@ func _update_compact() -> void:
 		control.visible = false
 	if is_instance_valid(shadow):
 		shadow.visible = false
-	if !_compact_label:
-		_compact_label = Label.new()
-		_compact_label.name = "CompactLine"
-		_compact_label.align = Label.ALIGN_CENTER
-		var style = StyleBoxFlat.new()
-		style.bg_color = Color(0.07, 0.09, 0.16, 0.92)
-		style.border_color = Color("ffd23f")
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(8)
-		style.content_margin_left = 16
-		style.content_margin_right = 16
-		style.content_margin_top = 6
-		style.content_margin_bottom = 6
-		_compact_label.add_stylebox_override("normal", style)
-		_compact_label.add_color_override("font_color", Color("f4f2f0"))
-		_compact_label.add_font_override("font", cfc.get_font("res://fonts/NotoSansKR-Regular.otf", 20) if ResourceLoader.exists("res://fonts/NotoSansKR-Regular.otf") else cfc.get_font("res://fonts/Xolonium-Regular.ttf", 18))
-		_compact_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_compact_label)
-	var text = tr("Interrupt / response") + ": " + _plain(text_loaded)
-	if _compact_label.text != text:
-		_compact_label.text = text
-		_compact_label.rect_size = Vector2()
-	var size = _compact_label.get_combined_minimum_size()
-	_compact_label.rect_global_position = Vector2(960 - size.x / 2, 108) * cfc.hardcoded_positions_modifier
+	#(UI 3-9: no line repeating the event's text: the card was just shown,
+	#the cards that can be used now carry their "!" (AbilityAlert), the card
+	#revealed stays in view meanwhile (RevealSpotlight "hold"); the event is
+	#still listed in the log)
 
 static func _plain(bbcode: String) -> String:
 	var regex = RegEx.new()
@@ -104,10 +84,19 @@ static func _plain(bbcode: String) -> String:
 	return text.strip_edges()
 
 
+const _COMIC = preload("res://src/wc/ComicTheme.gd")
 func _init():
 	self.visible = false
+
+#the comic look (ComicTheme): its panels and buttons given shared boxes
+#(same margins as before: nothing moves; its fonts and text untouched)
+func _comic_style() -> void:
+	_COMIC.style_event_panel(control)
+	#(its collapse tab: a quiet navy strip, not a big blue button)
+	get_node("%Button").add_stylebox_override("normal", _COMIC.toggle_box(false))
 # Called when the node enters the scene tree for the first time.
 func _ready():
+	_comic_style()
 	load_text()
 	if !text_loaded:
 		force_close()

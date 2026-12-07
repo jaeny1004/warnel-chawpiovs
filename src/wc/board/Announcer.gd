@@ -59,6 +59,7 @@ const _script_name_to_function:={
 	"choices_menu": "choices_menu",
 	"black_cover" : "black_cover",
 	"reveal_spotlight": "reveal_spotlight",
+	"villain_banner": "villain_banner",
 }
 
 func add_child_to_board(child, details = {}):
@@ -518,7 +519,9 @@ func _spotlight_revealed_card(stack_object) -> bool:
 			if card != gameData.get("_current_encounter"):
 				return false
 		"boost_card_revealed":
-			card = stack_object.get_owner()
+			return _spotlight_boost(stack_object)
+		"enemy_would_attack", "enemy_would_scheme":
+			return _villain_banner(stack_object)
 		_:
 			return _spotlight_effect_source(stack_object)
 	if !is_instance_valid(card) or !card.is_faceup:
@@ -535,6 +538,50 @@ func _spotlight_revealed_card(stack_object) -> bool:
 	}
 	ongoing_announces.append(announce)
 	return true
+
+#a boost card turned face up: with a boost ability that applies (the
+#engine runs its "boost" scripts: enemy_boost_activity), shown big with
+#"Boost effect" above it; with its boost icons only, shown small next to
+#its enemy (RevealSpotlight "compact"). Both with "+N BOOST" (its icons)
+func _spotlight_boost(stack_object) -> bool:
+	var card = stack_object.get_owner()
+	if !is_instance_valid(card) or !card.is_faceup:
+		return false
+	var spotlight = get_reveal_spotlight()
+	if !spotlight:
+		return false
+	var enemy = card.get("current_host_card")
+	var options = {"badge": boost_badge(card)}
+	var caption = ""
+	#(UI 3-10: no line above a boost card: the card and its "+N BOOST")
+	if has_boost_ability(card, enemy):
+		pass
+	else:
+		options["compact"] = true
+		options["near"] = enemy
+	var announce = {
+		"announce": "reveal_spotlight",
+		"object": stack_object,
+		"is_blocking": true,
+		"storage": {"request": spotlight.request(card, caption, options)},
+		"current_delta": 0.0,
+	}
+	ongoing_announces.append(announce)
+	return true
+
+#the boost ability the engine will run for this card (its "boost"
+#scripts), unless the enemy's activity skips it
+static func has_boost_ability(card, enemy) -> bool:
+	if !card.retrieve_scripts("boost"):
+		return false
+	if is_instance_valid(enemy) and enemy.get("activity_script") and enemy.activity_script.has_method("has_tag"):
+		if enemy.activity_script.has_tag("skip_boost_ability"):
+			return false
+	return true
+
+static func boost_badge(card) -> String:
+	var icons = card.get_property("boost", 0, true)
+	return "+%d BOOST" % (int(icons) if icons else 0)
 
 #a villain / main scheme effect starting (its When Revealed, the scenario
 #setup): its card is shown big first, with what the effect is, and the
@@ -563,7 +610,9 @@ func _spotlight_effect_source(stack_object) -> bool:
 	var spotlight = get_reveal_spotlight()
 	if !spotlight:
 		return false
-	var caption = effect_caption(card, str(sceng.trigger))
+	#(UI 3-10: no line above the card saying why it is shown: the card
+	#itself, then what it does; the log keeps the source)
+	var caption = ""
 	_effect_source = {"card": card, "object": stack_object, "caption": caption, "until": 0}
 	if !_effect_signal_hooked:
 		_effect_signal_hooked = true
@@ -602,7 +651,47 @@ func _on_effect_result(card, details) -> void:
 		return
 	var spotlight = get_reveal_spotlight()
 	if spotlight:
-		spotlight.request(card, tr("Put into play by %s") % _short_name(source))
+		#(UI 3-9: no "put into play by ..." line: the card is shown alone; its
+		#source stays in the log)
+		spotlight.request(card)
+
+#a villain about to attack / scheme (UI 3-10): its big comic banner
+#(VillainBanner), waited for as a revealed card is. A minion: nothing (its
+#arrow, its scheme effects). Once per stack event
+func _villain_banner(stack_object) -> bool:
+	var villain = stack_object.get_owner()
+	if !is_instance_valid(villain) or villain.get_property("type_code", "") != "villain":
+		return false
+	var layer = get_notification_layer()
+	var banner = layer.get_node_or_null("VillainBanner") if layer else null
+	if !banner:
+		return false
+	var action = "attack" if stack_object.get_first_task_name() == "enemy_would_attack" else "scheme"
+	#(the target: the engine's activation going on, set just before)
+	var target = null
+	var info = gameData.get("display_enemy_action")
+	if info is Dictionary and info.get("enemy") == villain:
+		target = info.get("target")
+	var announce = {
+		"announce": "villain_banner",
+		"object": stack_object,
+		"is_blocking": true,
+		"storage": {"banner": banner.play(villain, action, target)},
+		"current_delta": 0.0,
+	}
+	ongoing_announces.append(announce)
+	return true
+
+func process_villain_banner(announce) -> bool:
+	var layer = get_notification_layer()
+	var banner = layer.get_node_or_null("VillainBanner") if layer else null
+	return banner != null and banner.is_playing(announce["storage"]["banner"])
+
+func cleanup_villain_banner(announce):
+	var layer = get_notification_layer()
+	var banner = layer.get_node_or_null("VillainBanner") if layer else null
+	if banner:
+		banner.stop(announce["storage"]["banner"])
 
 func get_reveal_spotlight():
 	var layer = get_notification_layer()
@@ -862,19 +951,8 @@ func _stack_interrupt(stack_object, mode = GlobalScriptStack.InterruptMode.NONE)
 				var scene = announce.get("storage", {}).get("scene")
 				if is_instance_valid(scene) and scene.has_method("set_compact"):
 					scene.set_compact(true)
-	call_deferred("_hint_interrupt_controls")
-
-#"Right click or Esc: give up the interrupt", when the choice is this
-#player's (see UICancelRouter)
-func _hint_interrupt_controls():
-	var router = null
-	if cfc.NMAP.has("board") and is_instance_valid(cfc.NMAP.board):
-		router = cfc.NMAP.board.get_node_or_null("UICancelRouter")
-	if !router or !router._hero_phase_that_can_pass():
-		return
-	var layer = get_notification_layer()
-	if layer:
-		layer.hint(tr("Right click or Esc: give up the interrupt"))
+	#(no "right click or Esc" line: the controls aren't spelled out, a right
+	#click / Esc still gives up the interrupt, see UICancelRouter)
 
 func init_generic_stack_display(stack_object, show_ok):
 

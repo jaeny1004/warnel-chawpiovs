@@ -1551,6 +1551,12 @@ func current_enemy_finished():
 	var attacker_data = get_current_attacker_data()
 	var enemy = attacker_data.get("subject", null)	
 	var _pop = attackers.pop_front()
+	#the activation is over: its activity script too. A normal attack /
+	#scheme already cleared it; an activation prevented (Webbed Up: its
+	#"enemy_initiates_attack" deleted) or stopped early kept the placeholder
+	#set before "enemy_would_...", and the enemy looked as if still attacking
+	if is_instance_valid(enemy) and enemy.get("activity_script"):
+		enemy.set_activity_script(null)
 
 	scripting_bus.emit_signal("enemy_activation_finished", enemy, {})
 	#cfc._rpc(self,"remove_client_status")

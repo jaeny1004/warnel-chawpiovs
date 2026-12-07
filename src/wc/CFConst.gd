@@ -236,7 +236,9 @@ const CostsState := {
 	"DECREASED": Color(0.5, 1, 0,0 ) * 1.3, #alpha zero
 	"OK": Color(0, 0.5, 1) * 1.3,
 	"OK_NO_MOUSE": Color(0, 0, 1) * 1.2,	
-	"OK_INTERRUPT": Color(0, 1, 0) * 1.3,	
+	#(a chance to interrupt / respond: a faint gold outline, the card's "!"
+	#says the rest, see AbilityAlert.gd)
+	"OK_INTERRUPT": Color(1, 0.85, 0.35, 0.35),	
 	"CACHE_INVALID": Color(1, 1, 1, 0), #alpha zero
 }
 # This is used when filling in card property labels in [Card].setup()
