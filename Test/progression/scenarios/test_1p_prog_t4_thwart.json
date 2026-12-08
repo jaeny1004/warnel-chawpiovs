@@ -1,0 +1,70 @@
+{
+ "_comments": "basic thwart: 1 threat removed",
+ "init": {
+  "phase": "PLAYER_TURN",
+  "heroes": [
+   {
+    "herodeckdata": {
+     "hero": "Spider-Man"
+    }
+   }
+  ],
+  "board": {
+   "villain": [
+    {
+     "card": "01094"
+    }
+   ],
+   "schemes": [
+    {
+     "card": "01097b",
+     "tokens": {
+      "threat": 4
+     }
+    }
+   ],
+   "deck1": [
+    {
+     "card": "Backflip"
+    },
+    {
+     "card": "Backflip"
+    },
+    {
+     "card": "Backflip"
+    }
+   ],
+   "identity1": [
+    {
+     "card": "Spider-Man"
+    }
+   ],
+   "hand1": [
+    {
+     "card": "Jessica Jones"
+    }
+   ]
+  }
+ },
+ "actions": [
+  {
+   "type": "activate",
+   "value": "Spider-Man",
+   "hero": 1
+  },
+  {
+   "type": "choose",
+   "value": "thwart",
+   "hero": 1
+  },
+  {
+   "type": "target",
+   "value": "01097b",
+   "hero": 1
+  }
+ ],
+ "end": {
+  "phase": "PLAYER_TURN",
+  "board": {}
+ }
+}

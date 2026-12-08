@@ -644,6 +644,10 @@ func play_card(script: ScriptTask) -> int:
 		retcode =  move_card_to_board(script)
 	
 			
+	#progression: a card really played (not a dry run, not put into play by an
+	#effect, not paid as a resource)
+	if retcode != CFConst.ReturnCode.FAILED:
+		cfc.progression.record_card_played(card_to_play)
 	scripting_bus.emit_signal_on_stack("card_played", card_to_play, {"from": from, "from_controller": from_controller })		
 	scripting_bus.emit_signal_on_stack(type_code + "_played", card_to_play, {"from": from, "from_controller": from_controller })
 	return retcode	
@@ -1336,8 +1340,11 @@ func receive_damage(script: ScriptTask) -> int:
 			amount+= excess_damage_boost
 			excess_damage += excess_damage_boost
 			
+		var damage_before = card.tokens.get_token_count("damage")
 		retcode = card.tokens.mod_token("damage",
 				amount,false,costs_dry_run(), tags)	
+		#progression: the damage really added (not the attack value)
+		cfc.progression.record_damage(attacker, card, card.tokens.get_token_count("damage") - damage_before, tags)
 		if amount:
 			var hint_str = str(amount)
 			if "overkill_splash" in tags and !"attack" in tags:
@@ -3151,7 +3158,11 @@ func remove_threat(script: ScriptTask) -> int:
 		amount = 0		
 	
 	for card in script.subjects:
+		var threat_before = card.tokens.get_token_count("threat") if card.tokens else 0
 		var amount_removed = card.remove_threat(amount, script)
+		#progression: the threat really removed (crisis / protected: none)
+		if card.tokens:
+			cfc.progression.record_threat_removed(thwarter, threat_before - card.tokens.get_token_count("threat"))
 		if amount_removed:
 			retcode = CFConst.ReturnCode.CHANGED
 

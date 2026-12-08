@@ -1,0 +1,71 @@
+{
+ "_comments": "For Justice! (event, remove 3 threat)",
+ "init": {
+  "phase": "PLAYER_TURN",
+  "heroes": [
+   {
+    "herodeckdata": {
+     "hero": "Spider-Man"
+    }
+   }
+  ],
+  "board": {
+   "villain": [
+    {
+     "card": "01094"
+    }
+   ],
+   "schemes": [
+    {
+     "card": "01097b",
+     "tokens": {
+      "threat": 4
+     }
+    }
+   ],
+   "deck1": [
+    {
+     "card": "Backflip"
+    },
+    {
+     "card": "Backflip"
+    },
+    {
+     "card": "Backflip"
+    }
+   ],
+   "identity1": [
+    {
+     "card": "Spider-Man"
+    }
+   ],
+   "hand1": [
+    {
+     "card": "For Justice!"
+    },
+    {
+     "card": "Jessica Jones"
+    },
+    {
+     "card": "MockingBird"
+    }
+   ]
+  }
+ },
+ "actions": [
+  {
+   "type": "play",
+   "value": "For Justice!",
+   "hero": 1
+  },
+  {
+   "type": "target",
+   "value": "01097b",
+   "hero": 1
+  }
+ ],
+ "end": {
+  "phase": "PLAYER_TURN",
+  "board": {}
+ }
+}

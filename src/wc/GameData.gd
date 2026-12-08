@@ -178,6 +178,8 @@ func start_game():
 	
 	_game_started = true
 	_game_over = ""
+	#progression: the records of this battle start here
+	cfc.progression.begin_battle()
 
 	remote_load_finalize()
 
@@ -342,11 +344,13 @@ func end_game(result:String):
 		the_hand.visible = false
 		
 	var game_over_screen = _GAME_OVER_SCENE.instance()
+	#progression: the battle is added to the progress (once), unlocks given
+	var outcome = cfc.progression.finish_battle(_game_over)
 	match _game_over:
 		"victory":
-			game_over_screen.victory()
+			game_over_screen.victory(outcome)
 		"defeat":
-			game_over_screen.defeat()
+			game_over_screen.defeat(outcome)
 			
 	init_save_folder()
 	cleanup_post_game()	
@@ -3483,6 +3487,12 @@ func save_gamedata() -> Dictionary:
 
 func save_gamedata_to_file(path):
 	var savedata = save_gamedata()
+	#the battle's progression records at this point (a load / rollback comes
+	#back to them: nothing counted twice). Not in save_gamedata(): the
+	#clients compare that one (desync check)
+	var progression_state = cfc.progression.save_state()
+	if progression_state and savedata:
+		savedata["progression"] = progression_state
 	var json = JSON.print(savedata, "\t")
 	var file = File.new()
 	file.open(path, File.WRITE)
@@ -3575,6 +3585,8 @@ remotesync func remote_load_gamedata(json_data:Dictionary):
 	
 	cfc.set_game_paused(previous_pause_state)
 	assign_starting_hero()
+	#progression: the battle and its records as saved
+	cfc.progression.on_game_loaded(json_data)
 	_is_engine_ready = true	
 	
 func remote_load_finalize():

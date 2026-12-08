@@ -1,0 +1,13 @@
+{
+	"_comment": "Unlock rules of the game (see docs/PROGRESSION_SYSTEM.md). unlock_mode legacy_adventure: the former Adventure Mode rules (random hero / next villain after a victory); the challenges below are not given in that mode. initial_content: the current Adventure Mode defaults (Spider-Man, Rhino), given once, never taken back.",
+	"schema_version": 1,
+	"unlock_mode": "legacy_adventure",
+	"ownership_enforced": false,
+	"initial_content": {
+		"heroes": ["01001a"],
+		"scenarios": ["01097"],
+		"cards": [],
+		"card_packs": []
+	},
+	"challenges": []
+}

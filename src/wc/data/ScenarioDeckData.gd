@@ -853,13 +853,20 @@ func get_encounter_deck():
 # Adventure mode functions
 #
 
+#the unlock records are in the progress data (cfc.progression), no longer in
+#the settings; the keys name the same legacy lists
 static func _get_corrected_scenario_ids(settings_key = "unlocked_villains"):
-	var _unlocked_scenarios_ids = cfc.game_settings.get(settings_key, [])
+	var _unlocked_scenarios_ids = []
+	match settings_key:
+		"unlocked_villains":
+			_unlocked_scenarios_ids = cfc.progression.get_unlocked_scenario_ids_raw()
+		"villains_used_for_unlocks":
+			_unlocked_scenarios_ids = cfc.progression.legacy_villains_used_for_unlocks()
 
 	var unlocked_scenarios_ids = []
 	for key in _unlocked_scenarios_ids:
 		key = _get_corrected_scheme_card_id(key)
-		if !key:
+		if !key or key in unlocked_scenarios_ids:
 			continue
 		unlocked_scenarios_ids.append(key)
 	
@@ -872,11 +879,15 @@ static func get_unlocked_scenarios():
 	if !cfc.is_adventure_mode():
 		return all_scenarios
 	
+	#developer tools: every villain allowed for now (nothing recorded)
+	if cfc.progression.dev_get_allow_all().get("scenarios", false):
+		return all_scenarios
+	
 	var unlocked_scenarios_ids = _get_corrected_scenario_ids()
 	
 	if !unlocked_scenarios_ids:
 		var _scenario_id = adventure_unlock_next_scenario()
-		unlocked_scenarios_ids = cfc.game_settings.get("unlocked_villains", [])
+		unlocked_scenarios_ids = _get_corrected_scenario_ids()
 	
 	return unlocked_scenarios_ids
 
@@ -889,25 +900,7 @@ static func get_locked_scenarios():
 	return result
 
 static func adventure_unlock_next_scenario():
-	if !cfc.game_settings.has("unlocked_villains"):
-		cfc.game_settings["unlocked_villains"] = []
-		
-	var unlocked_scenario_ids = _get_corrected_scenario_ids()
-
-		
-	var all_scenario_ids = 	all_scenarios.duplicate()
-	for scenario_id in unlocked_scenario_ids:
-		all_scenario_ids.erase(scenario_id)
-
-	#nothing left to unlock
-	if !all_scenario_ids:
-		return ""
-		
-#	var selected_scenario_id = all_scenario_ids[randi() % all_scenario_ids.size()]
-	var selected_scenario_id = all_scenario_ids[0]
-	cfc.game_settings["unlocked_villains"].append(selected_scenario_id)
-	cfc.save_settings()
-	return selected_scenario_id	
+	return cfc.progression.legacy_unlock_next_scenario_now()
 
 
 #

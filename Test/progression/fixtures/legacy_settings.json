@@ -1,0 +1,13 @@
+{
+	"_comments": "settings.json of a player of the previous versions (Adventure Mode unlocks only): migrated to progress.json at the first start of the tests. dont_show_msg: the Rhino scenario text not shown (it would stop the TestSuite)",
+	"load_cards_online": false,
+	"lang": "en",
+	"dont_show_msg": {"scenario_description_01097a": true},
+	"adventure_mode": true,
+	"unlocked_heroes": ["01001a", "01019a", "22001a"],
+	"unlocked_villains": ["01097"],
+	"hero_victories": {"01001a": 1},
+	"heroes_used_for_unlocks": {"01001a": true},
+	"villain_defeats": {"01097a": 1},
+	"villains_used_for_unlocks": {}
+}

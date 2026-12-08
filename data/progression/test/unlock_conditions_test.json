@@ -1,0 +1,80 @@
+{
+	"_comment": "TEST ONLY: examples to check the progression system. Loaded by the developer tools / automated tests (ProgressionManager.dev_load_definitions), never by the game. The heroes, rewards and numbers here are not game design.",
+	"schema_version": 1,
+	"unlock_mode": "challenges",
+	"ownership_enforced": false,
+	"initial_content": {
+		"heroes": ["01001a"],
+		"scenarios": ["01097a"],
+		"cards": [],
+		"card_packs": []
+	},
+	"challenges": [
+		{
+			"id": "test_first_victory",
+			"title_key": "CHALLENGE_TEST_FIRST_VICTORY",
+			"description_key": "CHALLENGE_TEST_FIRST_VICTORY_DESC",
+			"condition": {"type": "counter", "metric": "games_won", "scope": "cumulative", "operator": "gte", "target": 1},
+			"rewards": [{"type": "hero", "id": "01010a"}]
+		},
+		{
+			"id": "test_three_victories",
+			"title_key": "CHALLENGE_TEST_THREE_VICTORIES",
+			"description_key": "CHALLENGE_TEST_THREE_VICTORIES_DESC",
+			"condition": {"type": "counter", "metric": "games_won", "scope": "cumulative", "operator": "gte", "target": 3},
+			"rewards": [{"type": "scenario", "id": "01116a"}]
+		},
+		{
+			"id": "test_events_10",
+			"title_key": "CHALLENGE_TEST_EVENTS_10",
+			"description_key": "CHALLENGE_TEST_EVENTS_10_DESC",
+			"condition": {"type": "counter", "metric": "event_cards_played", "scope": "cumulative", "operator": "gte", "target": 10},
+			"rewards": [{"type": "card_pack", "id": "cap"}]
+		},
+		{
+			"id": "test_allies_2_in_one_battle",
+			"title_key": "CHALLENGE_TEST_ALLIES_BATTLE",
+			"description_key": "CHALLENGE_TEST_ALLIES_BATTLE_DESC",
+			"condition": {"type": "counter", "metric": "ally_cards_played", "scope": "battle", "operator": "gte", "target": 2},
+			"rewards": [{"type": "card", "id": "03002"}]
+		},
+		{
+			"id": "test_upgrades_10",
+			"title_key": "CHALLENGE_TEST_UPGRADES_10",
+			"description_key": "CHALLENGE_TEST_UPGRADES_10_DESC",
+			"condition": {"type": "counter", "metric": "upgrade_cards_played", "scope": "cumulative", "operator": "gte", "target": 10},
+			"rewards": [{"type": "hero", "id": "01019a"}]
+		},
+		{
+			"id": "test_defeat_rhino",
+			"title_key": "CHALLENGE_TEST_DEFEAT_RHINO",
+			"description_key": "CHALLENGE_TEST_DEFEAT_RHINO_DESC",
+			"condition": {"type": "villain_defeated", "scenario_id": "01097a"},
+			"rewards": [
+				{"type": "scenario", "id": "01137a"},
+				{"type": "hero", "id": "01029a"},
+				{"type": "card", "id": "01002"}
+			]
+		},
+		{
+			"id": "test_expert_victory",
+			"title_key": "CHALLENGE_TEST_EXPERT_VICTORY",
+			"description_key": "CHALLENGE_TEST_EXPERT_VICTORY_DESC",
+			"condition": {"type": "all", "conditions": [
+				{"type": "result", "result": "victory"},
+				{"type": "difficulty", "difficulty": "expert"}
+			]},
+			"rewards": [{"type": "hero", "id": "01040a"}]
+		},
+		{
+			"id": "test_big_hit_or_thwart",
+			"title_key": "CHALLENGE_TEST_BIG_HIT_OR_THWART",
+			"description_key": "CHALLENGE_TEST_BIG_HIT_OR_THWART_DESC",
+			"condition": {"type": "any", "conditions": [
+				{"type": "counter", "metric": "max_attack_damage", "scope": "battle", "operator": "gte", "target": 8},
+				{"type": "counter", "metric": "threat_removed", "scope": "battle", "operator": "gte", "target": 5}
+			]},
+			"rewards": [{"type": "card_pack", "id": "core"}]
+		}
+	]
+}

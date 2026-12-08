@@ -1308,8 +1308,8 @@ const DEFAULT_SETTINGS:= {
 	'server': 'https://wololo.net/',
 	'notifications_level': 'normal',
 	'adventure_mode': true,
-	'unlocked_heroes': ["01001a"], #default unlocked character
-	'unlocked_villains': ["01097"], #default unlocked villain
+	#the unlocks (and their defaults: Spider-Man, Rhino) are in the progress
+	#data: user://progress.json, res://data/progression/unlock_conditions.json
 	'enable_beta_sets': false,
 	
 }

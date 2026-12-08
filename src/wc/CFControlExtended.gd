@@ -80,6 +80,8 @@ signal locale_changed(new_locale)
 
 #adds a Hangul fallback to the game's fonts, see _ready()
 var korean_font_fallback = null
+#unlocks, collection, play records, challenges (user://progress.json)
+var progression = null
 
 func _ready():
 	TEXT_BOX_KEYWORDS = CFConst.AUTO_KEYWORDS.keys() + CFConst.EXTRA_TEXT_BOX_KEYWORDS
@@ -89,6 +91,9 @@ func _ready():
 	korean_font_fallback = preload("res://src/wc/KoreanFontFallback.gd").new()
 	korean_font_fallback.name = "KoreanFontFallback"
 	add_child(korean_font_fallback)
+	progression = preload("res://src/wc/progression/ProgressionManager.gd").new()
+	progression.name = "Progression"
+	add_child(progression)
 	
 	
 #workers of a parallel test run share the settings file: never write it
@@ -257,10 +262,15 @@ func get_unlocked_heroes():
 	if !is_adventure_mode():
 		return idx_hero_to_deck_ids
 	
-	var unlocked_hero_ids = game_settings.get("unlocked_heroes", [])
+	#the unlocks live in the progress data (cfc.progression), not the settings
+	var unlocked_hero_ids = []
+	for hero_id in idx_hero_to_deck_ids:
+		if progression.is_hero_usable(hero_id):
+			unlocked_hero_ids.append(hero_id)
 	if !unlocked_hero_ids:
-		var _hero_id = adventure_unlock_random_hero()
-		unlocked_hero_ids = game_settings.get("unlocked_heroes", [])
+		var hero_id = adventure_unlock_random_hero()
+		if hero_id:
+			unlocked_hero_ids.append(hero_id)
 	
 	var result = {}
 	for hero_id in unlocked_hero_ids:
@@ -278,24 +288,8 @@ func get_locked_heroes():
 	
 
 
-
 func adventure_unlock_random_hero():
-	if !game_settings.has("unlocked_heroes"):
-		game_settings["unlocked_heroes"] = []
-		
-	var unlocked_hero_ids = game_settings.get("unlocked_heroes", [])
-	var all_hero_ids = 	idx_hero_to_deck_ids.keys().duplicate()
-	for hero_id in unlocked_hero_ids:
-		all_hero_ids.erase(hero_id)
-
-	#nothing left to unlock
-	if !all_hero_ids:
-		return ""
-		
-	var random_hero_id = all_hero_ids[randi() % all_hero_ids.size()]
-	game_settings["unlocked_heroes"].append(random_hero_id)
-	save_settings()
-	return random_hero_id
+	return progression.legacy_unlock_random_hero_now()
 	
 
 
@@ -2534,6 +2528,8 @@ func _notification(what):
 func quit_game() -> void:	
 	.quit_game()
 	gameData.cleanup_post_game()
+	if progression:
+		progression.on_game_closed()
 
 	# Main was only queue_free()'d: its cards (and their detached nodes) are
 	# still alive at this point, so printing now lists every card in a pile.
