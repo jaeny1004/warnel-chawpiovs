@@ -6,7 +6,10 @@ extends Panel
 # The time it takes to switch from one menu tab to another
 const menu_switch_time = 0.35
 
-onready var v_buttons := $CenterContainer/VBox/VButtons
+const ContinueGame = preload("res://src/wc/menus/ContinueGame.gd")
+
+onready var v_buttons := $Main/CenterContainer/VBox/VButtons
+onready var right_info := get_node("%RightInfo")
 onready var exit_button := get_node("%Exit")
 onready var v_folder_label := get_node("%FolderLabel")
 onready var main_title :=  get_node("%MainTitle")
@@ -44,19 +47,22 @@ func _ready() -> void:
 	#windowed on the command line (--windowed, --resolution: tests) stays so
 	if cfc.game_settings.get("fullscreen", false):
 		cfc.set_fullscreen(true)
-	
+	#the displayed name (the internal name "WC" and user:// are unchanged)
+	OS.set_window_title(CFConst.DISPLAY_NAME)
 
-	
+	#(the language and full screen choices are in Settings: OptionsMenu)
 	var user_locale = cfc.get_setting("lang").to_lower()
 	if user_locale:
-		var options:OptionButton = get_node("%LangButton")
-		for i in options.get_item_count():
-			if options.get_item_text(i).to_lower() == user_locale:
-				options.select(i)
 		TranslationServer.set_locale(cfc.get_setting("lang"))
 		if user_locale != "en":
 			cfc.load_card_translations()		
-		
+	_apply_texts()
+	cfc.connect("locale_changed", self, "_on_locale_changed")
+	$DeveloperMenu.connect("run_tests_requested", self, "_on_Tests_pressed")
+	$DeveloperMenu.connect("allow_all_changed", self, "_update_dev_indicator")
+	#a deck editor opened from the team selection doesn't come back there any more
+	gameData.deck_editor_return = {}
+
 	gameData.disconnect_from_network()
 	gameData.sanity_cleanup()	
 	create_default_folders()
@@ -64,9 +70,6 @@ func _ready() -> void:
 	_hide_buttons()	
 	exit_button.visible = true
 	exit_button.grab_focus()
-
-	if gamepadHandler.is_controller_input() or !cfc.game_settings.get("can_toggle_fullscreen", true):
-			get_node("%FullscreenCheck").visible = false
 
 	if gamepadHandler.is_controller_input():
 		#disabling options not compatible with gamepad
@@ -81,6 +84,8 @@ func _ready() -> void:
 		get_node("%LinkButton").visible = false
 		
 	init_button_signals(v_buttons)
+	init_button_signals(get_node("%Developer"))
+	init_button_signals(get_node("%Credits"))
 	# warning-ignore:return_value_discarded
 	resize()
 	_loading_text_prefix = "Loading Card Definitions - "
@@ -113,6 +118,57 @@ func process_menu_command():
 			var subpage = 	gameData.menu_command.get("subpage", "")
 			show_options(subpage)
 	gameData.menu_command = {}		
+
+# the texts of the buttons added in UI 4-2-2: the translation key, or English
+# while the translation files don't have it yet
+const TEXTS := {
+	"SinglePlayer": ["BTN_NEW_GAME", "New Game"],
+	"Continue": ["BTN_CONTINUE", "Continue"],
+	"Collection": ["BTN_COLLECTION", "Collection"],
+	"Options": ["BTN_SETTINGS", "Settings"],
+	"Developer": ["BTN_DEVELOPER", "Developer"],
+	"SubtitleLabel": ["MENU_UNOFFICIAL_NOTICE", "Unofficial fan-made digital version"],
+}
+
+static func translated(key: String, english: String) -> String:
+	var text = TranslationServer.translate(key)
+	return english if text == key else text
+
+func _apply_texts():
+	for node_name in TEXTS:
+		get_node("%" + node_name).text = translated(TEXTS[node_name][0], TEXTS[node_name][1])
+
+func _on_locale_changed(_locale):
+	_apply_texts()
+	_update_dev_indicator()
+
+func _dev_available() -> bool:
+	return cfc.progression != null and cfc.progression.dev_is_available()
+
+# the developer "allow all" (temporary, never saved) shown on the menu
+func _update_dev_indicator():
+	var indicator = get_node("%DevIndicator")
+	var allowed = []
+	if _dev_available() and cfc.progression.dev_allow_all_active():
+		var names = {"heroes": "heroes", "scenarios": "villains", "cards": "cards"}
+		var allow = cfc.progression.dev_get_allow_all()
+		for kind in names:
+			if allow.get(kind, false):
+				allowed.append(names[kind])
+	indicator.visible = !allowed.empty() and cfc.all_loaded
+	indicator.text = "DEV: ALL " + PoolStringArray(allowed).join(" / ").to_upper() + " (TEMPORARY)"
+
+# the progress data was rebuilt after an unreadable progress.json (see
+# docs/PROGRESSION_SYSTEM.md, 2). The notice itself is for the data
+# management settings (UI 4-2-6): here it is only read, never acknowledged
+# (pending_notice stays true), nothing is deleted
+func _progress_recovery_notice() -> Dictionary:
+	if !cfc.progression:
+		return {}
+	var status = cfc.progression.get_recovery_status()
+	if status.get("pending_notice", false):
+		print("[progression] recovery notice pending: " + str(status.get("status", "")))
+	return status
 
 func set_info_text(msg):
 	v_folder_label.text = msg
@@ -157,7 +213,8 @@ func display_folder_info():
 	if "music.zip" in stats["file_name"] and stats["downloaded_percent"] < 100:	
 		set_info_text("Downloading Music/Sfx")
 		return		
-	if cfc.game_settings.get("hide_folder_label", false):
+	#the user folder: developers only (also in Settings > Advanced Settings)
+	if cfc.game_settings.get("hide_folder_label", false) or !_dev_available():
 		v_folder_label.text = " "
 	else:	
 		v_folder_label.text = "user folder:" + ProjectSettings.globalize_path("user://")
@@ -217,15 +274,22 @@ func download_database():
 
 
 
+# which main menu entries a player sees (docs/MENU_SYSTEM.md)
+func _button_allowed(button_name: String) -> bool:
+	match button_name:
+		"Continue":
+			#no reliable autosave yet: never offered (menus/ContinueGame.gd)
+			return ContinueGame.has_continue()
+		"Multiplayer":
+			return !cfc.get_internal_setting("disable_multiplayer")
+		"Collection", "Developer":
+			#not for players yet: the developer menu / a preview of the collection
+			return _dev_available()
+	return true
+
 func _recursive_visible_buttons(node, value = true):
 	if node.has_signal('pressed'):			
-		node.visible = value	
-
-	if node.name == "Multiplayer" and cfc.get_internal_setting("disable_multiplayer"):
-		node.visible = false
-	
-	if node.name == "Tests" and !OS.has_feature("editor") and !OS.is_debug_build():
-		node.visible = false
+		node.visible = value and _button_allowed(node.name)
 
 	for child in node.get_children():
 		_recursive_visible_buttons(child, value)
@@ -233,10 +297,15 @@ func _recursive_visible_buttons(node, value = true):
 func _hide_buttons():
 	#activate the interface buttons after download is finished
 	_recursive_visible_buttons(v_buttons, false)
+	for button_name in ["Developer", "Credits"]:
+		get_node("%" + button_name).visible = false
 	
 func _show_buttons():
 	#activate the interface buttons after download is finished
 	_recursive_visible_buttons(v_buttons)
+	for button_name in ["Developer", "Credits"]:
+		var button = get_node("%" + button_name)
+		button.visible = _button_allowed(button_name)
 
 	cfc.default_button_focus(v_buttons)
 	
@@ -247,18 +316,21 @@ func _all_downloads_completed():
 	_show_buttons()
 	display_folder_info()
 
-	main_title.text = "WARNEL CHAWPIOVS"
-	main_title.visible = false
+	#text logo until the final logo (the old title pictures are kept, unused)
+	main_title.text = CFConst.DISPLAY_NAME.to_upper()
+	main_title.visible = true
+	get_node("%SubtitleLabel").visible = true
 
 #	texture_rect.rect_size = Vector2(50,50)
 #	texture_rect.rect_scale = Vector2(0.5,0.5)
 #	texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	texture_rect.visible = true
 #	texture_rect.get_parent().rect_min_size = texture_rect.rect_size * texture_rect.rect_scale
 #	texture_rect.get_parent().rect_size = texture_rect.rect_size * texture_rect.rect_scale
 	cfc.all_loaded = true
 	get_node("%VersionLabel").text = "v. " + CFConst.GAME_VERSION + " (" + str(cfc.count_unique_cards()) +" cards)"
 	gameData.play_music("menu")
+	_update_dev_indicator()
+	var _recovery = _progress_recovery_notice()
 	check_for_new_release()
 
 	#test suite requested from the command line (see TestShards.gd)
@@ -386,8 +458,6 @@ func load_cards_database():
 	start_images_dl()
 
 func _process(delta):
-	get_node("%FullscreenCheck").pressed = OS.window_fullscreen
-	
 	var dl_info = get_node("%DownloadInfo")
 	var dl_stats = gameData.cardImageDownloader.get_stats()
 	if dl_stats.get("high_priority_error_msg"):
@@ -438,9 +508,17 @@ func _one_download_completed():
 
 func on_button_pressed(_button_name : String) -> void:
 	match _button_name:
+		"Continue":
+			var _started = ContinueGame.start()
 		"SinglePlayer":
+			#NEW GAME: the single player team selection (heroes, decks, villain)
 			# warning-ignore:return_value_discarded
 			next_scene(CFConst.PATH_CUSTOM + 'lobby/TeamSelection.tscn')
+		"Collection":
+			if _dev_available():
+				get_tree().change_scene(CFConst.PATH_CUSTOM + 'menus/CollectionMenu.tscn')
+		"Developer":
+			$DeveloperMenu.show_me($Main)
 		"Multiplayer":		
 			get_tree().change_scene(CFConst.PATH_CUSTOM + 'menus/MultiplayerMenu1.tscn')
 		"DeckBuilder":		
@@ -459,7 +537,7 @@ func on_button_pressed(_button_name : String) -> void:
 				exit()
 
 func show_options(subpage = ""):
-	$OptionsMenu.show_me($CenterContainer, subpage)
+	$OptionsMenu.show_me($Main, subpage)
 
 func exit():
 	get_tree().quit()
@@ -474,24 +552,24 @@ func resize():
 #	if stretch_mode != SceneTree.STRETCH_MODE_VIEWPORT:
 #		return	
 	var target_size = get_viewport().size / cfc.screen_scale
-	if target_size.x > CFConst.LARGE_SCREEN_WIDTH:
+	if target_size.x > CFConst.LARGE_SCREEN_WIDTH and texture_rect.visible:
 		#loading a higher res title screen
 		texture_rect.texture = load("res://assets/icons/title.png")
 		texture_rect.rect_min_size = Vector2(1616, 604)
 		texture_rect.rect_size = texture_rect.rect_min_size
 
 
-	v_folder_label.rect_min_size.x = target_size.x - 450
+	#(the footer: status / errors on the left, fills what the links leave)
+	v_folder_label.rect_min_size.x = 600
 	self.margin_right = target_size.x
 	self.margin_bottom = target_size.y
 	self.rect_size = target_size
-	$CenterContainer.rect_size = target_size
-	$CenterContainer/LoadingPanel/ColorRect.rect_min_size = target_size
-#	$CenterContainer/LoadingPanel/Panel.rect_min_size = target_size
-	$CenterContainer/LoadingPanel/ColorRect.rect_size = target_size
-#	$CenterContainer/LoadingPanel/Panel.rect_size = target_size	
-	$CenterContainer/LoadingPanel.rect_min_size = target_size
-	$CenterContainer/LoadingPanel.rect_size = target_size
+	$Main.rect_size = target_size
+	$Main/CenterContainer.rect_size = target_size
+	$Main/CenterContainer/LoadingPanel/ColorRect.rect_min_size = target_size
+	$Main/CenterContainer/LoadingPanel/ColorRect.rect_size = target_size
+	$Main/CenterContainer/LoadingPanel.rect_min_size = target_size
+	$Main/CenterContainer/LoadingPanel.rect_size = target_size
 
 func _file_downloaded(url, filename):
 	if "music.zip" in url:
@@ -504,20 +582,11 @@ func _on_FolderLabel_meta_clicked(meta):
 	OS.shell_open(str(meta))
 
 
-func _on_FullscreenCheck_toggled(button_pressed):
-	cfc.set_fullscreen(button_pressed)
-
-
 func _on_LinkButton_pressed():
 	OS.shell_open("https://wololo.net/warnel-chawpiovs-changelog/")
 
 
-func _on_OptionButton_item_selected(index):
-	var new_locale = get_node("%LangButton").get_item_text(index).to_lower()
-	cfc.change_locale(new_locale)
-
-
-#if test list exists, runs the test suite single threaded for more visual control,
+#(developer menu) if test list exists, runs the test suite single threaded for more visual control,
 #otherwise
 #runs the sanity test suite in parallel instances (see TestShards.gd)
 func _on_Tests_pressed():

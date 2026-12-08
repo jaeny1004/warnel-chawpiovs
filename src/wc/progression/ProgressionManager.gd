@@ -278,6 +278,8 @@ func begin_battle() -> void:
 	_next_context = ""
 	if cfc._debug:
 		s.tainted = "debug"
+	elif dev_allow_all_active():
+		s.tainted = "developer_allow_all"
 	session = s
 	last_battle_result = {}
 
@@ -754,17 +756,31 @@ func get_session_info() -> Dictionary:
 # variable WC_PROGRESSION_DEV=1 in a debug build). Nothing here writes the
 # real progress: "allow all" lives in memory, the rest uses the sandbox.
 
+# WC_PROGRESSION_DEV=0 hides them in the editor too (to see the player's menus)
 func dev_is_available() -> bool:
-	return OS.is_debug_build() and (OS.has_feature("editor") or OS.get_environment("WC_PROGRESSION_DEV") == "1")
+	var env = OS.get_environment("WC_PROGRESSION_DEV")
+	if env == "0":
+		return false
+	return OS.is_debug_build() and (OS.has_feature("editor") or env == "1")
 
 func dev_set_allow_all(kind: String, allowed: bool) -> bool:
 	if !dev_is_available() or !_dev_allow.has(kind):
 		return false
 	_dev_allow[kind] = allowed
+	#a battle played with content the player doesn't have is never recorded
+	if allowed and session and !session.tainted:
+		session.tainted = "developer_allow_all"
 	return true
 
 func dev_get_allow_all() -> Dictionary:
 	return _dev_allow.duplicate()
+
+# true while any "allow all" toggle is on (menus show it, battles are not recorded)
+func dev_allow_all_active() -> bool:
+	for kind in _dev_allow:
+		if _dev_allow[kind]:
+			return true
+	return false
 
 func _new_sandbox(copy_real: bool):
 	var s = Store.new("")

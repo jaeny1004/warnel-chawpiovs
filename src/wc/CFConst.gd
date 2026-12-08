@@ -1421,6 +1421,10 @@ const SCRIPT_BREAKPOINT_CARD_NAME := "Soaring Acrobatics"
 const SCRIPT_BREAKPOINT_TRIGGER_NAME := "interrupt_thwart_started"
 
 
+# the name shown to the player (main menu title, window title). The internal
+# name stays "WC" (project.godot config/name): it is the user folder
+# (user:// = .../app_userdata/WC) and must not change
+const DISPLAY_NAME := "Marvel Champions"
 const GAME_VERSION := "1.10.0"
 const BUILD_NUMBER := "20261119-1443"
 const VERSION_CHECK_URL := "https://api.github.com/repos/frwololo/warnel-chawpiovs/releases"

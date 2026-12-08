@@ -155,6 +155,10 @@ var _game_started := false
 #data passed to deckbuilder
 var editor_deck_data:= {}
 var menu_command:= {}
+#the deck editor opened from the team selection (single player): where its
+#back button returns, with the team to restore {"hero_id", "callback"}
+#(cleared by the main menu)
+var deck_editor_return:= {}
 
 func stop_game():
 	_game_started = false

@@ -254,9 +254,13 @@ func throttle_process_for_performance():
 #
 # Adventure Mode related functions
 #
+# the unlocks apply to every single player game (UI 4-2-2: no FREE PLAY). The
+# old setting "adventure_mode" is kept in settings.json but not read any more
+# (players who had it off get their recorded unlocks, nothing more). The
+# developer "allow all" (cfc.progression) is the only way around it.
+# Multiplayer: every content, as before (docs/MENU_SYSTEM.md)
 func is_adventure_mode():
-	var adventure_mode = game_settings.get("adventure_mode", false)
-	return (!gameData.is_multiplayer_game) and adventure_mode
+	return !gameData.is_multiplayer_game
 
 func get_unlocked_heroes():
 	if !is_adventure_mode():

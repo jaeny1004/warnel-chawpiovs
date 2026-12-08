@@ -52,7 +52,7 @@ margin_bottom = 23.0
 rect_min_size = Vector2( 1170, 0 )
 custom_colors/font_color = Color( 0.811765, 0.65098, 0.172549, 1 )
 custom_fonts/font = SubResource( 4 )
-text = "Adventure mode: you will progressively unlock heroes/villains as you win games. Don't like this? Go to settings and uncheck \"adventure mode\"."
+text = "Adventure mode: you will progressively unlock heroes/villains as you win games."
 autowrap = true
 
 [node name="LinkButton" type="LinkButton" parent="MainMenu/Outercontainer/AdventureContainer"]

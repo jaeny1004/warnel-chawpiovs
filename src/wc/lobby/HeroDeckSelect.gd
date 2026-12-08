@@ -205,6 +205,15 @@ func set_owner (id):
 	my_owner = id
 	_toggle_gui()
 		
+#single player: the deck editor comes back to this team selection, with the
+#heroes and decks chosen (see DeckEdit.back_to_decks)
+func _remember_team_for_deck_editor():
+	gameData.deck_editor_return = {}
+	if gameData.is_multiplayer_game:
+		return
+	gameData.deck_editor_return = {"hero_id": self.hero_id,
+			"callback": lobby.get_menu_command_callback_data()}
+
 func _on_deck_changed(index):
 	var my_owner_network_id = gameData.get_player_by_index(my_owner).network_id
 	var new_deck_id = item_id_to_deck_id.get(deckSelect.get_item_id(index))	
@@ -215,12 +224,14 @@ func _on_deck_changed(index):
 				deck_select.select(0)
 				return
 			"__edit__":
+				_remember_team_for_deck_editor()
 				get_tree().current_scene.queue_free()	
 				gameData.disconnect_from_network()
 				gameData.editor_deck_data = deck_container.original_deck_data
 				get_tree().change_scene(CFConst.PATH_CUSTOM + 'deckbuilder/DeckEdit.tscn')
 				return	
 			"__create__":
+				_remember_team_for_deck_editor()
 				get_tree().current_scene.queue_free()	
 				gameData.disconnect_from_network()
 				gameData.menu_command = {

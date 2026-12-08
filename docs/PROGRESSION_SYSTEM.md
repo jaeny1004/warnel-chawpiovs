@@ -60,7 +60,7 @@
 
 - 모든 경우 개발자 로그에 `[progression] RECOVERY <status>: ...`가 경고로 남습니다.
 - 복구 결과는 progress.json의 `recovery` 섹션에 저장되어 재시작 후에도 조회할 수 있습니다.
-- 메뉴 안내용 조회 함수 [인터페이스, UI 없음]:
+- 메뉴 안내용 조회 함수 [인터페이스, UI 없음]. 메인 메뉴는 로딩이 끝난 뒤 `MainMenu._progress_recovery_notice()`에서 상태를 **읽기만** 합니다(확인 처리·삭제 없음). 안내 화면은 데이터 관리 설정(UI 4-2-6)에서 만듭니다:
   - `get_recovery_status()`: `status`(`none` 포함), `message`, `possible_data_loss`, `corrupt_files`(보존본 경로), `at`, `pending_notice`, `history`
   - `acknowledge_recovery_notice()`: 안내를 보여준 뒤 `pending_notice`를 false로 저장
 - 보존본은 자동으로 지우지 않습니다. 수동 복구에 쓸 수 있습니다.
@@ -165,13 +165,17 @@ Adventure Mode OFF 상태였던 사용자도 기록된 해금 목록만 옮겨�
 
 `ownership_enforced`가 `false`(현재)이면 카드 소유와 관계없이 모든 카드를 전투에 쓸 수 있습니다. 기존 덱 동작이 그대로 유지됩니다.
 
-설정 메뉴의 Adventure Mode 옵션(`settings.json`의 `adventure_mode`)은 기존 그대로입니다. OFF면 모든 히어로와 빌런을 선택할 수 있고, 멀티플레이에서는 꺼집니다.
+**Adventure Mode 옵션 제거 (UI 4-2-2) [구현]**: 일반 플레이어에게 FREE PLAY는 없습니다. 싱글 플레이에서는 항상 해금 제한이 적용됩니다(`cfc.is_adventure_mode()` = 싱글 플레이 여부).
+- 설정의 Adventure Mode 체크박스는 숨겼습니다. `settings.json`의 `adventure_mode` 값은 지우지 않고 남겨 두며, 더 이상 읽지 않습니다.
+- 예전에 OFF였던 사용자도 기록된 해금 목록만 사용할 수 있습니다. OFF 상태에서 쓰던 콘텐츠를 영구 획득으로 바꾸지 않습니다.
+- 멀티플레이는 당분간 기존처럼 모든 콘텐츠를 선택할 수 있습니다(`docs/MENU_SYSTEM.md`).
+- 개발 중 전체 콘텐츠 사용은 개발자 메뉴의 임시 허용으로만 가능합니다(10절).
 
 **완전 전환 절차 (다음 단계)**
 1. `initial_content`를 확정합니다.
 2. 콘텐츠별 조건을 작성합니다.
 3. `"unlock_mode": "challenges"`로 바꿉니다.
-4. 메뉴에서 FREE PLAY와 Adventure 옵션을 정리합니다.
+4. ~~메뉴에서 FREE PLAY와 Adventure 옵션을 정리합니다.~~ (UI 4-2-2에서 완료)
 5. 필요하면 `ownership_enforced`를 켭니다.
 
 ---
@@ -413,19 +417,21 @@ Captain Marvel 본인의 누적 업그레이드 5장:
 | `developer` | 샌드박스 사용 중 | 샌드박스 |
 | `network` | 네트워크 멀티플레이 | **반영 안 함** (검증되지 않은 결과) |
 | `deck_test` | (향후 덱 테스트) `dev_set_next_context("deck_test")` | 반영 안 함 |
-| 오염(`tainted`) | 전투 중 디버그 모드 사용 | 반영 안 함 |
+| 오염(`tainted`) | 전투 중 디버그 모드 사용(`debug`), 개발자 전체 허용 사용(`developer_allow_all`: 전투 시작 때 켜져 있었거나 전투 중에 켬) | 반영 안 함 |
 
 **개발자 API [구현]**
 - 사용 조건: 디버그 빌드이면서, 에디터 바이너리로 실행했거나 `WC_PROGRESSION_DEV=1`일 때만 동작합니다. 릴리스 빌드에서는 모두 거부됩니다.
 - 함수:
-  - `dev_set_allow_all("heroes"|"scenarios"|"cards", true/false)`: 메모리에서만 모든 콘텐츠를 허용합니다. progress.json에 기록하지 않으며, 끄면 원래 해금 상태로 돌아갑니다.
+  - `dev_set_allow_all("heroes"|"scenarios"|"cards", true/false)`: 메모리에서만 모든 콘텐츠를 허용합니다. progress.json에 기록하지 않으며, 끄면 원래 해금 상태로 돌아갑니다. 켜진 상태로 치른 전투는 기록되지 않습니다.
+  - `dev_allow_all_active()`: 하나라도 켜져 있는지 (메뉴 표시용)
   - `dev_use_sandbox(true, copy_real=false)`, `dev_reset_sandbox()`: 테스트 진행 데이터를 메모리에 둡니다. 초기화해도 실제 진행 데이터는 그대로입니다.
   - `dev_load_definitions(path)`: 다른 정의 파일(예: 테스트 파일)을 메모리에 불러옵니다. `""`을 주면 실제 파일로 돌아갑니다.
   - `dev_force_complete(id)`: 샌드박스에서 조건을 강제 달성합니다.
   - `dev_evaluate_sandbox()`: 누적 조건만 즉시 평가합니다.
   - `dev_get_progress("sandbox"|"real")`: 진행 데이터를 조회합니다.
   - `dev_set_next_context(context)`: 다음 전투의 문맥을 지정합니다.
-- 개발자 메뉴 UI는 없습니다 [미구현].
+- `WC_PROGRESSION_DEV=0`이면 에디터에서도 개발자 기능을 끕니다(플레이어 화면 확인용).
+- **개발자 메뉴 [구현, UI 4-2-2]**: 메인 메뉴 하단의 Developer 버튼(`src/wc/menus/DeveloperMenu.tscn`). 위 사용 조건을 만족할 때만 보입니다. 전체 허용 토글 3개, 테스트 실행, 진행 정보(해금 모드, 소유권 적용 여부, 복구 상태, 사용자 폴더)를 제공합니다. 전체 허용이 켜져 있으면 메인 메뉴 하단에 `DEV: ALL ... (TEMPORARY)`가 표시됩니다. 자세한 내용은 `docs/MENU_SYSTEM.md`.
 
 ---
 

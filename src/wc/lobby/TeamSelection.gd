@@ -113,7 +113,8 @@ func _ready():
 	
 	var adventure_mode = cfc.is_adventure_mode()
 	get_node("%AdventureModeWarning").visible = adventure_mode
-	get_node("%LinkButton").visible = adventure_mode
+	#(no setting to turn the unlocks off any more: UI 4-2-2, docs/MENU_SYSTEM.md)
+	get_node("%LinkButton").visible = false
 	if adventure_mode:
 		var suffix = " (all unlocked!)"
 		var heroes_left_to_unlock = cfc.get_locked_heroes().size()

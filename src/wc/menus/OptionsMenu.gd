@@ -49,6 +49,11 @@ func _ready():
 	
 	if cfc.get_internal_setting("disable_mods"):
 		get_node("%ModsButton").visible = false
+	#"Settings" (the main menu button of UI 4-2-2), English until translated
+	_update_title()
+	cfc.connect("locale_changed", self, "_update_title")
+	get_node("%FullscreenCheck").connect("toggled", self, "_on_FullscreenCheck_toggled")
+	get_node("%LangButton").connect("item_selected", self, "_on_LangButton_item_selected")
 
 	if cfc.get_internal_setting("disable_tests"):
 		get_node("%TestContainer").visible = false
@@ -251,9 +256,8 @@ func load_options():
 			duration_index = i
 	duration_button.select(duration_index)
 
-	var adventure_mode = cfc.game_settings.get("adventure_mode", true)
-	var adv_check:CheckBox = get_node("%AdventureMode")
-	adv_check.set_pressed_no_signal(adventure_mode)		
+	#(Adventure Mode: no longer an option, the unlocks always apply in single
+	#player - UI 4-2-2. The checkbox is hidden, the old value left as it is)
 
 	var music_vol_slider:HSlider = get_node("%MusicVol")
 	var music_vol = cfc.game_settings["music_volume"]
@@ -272,9 +276,6 @@ func save_options():
 	cfc.game_settings["announce_style"] = ANNOUNCE_STYLES[style_button.selected]
 	var duration_button:OptionButton = get_node("%ToastDuration")
 	cfc.game_settings["toast_duration"] = TOAST_DURATIONS[duration_button.selected]
-
-	var adv_check:CheckBox = get_node("%AdventureMode")
-	cfc.game_settings["adventure_mode"] = adv_check.pressed
 
 	var music_vol_slider:HSlider = get_node("%MusicVol")
 	var music_vol = music_vol_slider.value
@@ -303,6 +304,7 @@ const NON_ADVANCED_OPTIONS = [
 ]
 	
 func load_advanced_settings():
+	get_node("%UserFolderLabel").text = "user folder: " + ProjectSettings.globalize_path("user://")
 	for child in advanced_settings_container.get_children():
 		advanced_settings_container.remove_child(child)
 	
@@ -433,6 +435,7 @@ func close_me():
 
 func show_me(container_to_disable = null, subpage = ""):
 
+	_update_title()
 	get_node("%GameplayBackButton").icon = gamepadHandler.get_icon_for_action("ui_cancel")
 	get_node("%BackButton").icon = gamepadHandler.get_icon_for_action("ui_cancel")
 
@@ -451,6 +454,7 @@ func show_me(container_to_disable = null, subpage = ""):
 		for button_name in ["%LoadSave", "%DebugContainer", "%RestartButton", "%MainMenuButton"]:
 			get_node(button_name).visible = false
 		$PanelContainer.self_modulate.a = 1	
+		_show_display_options()
 		
 	visible = true
 	cfc.set_game_paused(true)
@@ -461,6 +465,35 @@ func show_me(container_to_disable = null, subpage = ""):
 	cfc.default_button_focus(v_box_container)
 	if subpage:
 		select_tab(subpage)
+
+# main menu only (the settings that were on the main menu): full screen and
+# language. Not in a game (the in-game options are unchanged)
+func _show_display_options():
+	get_node("%MenuDisplayOptions").visible = true
+	var fullscreen_check = get_node("%FullscreenCheck")
+	fullscreen_check.visible = !gamepadHandler.is_controller_input() 			and cfc.game_settings.get("can_toggle_fullscreen", true)
+	fullscreen_check.set_pressed_no_signal(OS.window_fullscreen)
+	var language = TranslationServer.translate("OPT_LANGUAGE")
+	get_node("%LanguageLabel").text = "Language" if language == "OPT_LANGUAGE" else language
+	var lang_button:OptionButton = get_node("%LangButton")
+	var user_locale = str(cfc.get_setting("lang")).to_lower()
+	for i in lang_button.get_item_count():
+		if lang_button.get_item_text(i).to_lower() == user_locale:
+			lang_button.select(i)
+
+func _on_FullscreenCheck_toggled(button_pressed):
+	cfc.set_fullscreen(button_pressed)
+	get_node("%FullscreenCheck").set_pressed_no_signal(OS.window_fullscreen)
+
+func _update_title(_locale = ""):
+	var title = TranslationServer.translate("BTN_SETTINGS")
+	get_node("%Label").text = "Settings" if title == "BTN_SETTINGS" else title
+
+func _on_LangButton_item_selected(index):
+	var new_locale = get_node("%LangButton").get_item_text(index).to_lower()
+	cfc.change_locale(new_locale)
+	var language = TranslationServer.translate("OPT_LANGUAGE")
+	get_node("%LanguageLabel").text = "Language" if language == "OPT_LANGUAGE" else language
 
 func enable_disable_mods():
 	enable_disable_cached_feature('enable_fanmade_sets')

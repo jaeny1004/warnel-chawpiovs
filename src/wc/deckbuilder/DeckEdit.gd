@@ -772,7 +772,26 @@ func _on_CancelButton_pressed():
 func back_to_decks():
 	self.queue_free()
 	gameData.disconnect_from_network()
+	if back_to_team_selection():
+		return
 	get_tree().change_scene(CFConst.PATH_CUSTOM + 'deckbuilder/DeckManagement.tscn')
+
+#opened from the team selection: back there with the team as it was, the
+#edited (or new) deck of that hero if it was saved
+func back_to_team_selection() -> bool:
+	var back = gameData.deck_editor_return
+	gameData.deck_editor_return = {}
+	if !back:
+		return false
+	var callback = back.get("callback", {})
+	var saved = cfc.deck_definitions.get(deck_data.get("id", ""), {}) if deck_data else {}
+	if saved and deck_data.get("hero_code", "") == back.get("hero_id", ""):
+		for hero in callback.get("heroes", []):
+			if hero["hero_id"] == back["hero_id"]:
+				hero["deck_data"] = saved
+	gameData.menu_command = callback
+	get_tree().change_scene(CFConst.PATH_CUSTOM + 'lobby/TeamSelection.tscn')
+	return true
 
 func final_rules_check_error():
 
