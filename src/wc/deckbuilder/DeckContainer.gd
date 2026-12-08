@@ -380,8 +380,12 @@ func get_card_from_cache(card_data):
 	var card_id = card_data["_code"]	
 	if !card_cache.has(card_id):
 		card_cache[card_id] = []
-	
-	if !card_cache[card_id]:		
+	#cached cards are kept under $Garbage: freed with the screen when it is
+	#left, they must not be used again (UI 4-2-3 fix)
+	while card_cache[card_id] and !is_instance_valid(card_cache[card_id].back()):
+		card_cache[card_id].pop_back()
+
+	if !card_cache[card_id]:
 		var card = cfc._instance_card(card_id)
 		card.set_script(load("res://src/wc/deckbuilder/DeckBuilderCard.gd"))
 		card.canonical_name = card_data["Name"]

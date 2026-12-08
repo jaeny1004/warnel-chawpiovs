@@ -11,6 +11,12 @@ var is_beta = false
 var grayscale_tex = null
 var color_tex = null
 var available = true
+#UI 4-2-3: locked heroes are listed too (docs/MENU_SYSTEM.md)
+const Catalog = preload("res://src/wc/content/ContentCatalog.gd")
+const LockBadge = preload("res://src/wc/content/LockBadge.gd")
+var locked = false
+var developer_temporary = false
+var badge = null
 
 #animation
 var target_container = null
@@ -24,6 +30,11 @@ var shader_active = false
 var shader_progress = 0.0
 
 func _ready():
+	badge = LockBadge.new()
+	$Panel.add_child(badge)
+	_update_badge()
+	hero_picture.connect("gui_input", self, "_on_picture_gui_input")
+	hero_picture.hint_tooltip = Catalog.hero_display_name(hero_id)
 	is_beta = cfc.is_beta_card(hero_id)
 	if is_beta:
 		info_picture.visible = true
@@ -160,6 +171,9 @@ func resize():
 	var screen_size = get_viewport().size/cfc.screen_scale
 	var grid_width = CFConst.TEAM_SELECTION_GUI["HEROES_LARGE_GRID_WIDTH"] * cfc.hardcoded_positions_modifier.x
 	var grid_height = CFConst.TEAM_SELECTION_GUI["HEROES_LARGE_GRID_HEIGHT"] * cfc.hardcoded_positions_modifier.y
+	#the search / filter bar above the grid (UI 4-2-3)
+	if lobby and "content_toolbar_height" in lobby:
+		grid_height -= lobby.content_toolbar_height
 	if screen_size.x > CFConst.LARGE_SCREEN_WIDTH:
 		var dynamic_font = cfc.get_font("res://fonts/ReggaeOne-Regular.ttf", 16)	
 		hero_name_label.add_font_override("font", dynamic_font)	
@@ -245,10 +259,31 @@ func _on_HeroSelect_gui_input(event):
 func enable():
 	hero_picture.texture_normal = color_tex
 	available = true
+	_update_badge()
 
 func disable():
 	hero_picture.texture_normal = grayscale_tex	
 	available = false
+	_update_badge()
+
+# content state (ContentCatalog.content_state): a locked hero can't be added,
+# clicking it shows how to get it
+func set_content_state(state: Dictionary):
+	locked = !state.get("usable", true)
+	developer_temporary = state.get("developer_temporary", false)
+	_update_badge()
+
+#right click: the hero details (locked or not)
+func _on_picture_gui_input(event):
+	if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT and event.pressed:
+		hero_picture.accept_event()
+		lobby.show_hero_details(hero_id)
+
+func _update_badge():
+	if badge:
+		badge.set_state(locked, developer_temporary, !available)
+	if hero_name_label:
+		hero_name_label.self_modulate = Color(0.6, 0.62, 0.7) if locked else Color(1, 1, 1)
 
 func _on_HeroPicture_mouse_entered():
 	gain_focus()
@@ -263,6 +298,9 @@ func _on_HeroPicture_pressed():
 	action()
 
 func action():
+	if locked:
+		lobby.show_hero_details(hero_id)
+		return
 	if available:
 		lobby.request_hero_slot(hero_id)
 	else:

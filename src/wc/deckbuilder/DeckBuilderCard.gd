@@ -107,6 +107,9 @@ func _class_specific_ready():
 				child.queue_free()
 				tokens = null
 			elif child as SideIcons:
+				#no refresh before it is freed (it reads the token drawer,
+				#freed above: script errors in the deck editor)
+				child.set_process(false)
 				child.queue_free()
 				side_icons = null				
 

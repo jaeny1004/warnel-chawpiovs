@@ -15,7 +15,7 @@
 | 2 | 새 게임 NEW GAME | `%SinglePlayer` | `lobby/TeamSelection.tscn` (싱글 플레이) | [구현] |
 | 3 | 멀티플레이 MULTIPLAYER | `%Multiplayer` | `menus/MultiplayerMenu1.tscn` | [유지] |
 | 4 | 덱 편집기 DECK BUILDER | `%DeckBuilder` | `deckbuilder/DeckManagement.tscn` | [유지] |
-| 5 | 컬렉션 COLLECTION | `%Collection` | `menus/CollectionMenu.tscn` | [기반] 개발자에게만 보임, 임시 화면 |
+| 5 | 컬렉션 COLLECTION | `%Collection` | `menus/CollectionMenu.tscn` | [구현, UI 4-2-5] 모든 플레이어 |
 | 6 | 설정 SETTINGS | `%Options` | `menus/OptionsMenu.tscn` (메인 메뉴 위에 열림) | [구현] |
 | 7 | 게임 종료 EXIT GAME | `%Exit` | 종료 (로딩 오류 시 "Clear Cache & Exit") | [유지] |
 
@@ -33,7 +33,7 @@
 - 노드 이름 `SinglePlayer`, `Options`는 기존 이름을 유지했습니다(테스트·외부 도구 호환). 표시 문구만 NEW GAME / SETTINGS입니다.
 - 버튼 노출 규칙은 `MainMenu._button_allowed()` 한 곳에 있습니다.
 - 메인 메뉴의 TESTS 버튼, 전체화면 체크박스, 언어 선택 버튼은 제거했습니다. 각각 개발자 메뉴와 설정으로 옮겼습니다.
-- 일반 메뉴의 사용자 폴더 경로는 숨겼습니다. 개발자 환경의 하단, 개발자 메뉴, 설정 > Advanced Settings에서 볼 수 있습니다.
+- 일반 메뉴의 사용자 폴더 경로는 숨겼습니다. 개발자 환경의 하단과 개발자 메뉴 Debug에서 볼 수 있습니다(`hide_folder_label`이면 숨김). 일반 플레이어는 설정 > 데이터 관리의 "사용자 폴더 열기"로 폴더를 엽니다.
 
 ### 로딩 중 동작 [유지]
 - 카드 DB 다운로드, 카드 로딩·캐시, 이미지·음악 다운로드, 사용자 폴더 생성 로직은 바꾸지 않았습니다.
@@ -68,8 +68,8 @@ Main Menu
 ├─ MULTIPLAYER ─→ MultiplayerMenu1 ─→ Host ─→ MultiplayerLobby ─→ TeamSelection ─→ Board
 │                                    ├─ Join ─→ MultiplayerJoin ─→ MultiplayerLobby
 │                                    └─ Cancel ─→ Main Menu
-├─ DECK BUILDER ─→ DeckManagement ⇄ DeckEdit;  DeckManagement Back ─→ Main Menu
-├─ COLLECTION (개발자) ─→ CollectionMenu ─→ Back ─→ Main Menu
+├─ DECK BUILDER ─→ DeckManagement ⇄ DeckEdit (⇄ 덱 정보 팝업);  DeckManagement Back ─→ Main Menu
+├─ COLLECTION ─→ CollectionMenu (히어로 / 악당 / 카드 / 도전 과제 탭) ─→ Back(Esc) ─→ Main Menu
 ├─ SETTINGS ─→ OptionsMenu (같은 화면 위 오버레이) ─→ CLOSE
 ├─ Developer (하단) ─→ DeveloperMenu (오버레이) ─→ CLOSE
 ├─ Credits (하단) ─→ Credits ─→ Back ─→ Main Menu
@@ -97,21 +97,25 @@ Main Menu
 | 해금 | progress.json의 실제 해금 | 실제 해금 + 임시 전체 허용(선택) |
 | 전투 기록 | progress.json에 반영 | 전체 허용·디버그 사용 전투는 반영 안 함 |
 
-### 개발자 메뉴 (`src/wc/menus/DeveloperMenu.tscn`) [구현]
-- **임시 전체 허용** 토글: 모든 히어로 / 모든 빌런 / 모든 카드
-  - `cfc.progression.dev_set_allow_all()`을 그대로 씁니다. 메모리에만 있고 progress.json의 획득 목록은 바뀌지 않습니다.
-  - 켜져 있으면 개발자 메뉴 상단과 메인 메뉴 하단(`DEV: ALL HEROES / VILLAINS (TEMPORARY)`)에 표시됩니다. 팀 선택 제목은 "(all unlocked!)"가 됩니다.
-  - 켠 상태로 시작했거나 전투 중에 켠 전투는 `developer_allow_all`로 표시되어 기록되지 않습니다.
-  - 카드 허용은 `ownership_enforced`가 켜질 때부터 실제 효과가 있습니다(현재는 모든 카드 사용 가능).
-- **테스트 실행**: 기존 메인 메뉴 TESTS와 같은 `MainMenu._on_Tests_pressed()`입니다(`res://Test/_tests.txt`가 있으면 단일 실행, 없으면 병렬 sanity).
-- **정보**: 해금 모드, 소유권 적용 여부, 해금 수, progress.json 상태, 복구 상태(읽기만), 사용자 폴더.
-- 개발자 도구라서 영어로만 표시하고 번역하지 않습니다.
+### 개발자 메뉴 (`src/wc/menus/DeveloperMenu.tscn`) [구현, UI 4-2-6 개편]
+열 때와 모든 동작 직전에 `cfc.progression.dev_is_available()`를 다시 확인합니다. 권한이 없으면 열리지 않고, 열린 채 권한이 사라지면 아무 동작도 하지 않고 닫힙니다. 개발자 도구라서 영어로만 표시합니다. 메인 메뉴(하단 DEVELOPER)와 게임 메뉴(Developer, 개발자에게만 보임)가 같은 장면을 씁니다(`in_game`).
 
-### 앞으로 개발자 메뉴로 옮길 것 [예정, UI 4-2-6]
-- 인게임 옵션의 Tests, DEBUG, FORCE RESYNC
-- 성능 측정, 고급 내부 설정
+| 섹션 | 내용 |
+|---|---|
+| Tests | 테스트 필터 입력, Run tests. 메인 메뉴에서는 `MainMenu._on_Tests_pressed(filters)`(sanity가 아니면 단일 창), 게임 중에는 기존 `gameData.start_tests` |
+| Content access | 임시 전체 허용 (히어로 / 악당 / 카드), 해금 정보. `dev_set_allow_all()`: 메모리에만 있고 progress.json의 획득 목록은 바뀌지 않음. 켠 전투는 `developer_allow_all`로 기록 제외 |
+| Debug | 디버그 모드(기존 인게임 DEBUG), 인게임 디버그 입력창, 정보(해금 모드, 소유권, progress.json 상태, 사용자 폴더는 `hide_folder_label`이면 숨김), 복구 안내 보기 |
+| Performance | FPS, 성능 측정(`perf_profiling`), 측정 결과 |
+| Advanced | 고급 내부 설정(아래), 위험 작업 |
+
+- **임시 전체 허용**은 켜져 있으면 개발자 메뉴와 메인 메뉴 상단(`DEV: ALL HEROES / VILLAINS (TEMPORARY)`)에 표시됩니다. 카드 허용은 `ownership_enforced`가 켜질 때부터 효과가 있습니다.
+- **고급 내부 설정**: 플레이어 설정이 다루지 않는 settings.json 키(`SettingsModel.advanced_keys`). Apply는 모든 값을 먼저 검사하고(`validate_advanced`: 원래 타입 유지, 알려진 숫자는 범위 확인) 하나라도 틀리면 아무것도 저장하지 않고 오류를 표시합니다. Cancel은 저장된 값으로 되돌립니다.
+- **위험 작업**: 캐시 비우기, 카드 이미지 삭제, 모드 팩 삭제(다음 시작 시), settings.json 삭제, 사용자 폴더 전체 삭제. 각각 무엇이 지워지는지 설명한 `ConfirmationDialog`로 확인받습니다(`OptionalConfirmation` 아님). 자세한 내용: `docs/SETTINGS_SYSTEM.md`.
+
+### 앞으로 개발자 메뉴로 옮길 것 [예정]
 - 개발용 저장·불러오기·라운드 롤백(일반 플레이어용 수동 Save/Load를 없앤 뒤)
 - 진행 시스템 테스트 도구(샌드박스, 강제 달성): API는 이미 있음
+- FORCE RESYNC: 게임 메뉴에 숨긴 채(기존 조건) 남아 있음
 
 ---
 
@@ -178,44 +182,45 @@ Main Menu
 
 ---
 
-## 8. 컬렉션과 덱 테스트
+## 8. 컬렉션과 덱 편집기
 
-**컬렉션 [기반 → UI 4-2-5]**
-- 탭(예정): 히어로 / 빌런 / 카드 / 도전 과제
-- 표시할 정보(예정): 전체 수, 획득 수, 미획득 콘텐츠, 해금 조건과 진행도, 완료한 도전 과제, 받은 보상, 빌런별 전투 기록
-- 사용할 API: `cfc.progression`의 `get_unlock_info`, `get_challenge_progress`, `get_challenges_for_content`, `get_stat`, `is_card_owned`, `get_card_ownership` 등(`docs/PROGRESSION_SYSTEM.md` 11절)
-- 현재: 메인 메뉴 COLLECTION은 개발자에게만 보입니다. `CollectionMenu.tscn`은 개수만 보여 주는 개발자 미리보기입니다. 개발자가 아니면 화면에 들어와도 바로 메인 메뉴로 돌아갑니다(빈 화면 없음).
+**컬렉션 [구현, UI 4-2-5]** (자세한 내용: `docs/COLLECTION_SYSTEM.md`)
+- 메인 메뉴 COLLECTION은 모든 플레이어에게 보입니다(`MainMenu._button_allowed("Collection")` = true). 개발자 메뉴는 그대로 개발자 전용입니다.
+- 한 화면에 탭 4개: 히어로 / 악당 / 카드 / 도전 과제. 왼쪽 목록(검색·필터), 오른쪽 상세(팀 선택 상세와 같은 `ContentDetails`), 위쪽 요약(실제 해금 수만, 개발자 임시 허용 제외).
+- 읽기 전용: 들어올 때마다 `cfc.progression`에서 새로 읽고, 진행 데이터·해금·보상을 바꾸지 않습니다. 받기 버튼 없음(보상은 완료 시 자동 지급).
+- 실제 게임 정의에는 도전 과제가 없으므로 도전 과제 탭은 "아직 등록된 도전 과제가 없습니다."를 표시합니다.
 
-**덱 편집기 [유지 → 예정]**
-- 현재 기능은 그대로입니다: 덱 생성·편집·복제·삭제·내보내기, MarvelCDB 가져오기, 히어로 필터, 저장·불러오기. 게임패드 입력일 때 비활성화되는 기존 동작도 같습니다.
-- 예정 기능:
-  - 모든 히어로·카드 열람, 미획득 카드 포함 구성과 저장
-  - 보유 여부 표시, 덱 규칙 검사, 전투 사용 가능 여부(`get_deck_ownership_status`)
-- 덱 테스트(예정): 빌런 없이 시작 손패, 멀리건, 추가 드로우, 버리기를 시험합니다. 기록하지 않습니다(`deck_test` 문맥).
+**덱 편집기 [구현, UI 4-2-4]** (자세한 내용: `docs/DECK_SYSTEM.md`)
+- 기존 기능 유지: 덱 생성·편집·복제·삭제·내보내기, MarvelCDB 가져오기, 히어로 필터, "Enforce Deckbuilding rules", "Save anyway". 게임패드 입력일 때 비활성화되는 기존 동작도 같습니다.
+- 덱 관리: 이름·히어로 검색, 성향 필터, 덱 수, 덱마다 규칙 상태·히어로 잠김 표시(잠긴 히어로의 덱도 보이고 편집 가능).
+- 덱 편집: 소유·팩 필터, 1글자부터 현재 언어 검색, 카드 목록의 "덱에 n장", 덱 정보(종류·비용 분포·규칙 오류/경고·소유권), 저장하지 않은 변경 확인. 편집은 사본에서 하고 저장할 때만 반영합니다.
+- 덱 테스트 [삭제]: UI 4-2-4에서 만들었으나 활용도가 낮다는 판단으로 UI 4-2-6 작업 중 기능 전체를 삭제했습니다(`docs/DECK_SYSTEM.md` 6절). 재구현 예정 없음.
 
 ---
 
-## 9. 설정과 개발자 메뉴 구분
+## 9. 설정과 개발자 메뉴 구분 [구현, UI 4-2-6]
 
-**설정 (`OptionsMenu`, 메인 메뉴와 인게임이 같은 장면)**
+자세한 내용: `docs/SETTINGS_SYSTEM.md`.
 
-| 위치 | 메인 메뉴에서 | 인게임에서 |
+**설정 (`src/wc/settings/SettingsPanel.gd`, `OptionsMenu` 안에서 열림)**
+- 메인 메뉴 설정과 게임 중 설정이 같은 화면입니다. 6개 분류 탭: 게임플레이 / 화면 및 그래픽 / 사운드 / 언어 / 사용자 그래픽 및 모드 / 데이터 관리.
+- 메인 메뉴에서는 설정이 바로 열리고, 아래 버튼이 닫기입니다. 게임 중에는 게임 메뉴 > 설정으로 열리고, 아래 버튼이 게임 메뉴로 돌아갑니다.
+- 언어를 바꾸면 설정 화면이 그 언어로 다시 만들어집니다(같은 탭 유지).
+- 개발자 기능(TESTS, DEBUG, 고급 설정, 위험 작업)은 일반 설정에 없습니다.
+
+**게임 메뉴 (`OptionsMenu`, 게임 중)**
+
+| 항목 | 노드 | 비고 |
 |---|---|---|
-| 전체화면, 언어 (`%MenuDisplayOptions`) | 보임 [구현] | 숨김 |
-| Gameplay / Mods / Advanced Settings | 보임 | 보임 |
-| Load / Save / Restart / Main Menu / DEBUG·Tests | 숨김 | 보임 [유지] |
+| 설정 | `%SettingsButton` | 공통 설정 화면 |
+| 불러오기 / 저장 / 재시작 | 기존 버튼 | [유지] 수동 저장. 자동 저장 안내 없음 |
+| 개발자 | `%DeveloperButton` | 개발자에게만 보임, 개발자 메뉴(`in_game`) |
+| 메인 메뉴 | 기존 버튼 | [유지] |
+| 닫기 | 기존 버튼 | 게임으로 돌아가기 |
 
-- **전체화면**
-  - 기존 `cfc.set_fullscreen()`을 씁니다. 게임패드 입력이거나 `can_toggle_fullscreen`이 false면 숨깁니다(기존 조건).
-  - 기본값은 project.godot의 전체화면입니다.
-  - 값은 `game_settings.fullscreen`에 들어가고, 다른 설정이 저장될 때 함께 저장됩니다. 저장된 값이 true면 다음 실행 때 전체화면으로 시작합니다. 창 모드는 저장되어도 기본 전체화면을 따릅니다(기존 동작).
-- **언어**
-  - EN / FR / ES / KO, 기존 `cfc.change_locale()`을 쓰고 `settings.json`의 `lang`에 저장합니다.
-  - 바꾸는 즉시 메인 메뉴 문구가 갱신됩니다(`MainMenu._on_locale_changed`).
-- 설정 패널 제목은 "Settings"(`BTN_SETTINGS`)입니다.
-- **예정 분류 (UI 4-2-6):** 게임플레이 / 화면 및 그래픽 / 사운드 / 언어 / 모드 및 사용자 그래픽 / 데이터 관리(진행 데이터 복구 안내 포함)
-
-**개발자 메뉴:** 4절 참고. 일반 설정에는 개발자 기능을 두지 않는 것이 목표입니다. 지금은 인게임 옵션에 DEBUG·Tests가 남아 있습니다.
+- 열려 있는 동안의 일시 정지 동작은 기존과 같습니다.
+- TESTS / DEBUG / 성능 / 고급 설정은 일반 게임 메뉴에서 빠지고 개발자 메뉴로 옮겼습니다.
+- 이어하기(`ContinueGame`)는 그대로 비활성입니다. 게임을 끌 때 자동 저장된다는 안내는 표시하지 않습니다(자동 저장 미구현).
 
 ---
 
@@ -223,15 +228,17 @@ Main Menu
 
 - `user://` 폴더(`app_userdata/WC`), `settings.json`, `progress.json`, `Decks/`, `Saves/`, `Gfx/`, `Mods/` 경로와 이름을 바꾸지 않습니다.
 - 표시 이름을 바꿔도 내부 이름과 데이터 경로는 바꾸지 않습니다. 데이터 이관이 필요 없습니다.
-- 메뉴 작업은 사용자 데이터를 지우거나 다시 만들지 않습니다. 설정의 초기화 기능(Reset Settings, Delete…, Reset Everything)은 기존 그대로입니다.
+- 메뉴 작업은 사용자 데이터를 지우거나 다시 만들지 않습니다.
+- 설정 > 데이터 관리의 설정 초기화는 플레이어 설정만 기본값으로 돌립니다(언어·전체화면 유지, 진행·덱·저장 파일 유지). 파일을 지우는 작업은 개발자 메뉴 > Advanced의 위험 작업으로 옮겼습니다(`docs/SETTINGS_SYSTEM.md`).
 
 ---
 
-## 11. 진행 데이터 복구 안내 연결 위치
+## 11. 진행 데이터 복구 안내 [구현, UI 4-2-6]
 
-- `MainMenu._progress_recovery_notice()`: 로딩이 끝난 뒤 `cfc.progression.get_recovery_status()`를 **읽기만** 합니다. 안내가 남아 있으면 로그에 한 줄을 남깁니다.
-- `acknowledge_recovery_notice()`는 호출하지 않습니다. `pending_notice`, 손상 파일 보존본, 정상 진행 데이터는 그대로 둡니다.
-- 실제 안내 UI는 데이터 관리 설정(UI 4-2-6)에서 이 함수 자리에 연결합니다.
+- `src/wc/settings/RecoveryNotice.gd`: `cfc.progression.get_recovery_status()`의 상태(none / recovered_from_backup / rebuilt_from_settings / started_empty / corrupt_unpreserved)별 제목과 설명, 데이터 손실 가능성, 읽기 전용 여부, 보존한 손상 파일 수(경로는 표시 안 함), 시각.
+- **메인 메뉴:** 로딩이 끝난 뒤 확인하지 않은 안내(`pending_notice`)가 있으면 한 번 엽니다(`MainMenu._progress_recovery_notice()`). 테스트 실행 창에서는 열지 않습니다.
+- **설정 > 데이터 관리:** 복구 상태 한 줄과 "복구 안내 보기"로 언제든 다시 볼 수 있습니다. 개발자 메뉴 Debug에도 같은 버튼이 있습니다.
+- **확인 처리:** "확인했습니다"를 누를 때만 `acknowledge_recovery_notice()`를 호출합니다. 닫기만 하면 다음에 다시 표시됩니다. 안내를 자동으로 지우지 않습니다. 손상 파일 보존본은 지우지 않습니다.
 
 ---
 
@@ -259,15 +266,18 @@ Main Menu
 
 | 다음 단계 | 연결 지점 |
 |---|---|
-| UI 4-2-3 히어로·덱·빌런 선택 개편 | `TeamSelection`, `HeroDeckSelect` (덱 편집 복귀 구조 유지) |
-| UI 4-2-5 컬렉션 | `CollectionMenu.tscn`을 실제 화면으로 바꾸고, `MainMenu._button_allowed("Collection")`을 모두에게 열기 |
-| UI 4-2-6 설정·개발자 도구 | `OptionsMenu` 분류, 인게임 DEBUG·Tests·롤백을 개발자 메뉴로, 복구 안내(`_progress_recovery_notice`) |
+| UI 4-2-3 히어로·덱·빌런 선택 개편 | [완료] `TeamSelection`, `HeroDeckSelect`, `DeckPicker` |
+| UI 4-2-4 덱 편집기 | [완료] `DeckManagement`, `DeckEdit` (`docs/DECK_SYSTEM.md`). 덱 테스트는 삭제 |
+| UI 4-2-5 컬렉션 | [완료] `CollectionMenu` (`docs/COLLECTION_SYSTEM.md`). 실제 도전 과제 정의가 생기면 그대로 표시 |
+| UI 4-2-6 설정·개발자 도구 | [완료] `SettingsPanel` 6분류, 게임 메뉴 정리, 개발자 메뉴 5섹션, 복구 안내 (`docs/SETTINGS_SYSTEM.md`). 롤백은 자동 저장 이후 |
+| UI 4-4 디자인 자료 | 현재 화면 스크린샷: `docs/UI_SCREENSHOT_GUIDE.md` |
 | 자동 저장·이어하기 | `ContinueGame.gd`, NEW GAME 확인 창 |
 | UI 4-4 디자인 | 로고, 배경, 버튼 애니메이션, 코믹스 스타일 (`ComicTheme`, 전역 테마 교체 금지) |
 | 멀티플레이 해금 | 6절 |
 
 **알려진 결함 (이번 작업과 별개, 수정 안 함)**
 - 게임 종료 정리 중 `CardTemplate.set_focus`의 "previously freed instance" 오류가 간혹 납니다.
-- `OptionalConfirmation.force_select_by_title("yes")`가 확인 처리 뒤 취소 처리도 함께 호출합니다.
+- `OptionalConfirmation.force_select_by_title("yes")`가 확인 처리 뒤 취소 처리도 함께 호출합니다. (UI 4-2-4의 저장 확인·미저장 확인은 `ConfirmationDialog`를 써서 이 경로와 무관합니다.)
+- 덱 편집 진입 시 "Signal '..._moved_to_board' is already connected" 엔진 로그가 납니다(기존).
 - 1인 TestSuite에서 Web-Shooter 플레이가 실행되지 않습니다(테스트 도구 제약).
 - 실행 직후 창 제목이 잠깐 project.godot의 이름("WC")으로 보일 수 있습니다. project.godot는 바꾸지 않는 원칙이라 메인 메뉴에서 바꿉니다.

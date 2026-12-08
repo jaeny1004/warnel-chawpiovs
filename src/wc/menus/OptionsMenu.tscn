@@ -51,43 +51,6 @@ text = "Options"
 align = 1
 valign = 1
 
-[node name="MenuDisplayOptions" type="HBoxContainer" parent="PanelContainer/general/VBoxContainer"]
-unique_name_in_owner = true
-visible = false
-margin_top = 82.0
-margin_right = 1896.0
-margin_bottom = 158.0
-size_flags_horizontal = 4
-size_flags_vertical = 10
-custom_constants/separation = 40
-
-[node name="FullscreenCheck" type="CheckButton" parent="PanelContainer/general/VBoxContainer/MenuDisplayOptions"]
-unique_name_in_owner = true
-margin_right = 500.0
-margin_bottom = 76.0
-custom_fonts/font = SubResource( 2 )
-text = "BTN_FULL_SCREEN"
-
-[node name="LanguageLabel" type="Label" parent="PanelContainer/general/VBoxContainer/MenuDisplayOptions"]
-unique_name_in_owner = true
-margin_left = 540.0
-margin_top = 5.0
-margin_right = 800.0
-margin_bottom = 71.0
-custom_fonts/font = SubResource( 2 )
-text = "Language"
-
-[node name="LangButton" type="OptionButton" parent="PanelContainer/general/VBoxContainer/MenuDisplayOptions"]
-unique_name_in_owner = true
-margin_left = 840.0
-margin_right = 1000.0
-margin_bottom = 76.0
-rect_min_size = Vector2( 160, 0 )
-custom_fonts/font = SubResource( 2 )
-text = "EN"
-items = [ "EN", null, false, 0, null, "FR", null, false, 1, null, "ES", null, false, 2, null, "KO", null, false, 3, null ]
-selected = 0
-
 [node name="Controls" type="Button" parent="PanelContainer/general/VBoxContainer"]
 unique_name_in_owner = true
 margin_top = 90.0
@@ -97,13 +60,13 @@ size_flags_vertical = 10
 custom_fonts/font = SubResource( 2 )
 text = "Controls"
 
-[node name="GameplayOptionsButton" type="Button" parent="PanelContainer/general/VBoxContainer"]
-margin_top = 200.0
+[node name="SettingsButton" type="Button" parent="PanelContainer/general/VBoxContainer"]
+unique_name_in_owner = true
 margin_right = 1896.0
-margin_bottom = 275.0
+margin_bottom = 75.0
 size_flags_vertical = 10
 custom_fonts/font = SubResource( 2 )
-text = "Gameplay"
+text = "BTN_SETTINGS"
 
 [node name="LoadSave" type="HBoxContainer" parent="PanelContainer/general/VBoxContainer"]
 unique_name_in_owner = true
@@ -132,57 +95,6 @@ size_flags_vertical = 10
 custom_fonts/font = SubResource( 2 )
 text = "Save"
 
-[node name="DebugContainer" type="HBoxContainer" parent="PanelContainer/general/VBoxContainer"]
-unique_name_in_owner = true
-margin_top = 410.0
-margin_right = 1896.0
-margin_bottom = 528.0
-size_flags_vertical = 3
-custom_constants/separation = 326
-
-[node name="TestContainer" type="VBoxContainer" parent="PanelContainer/general/VBoxContainer/DebugContainer"]
-unique_name_in_owner = true
-margin_right = 200.0
-margin_bottom = 118.0
-
-[node name="TestOptions" type="OptionButton" parent="PanelContainer/general/VBoxContainer/DebugContainer/TestContainer"]
-unique_name_in_owner = true
-margin_right = 200.0
-margin_bottom = 40.0
-rect_min_size = Vector2( 200, 0 )
-text = "All -cant_repro"
-items = [ "All -cant_repro", null, false, 0, false, "Sanity", null, false, 1, false, "Scenario", null, false, 2, null, "All", null, false, 3, null ]
-selected = 0
-
-[node name="TestsButton" type="Button" parent="PanelContainer/general/VBoxContainer/DebugContainer/TestContainer"]
-margin_top = 43.0
-margin_right = 200.0
-margin_bottom = 118.0
-size_flags_horizontal = 3
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "Tests"
-
-[node name="ForceResyncButton" type="Button" parent="PanelContainer/general/VBoxContainer/DebugContainer"]
-unique_name_in_owner = true
-margin_left = 526.0
-margin_top = 43.0
-margin_right = 1048.0
-margin_bottom = 118.0
-size_flags_horizontal = 3
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "FORCE RESYNC"
-
-[node name="DebugButton" type="CheckButton" parent="PanelContainer/general/VBoxContainer/DebugContainer"]
-unique_name_in_owner = true
-margin_left = 1374.0
-margin_right = 1896.0
-margin_bottom = 118.0
-size_flags_horizontal = 3
-custom_fonts/font = ExtResource( 3 )
-text = "DEBUG"
-
 [node name="RestartButton" type="Button" parent="PanelContainer/general/VBoxContainer"]
 unique_name_in_owner = true
 margin_top = 563.0
@@ -192,23 +104,23 @@ size_flags_vertical = 10
 custom_fonts/font = SubResource( 2 )
 text = "Restart"
 
-[node name="ModsButton" type="Button" parent="PanelContainer/general/VBoxContainer"]
+[node name="ForceResyncButton" type="Button" parent="PanelContainer/general/VBoxContainer"]
 unique_name_in_owner = true
-margin_top = 1001.0
-margin_right = 1916.0
-margin_bottom = 1076.0
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "Mods"
-
-[node name="AdvancedSettingsButton" type="Button" parent="PanelContainer/general/VBoxContainer"]
-unique_name_in_owner = true
-margin_top = 782.0
+visible = false
 margin_right = 1896.0
-margin_bottom = 857.0
+margin_bottom = 75.0
 size_flags_vertical = 10
 custom_fonts/font = SubResource( 2 )
-text = "Advanced Settings"
+text = "FORCE RESYNC"
+
+[node name="DeveloperButton" type="Button" parent="PanelContainer/general/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+margin_right = 1896.0
+margin_bottom = 75.0
+size_flags_vertical = 10
+custom_fonts/font = SubResource( 2 )
+text = "BTN_DEVELOPER"
 
 [node name="MainMenuButton" type="Button" parent="PanelContainer/general/VBoxContainer"]
 unique_name_in_owner = true
@@ -227,335 +139,6 @@ margin_bottom = 1076.0
 size_flags_vertical = 10
 custom_fonts/font = SubResource( 2 )
 text = "CLOSE"
-
-[node name="gameplay" type="MarginContainer" parent="PanelContainer"]
-unique_name_in_owner = true
-visible = false
-margin_left = 2.0
-margin_top = 2.0
-margin_right = 1918.0
-margin_bottom = 1078.0
-custom_constants/margin_right = 20
-
-[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/gameplay"]
-margin_right = 1896.0
-margin_bottom = 1076.0
-custom_constants/separation = 26
-
-[node name="Label" type="Label" parent="PanelContainer/gameplay/VBoxContainer"]
-margin_right = 1896.0
-margin_bottom = 56.0
-custom_fonts/font = SubResource( 1 )
-text = "gameplay"
-align = 1
-valign = 1
-
-[node name="HBoxContainer" type="HBoxContainer" parent="PanelContainer/gameplay/VBoxContainer"]
-margin_top = 82.0
-margin_right = 1896.0
-margin_bottom = 122.0
-
-[node name="Label" type="Label" parent="PanelContainer/gameplay/VBoxContainer/HBoxContainer"]
-margin_top = 5.0
-margin_right = 139.0
-margin_bottom = 35.0
-text = "Notifications"
-
-[node name="NotificationsLevel" type="OptionButton" parent="PanelContainer/gameplay/VBoxContainer/HBoxContainer"]
-unique_name_in_owner = true
-margin_left = 142.0
-margin_right = 366.0
-margin_bottom = 40.0
-text = "Noob (very verbose)"
-items = [ "Noob (very verbose)", null, false, 0, null, "Normal", null, false, 1, null, "Expert (only show interrupts)", null, false, 2, null, "Debug (show everything)", null, false, 3, null ]
-selected = 0
-
-[node name="AnnounceStyleBox" type="HBoxContainer" parent="PanelContainer/gameplay/VBoxContainer"]
-margin_top = 126.0
-margin_right = 1896.0
-margin_bottom = 166.0
-
-[node name="Label" type="Label" parent="PanelContainer/gameplay/VBoxContainer/AnnounceStyleBox"]
-margin_top = 5.0
-margin_right = 139.0
-margin_bottom = 35.0
-text = "Notification style"
-
-[node name="AnnounceStyle" type="OptionButton" parent="PanelContainer/gameplay/VBoxContainer/AnnounceStyleBox"]
-unique_name_in_owner = true
-margin_left = 142.0
-margin_right = 366.0
-margin_bottom = 40.0
-text = "Detailed (popups with OK)"
-items = [ "Detailed (popups with OK)", null, false, 0, null, "Automatic (toasts, no OK)", null, false, 1, null ]
-selected = 0
-
-[node name="ToastDurationBox" type="HBoxContainer" parent="PanelContainer/gameplay/VBoxContainer"]
-margin_top = 170.0
-margin_right = 1896.0
-margin_bottom = 210.0
-
-[node name="Label" type="Label" parent="PanelContainer/gameplay/VBoxContainer/ToastDurationBox"]
-margin_top = 5.0
-margin_right = 139.0
-margin_bottom = 35.0
-text = "Toast duration"
-
-[node name="ToastDuration" type="OptionButton" parent="PanelContainer/gameplay/VBoxContainer/ToastDurationBox"]
-unique_name_in_owner = true
-margin_left = 142.0
-margin_right = 366.0
-margin_bottom = 40.0
-text = "Normal (3 s)"
-items = [ "Fast (1.5 s)", null, false, 0, null, "Normal (3 s)", null, false, 1, null, "Slow (5 s)", null, false, 2, null ]
-selected = 1
-
-[node name="AdventureMode" type="CheckBox" parent="PanelContainer/gameplay/VBoxContainer"]
-unique_name_in_owner = true
-visible = false
-margin_top = 148.0
-margin_right = 1896.0
-margin_bottom = 178.0
-text = "Adventure Mode"
-
-[node name="HBoxContainer2" type="HBoxContainer" parent="PanelContainer/gameplay/VBoxContainer"]
-margin_top = 204.0
-margin_right = 1896.0
-margin_bottom = 254.0
-
-[node name="Label" type="Label" parent="PanelContainer/gameplay/VBoxContainer/HBoxContainer2"]
-margin_top = 10.0
-margin_right = 156.0
-margin_bottom = 40.0
-text = "Music volume "
-
-[node name="CenterContainer" type="CenterContainer" parent="PanelContainer/gameplay/VBoxContainer/HBoxContainer2"]
-margin_left = 159.0
-margin_right = 509.0
-margin_bottom = 50.0
-
-[node name="ColorRect" type="ColorRect" parent="PanelContainer/gameplay/VBoxContainer/HBoxContainer2/CenterContainer"]
-margin_right = 350.0
-margin_bottom = 50.0
-rect_min_size = Vector2( 350, 50 )
-color = Color( 0.286275, 0.278431, 0.278431, 1 )
-
-[node name="MusicVol" type="HSlider" parent="PanelContainer/gameplay/VBoxContainer/HBoxContainer2/CenterContainer"]
-unique_name_in_owner = true
-margin_left = 25.0
-margin_right = 325.0
-margin_bottom = 50.0
-rect_min_size = Vector2( 300, 50 )
-rounded = true
-
-[node name="HBoxContainer3" type="HBoxContainer" parent="PanelContainer/gameplay/VBoxContainer"]
-margin_top = 280.0
-margin_right = 1896.0
-margin_bottom = 330.0
-
-[node name="Label" type="Label" parent="PanelContainer/gameplay/VBoxContainer/HBoxContainer3"]
-margin_top = 10.0
-margin_right = 135.0
-margin_bottom = 40.0
-text = "SFX volume "
-
-[node name="CenterContainer" type="CenterContainer" parent="PanelContainer/gameplay/VBoxContainer/HBoxContainer3"]
-margin_left = 138.0
-margin_right = 488.0
-margin_bottom = 50.0
-
-[node name="ColorRect" type="ColorRect" parent="PanelContainer/gameplay/VBoxContainer/HBoxContainer3/CenterContainer"]
-margin_right = 350.0
-margin_bottom = 50.0
-rect_min_size = Vector2( 350, 50 )
-color = Color( 0.286275, 0.278431, 0.278431, 1 )
-
-[node name="SfxVol" type="HSlider" parent="PanelContainer/gameplay/VBoxContainer/HBoxContainer3/CenterContainer"]
-unique_name_in_owner = true
-margin_left = 25.0
-margin_right = 325.0
-margin_bottom = 50.0
-rect_min_size = Vector2( 300, 50 )
-rounded = true
-
-[node name="GameplayBackButton" type="Button" parent="PanelContainer/gameplay/VBoxContainer"]
-unique_name_in_owner = true
-margin_top = 1001.0
-margin_right = 1896.0
-margin_bottom = 1076.0
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "BACK"
-
-[node name="advanced" type="MarginContainer" parent="PanelContainer"]
-unique_name_in_owner = true
-visible = false
-margin_left = 2.0
-margin_top = 2.0
-margin_right = 1918.0
-margin_bottom = 1078.0
-custom_constants/margin_right = 20
-
-[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/advanced"]
-margin_right = 1896.0
-margin_bottom = 1076.0
-custom_constants/separation = 50
-
-[node name="Label" type="Label" parent="PanelContainer/advanced/VBoxContainer"]
-margin_right = 1896.0
-margin_bottom = 56.0
-custom_fonts/font = SubResource( 1 )
-text = "Advanced Settings"
-align = 1
-valign = 1
-
-[node name="UserFolderLabel" type="Label" parent="PanelContainer/advanced/VBoxContainer"]
-unique_name_in_owner = true
-margin_right = 1896.0
-margin_bottom = 30.0
-align = 1
-
-[node name="AdvancedSettingsContainer" type="HFlowContainer" parent="PanelContainer/advanced/VBoxContainer"]
-unique_name_in_owner = true
-margin_top = 82.0
-margin_right = 1896.0
-margin_bottom = 82.0
-rect_min_size = Vector2( 1070, 0 )
-custom_constants/hseparation = 50
-
-[node name="HBoxContainer" type="HBoxContainer" parent="PanelContainer/advanced/VBoxContainer"]
-margin_top = 108.0
-margin_right = 1896.0
-margin_bottom = 183.0
-custom_constants/separation = 183
-
-[node name="ResetSettingsButton" type="Button" parent="PanelContainer/advanced/VBoxContainer/HBoxContainer"]
-margin_right = 473.0
-margin_bottom = 75.0
-size_flags_horizontal = 3
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "Reset Settings"
-
-[node name="DeleteResourcesButton" type="Button" parent="PanelContainer/advanced/VBoxContainer/HBoxContainer"]
-margin_left = 656.0
-margin_right = 1240.0
-margin_bottom = 75.0
-size_flags_horizontal = 3
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "Delete User PCK/ZIP files"
-
-[node name="DeleteImgButton" type="Button" parent="PanelContainer/advanced/VBoxContainer/HBoxContainer"]
-margin_left = 1423.0
-margin_right = 1896.0
-margin_bottom = 75.0
-size_flags_horizontal = 3
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "Delete card images"
-
-[node name="HBoxContainer2" type="HBoxContainer" parent="PanelContainer/advanced/VBoxContainer"]
-margin_top = 209.0
-margin_right = 1896.0
-margin_bottom = 284.0
-custom_constants/separation = 300
-
-[node name="ClearCacheButton" type="Button" parent="PanelContainer/advanced/VBoxContainer/HBoxContainer2"]
-margin_right = 798.0
-margin_bottom = 75.0
-size_flags_horizontal = 3
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "Clear Cache"
-
-[node name="ClearAllButton" type="Button" parent="PanelContainer/advanced/VBoxContainer/HBoxContainer2"]
-margin_left = 1098.0
-margin_right = 1896.0
-margin_bottom = 75.0
-size_flags_horizontal = 3
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "!!! Reset Everything !!!"
-
-[node name="AdvancedSettingsBackButton" type="Button" parent="PanelContainer/advanced/VBoxContainer"]
-margin_top = 1001.0
-margin_right = 1896.0
-margin_bottom = 1076.0
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "BACK"
-
-[node name="mods" type="MarginContainer" parent="PanelContainer"]
-unique_name_in_owner = true
-margin_left = 2.0
-margin_top = 2.0
-margin_right = 1918.0
-margin_bottom = 1078.0
-
-[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/mods"]
-margin_right = 1916.0
-margin_bottom = 1076.0
-custom_constants/separation = 100
-
-[node name="EnableModsButton" type="Button" parent="PanelContainer/mods/VBoxContainer"]
-unique_name_in_owner = true
-margin_top = 106.0
-margin_right = 1916.0
-margin_bottom = 181.0
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "Enable Fanmade Sets"
-
-[node name="EnableBetaButton" type="Button" parent="PanelContainer/mods/VBoxContainer"]
-unique_name_in_owner = true
-margin_top = 388.0
-margin_right = 1916.0
-margin_bottom = 463.0
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "Enable Fanmade Sets"
-
-[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/mods/VBoxContainer"]
-margin_top = 563.0
-margin_right = 1916.0
-margin_bottom = 794.0
-size_flags_vertical = 3
-
-[node name="LoadBgButton" type="Button" parent="PanelContainer/mods/VBoxContainer/VBoxContainer"]
-unique_name_in_owner = true
-margin_right = 1916.0
-margin_bottom = 75.0
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "IMPORT WALLPAPER"
-
-[node name="LoadCardBackButton" type="Button" parent="PanelContainer/mods/VBoxContainer/VBoxContainer"]
-unique_name_in_owner = true
-margin_top = 78.0
-margin_right = 1916.0
-margin_bottom = 153.0
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "IMPORT CARD BACK"
-
-[node name="DeleteGfxButton" type="Button" parent="PanelContainer/mods/VBoxContainer/VBoxContainer"]
-unique_name_in_owner = true
-margin_top = 156.0
-margin_right = 1916.0
-margin_bottom = 231.0
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "DELETE ALL CUSTOM GFX"
-
-[node name="ModsBackButton" type="Button" parent="PanelContainer/mods/VBoxContainer"]
-unique_name_in_owner = true
-margin_top = 1001.0
-margin_right = 1916.0
-margin_bottom = 1076.0
-size_flags_vertical = 10
-custom_fonts/font = SubResource( 2 )
-text = "BACK"
 
 [node name="Overlay" type="ColorRect" parent="."]
 unique_name_in_owner = true

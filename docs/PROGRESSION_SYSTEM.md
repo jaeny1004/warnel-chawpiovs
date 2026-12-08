@@ -60,7 +60,7 @@
 
 - 모든 경우 개발자 로그에 `[progression] RECOVERY <status>: ...`가 경고로 남습니다.
 - 복구 결과는 progress.json의 `recovery` 섹션에 저장되어 재시작 후에도 조회할 수 있습니다.
-- 메뉴 안내용 조회 함수 [인터페이스, UI 없음]. 메인 메뉴는 로딩이 끝난 뒤 `MainMenu._progress_recovery_notice()`에서 상태를 **읽기만** 합니다(확인 처리·삭제 없음). 안내 화면은 데이터 관리 설정(UI 4-2-6)에서 만듭니다:
+- 메뉴 안내 [구현, UI 4-2-6] (`src/wc/settings/RecoveryNotice.gd`, `docs/SETTINGS_SYSTEM.md` 8절). 메인 메뉴는 로딩 뒤 `pending_notice`가 있으면 안내를 한 번 엽니다. 설정 > 데이터 관리와 개발자 메뉴 > Debug에서 다시 볼 수 있습니다. 확인 처리는 "확인했습니다"를 누를 때만 하고, 자동으로 지우지 않으며, 손상 파일 보존본도 지우지 않습니다(경로는 화면에 표시 안 함):
   - `get_recovery_status()`: `status`(`none` 포함), `message`, `possible_data_loss`, `corrupt_files`(보존본 경로), `at`, `pending_notice`, `history`
   - `acknowledge_recovery_notice()`: 안내를 보여준 뒤 `pending_notice`를 false로 저장
 - 보존본은 자동으로 지우지 않습니다. 수동 복구에 쓸 수 있습니다.
@@ -416,7 +416,7 @@ Captain Marvel 본인의 누적 업그레이드 5장:
 | `autotest` | TestSuite 실행 중, 자동 테스트, 병렬 워커 | 샌드박스(메모리) |
 | `developer` | 샌드박스 사용 중 | 샌드박스 |
 | `network` | 네트워크 멀티플레이 | **반영 안 함** (검증되지 않은 결과) |
-| `deck_test` | (향후 덱 테스트) `dev_set_next_context("deck_test")` | 반영 안 함 |
+| `deck_test` | 기록하지 않는 문맥(덱 테스트 기능은 삭제되어 현재 쓰는 화면 없음, 보호 구조로 유지) `dev_set_next_context("deck_test")` | 반영 안 함 |
 | 오염(`tainted`) | 전투 중 디버그 모드 사용(`debug`), 개발자 전체 허용 사용(`developer_allow_all`: 전투 시작 때 켜져 있었거나 전투 중에 켬) | 반영 안 함 |
 
 **개발자 API [구현]**
@@ -444,7 +444,7 @@ Captain Marvel 본인의 누적 업그레이드 5장:
 | `get_unlocked_hero_ids()` / `get_unlocked_scenario_ids()` | 목록 |
 | `is_card_owned(id)` / `get_card_ownership(id)` / `is_pack_owned(code)` | 소유 여부와 경로 |
 | `can_use_card_in_battle(id)` | 전투 사용 가능 여부 (현재 강제하지 않으므로 항상 true) |
-| `get_deck_ownership_status(deck_id)` | `missing_cards`, `all_owned`, `battle_usable`, `hero_unlocked`, `rules`(덱 규칙 검증 결과. 별도 항목이며 아직 미구현이라 `checked: false`) |
+| `get_deck_ownership_status(deck_id)` | `missing_cards`, `all_owned`, `battle_usable`, `hero_unlocked`, `rules`(이 함수는 규칙을 검사하지 않아 `checked: false`. 덱 규칙은 UI 4-2-3부터 `src/wc/content/DeckRules.gd`가 따로 검사합니다: `docs/DECK_SYSTEM.md`) |
 | `get_challenge_ids()` / `get_challenge_progress(id)` | 정의 여부, 활성 여부, 오류, 완료 여부와 시각, 진행도(현재/목표, 복합 조건은 `parts`), 보상 |
 | `get_challenge_rewards(id)` / `get_challenges_for_content(type, id)` | 보상, 콘텐츠를 주는 과제 |
 | `get_unlock_info(type, id)` | 해금 여부, 초기 콘텐츠 여부, 조건 존재 여부(`has_condition`), 관련 과제 진행도 |
@@ -459,11 +459,18 @@ Captain Marvel 본인의 누적 업그레이드 5장:
 
 ---
 
-## 12. 덱 테스트와 실제 플레이 [인터페이스]
+## 12. 덱 편집과 실제 플레이 [인터페이스]
 
-- 덱 편집과 덱 테스트는 소유와 관계없이 모든 카드를 쓸 수 있게 할 예정입니다. 실제 전투 가능 여부는 `get_deck_ownership_status()`의 `battle_usable`로 판단합니다.
+- 덱 편집은 소유와 관계없이 모든 카드를 쓸 수 있습니다(UI 4-2-4). 덱 테스트 기능은 삭제되었습니다. 실제 전투 가능 여부는 `get_deck_ownership_status()`의 `battle_usable`로 판단합니다.
 - 덱 규칙 위반(`rules`)과 미획득 카드(`missing_cards`)는 서로 다른 결과로 반환됩니다.
-- 덱 테스트 화면은 전투를 시작하지 않을 예정입니다. 전투를 쓰는 경우에는 `deck_test` 문맥으로 기록을 막습니다.
+
+**메뉴에서 읽는 방법 (UI 4-2-3 ~ 4-2-5)**
+- 팀 선택·덱 화면·컬렉션은 `src/wc/content/ContentCatalog.gd`의 `content_state(type, id)`로 상태를 읽습니다: `owned`(실제 해금/소유), `usable`(지금 쓸 수 있음), `reason`(`owned` / `ownership_not_enforced` / `developer_temporary` / `not_owned` / `network_game` / `locked`), `developer_temporary`, 해금 조건(`get_unlock_info`).
+- 개발자 전체 허용은 `usable`만 바꾸고 `owned`는 절대 바꾸지 않습니다. 컬렉션 요약과 "Heroes unlocked: x / y"는 `owned`만 셉니다.
+- `cfc.is_adventure_mode()`는 `!gameData.is_multiplayer_game`이고 이 값의 기본값은 true입니다. 컬렉션은 플레이어 자신의 진행을 보여 주므로 화면에 있는 동안 네트워크 상태를 보지 않습니다(`ContentCatalog.set_progress_view`).
+- 메뉴는 `cfc.get_unlocked_heroes()` / `ScenarioDeckData.get_unlocked_scenarios()`(목록이 비면 자동 해금)를 새로 호출하지 않습니다. 팀 선택이 기존대로 한 번 부르는 것만 유지합니다.
+- 테스트용 도전 과제 정의(`data/progression/test/unlock_conditions_test.json`)는 실제 게임에 표시하지 않습니다. 컬렉션 테스트는 메모리 전용 `ProgressionManager`(진행 파일 없음)에 이 정의를 읽혀서 확인합니다(`Test/content/ContentTests.gd`의 `_collection`).
+- (덱 테스트 화면은 삭제되었습니다. 나중에 기록하지 않는 전투가 필요하면 `deck_test` 문맥을 쓸 수 있습니다.)
 
 ---
 

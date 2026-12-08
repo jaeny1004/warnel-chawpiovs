@@ -14,6 +14,12 @@ var _rotation = 0
 var grayscale_tex = null
 var color_tex = null
 var available = true
+#UI 4-2-3: locked villains are listed too (docs/MENU_SYSTEM.md)
+const LockBadge = preload("res://src/wc/content/LockBadge.gd")
+const Catalog = preload("res://src/wc/content/ContentCatalog.gd")
+var locked = false
+var developer_temporary = false
+var badge = null
 
 #animation
 var target_container = null
@@ -27,6 +33,11 @@ var shader_active = false
 var shader_progress = 0.0
 
 func _ready():
+	badge = LockBadge.new()
+	$Panel.add_child(badge)
+	_update_badge()
+	the_picture.connect("gui_input", self, "_on_picture_gui_input")
+	the_picture.hint_tooltip = Catalog.scenario_name(scenario_id)
 
 	attempt_load_texture()
 	is_beta = cfc.is_beta_card(scenario_id)
@@ -225,10 +236,29 @@ func migration_finished():
 func enable():
 	the_picture.texture_normal = color_tex
 	available = true
+	_update_badge()
+
+func set_content_state(state: Dictionary):
+	locked = !state.get("usable", true)
+	developer_temporary = state.get("developer_temporary", false)
+	_update_badge()
+
+#gold frame on the scenario chosen now
+func _update_badge():
+	if badge:
+		badge.set_state(locked, developer_temporary, lobby != null and lobby._scenario == scenario_id)
+	if scenario_name:
+		scenario_name.self_modulate = Color(0.6, 0.62, 0.7) if locked else Color(1, 1, 1)
+
+func _on_picture_gui_input(event):
+	if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT and event.pressed:
+		the_picture.accept_event()
+		lobby.show_scenario_details(scenario_id)
 
 func disable():
 	the_picture.texture_normal = grayscale_tex	
 	available = false
+	_update_badge()
 	#hack to deselect if previously selected and we can't have this scenario anymore
 	if lobby._scenario == scenario_id:
 		lobby.scenario_select("01097a")
@@ -238,6 +268,9 @@ func resize():
 	var screen_size = get_viewport().size/cfc.screen_scale
 	var grid_width = CFConst.TEAM_SELECTION_GUI["SCENARIO_LARGE_GRID_WIDTH"] * cfc.hardcoded_positions_modifier.x
 	var grid_height = CFConst.TEAM_SELECTION_GUI["SCENARIO_LARGE_GRID_HEIGHT"] * cfc.hardcoded_positions_modifier.y
+	#the search / filter bar above the grid (UI 4-2-3)
+	if lobby and "content_toolbar_height" in lobby:
+		grid_height -= lobby.content_toolbar_height
 
 	if screen_size.x > CFConst.LARGE_SCREEN_WIDTH:
 		var dynamic_font = cfc.get_font("res://fonts/ReggaeOne-Regular.ttf", 16)	
@@ -309,6 +342,9 @@ func _on_ScenarioSelect_gui_input(event):
 			action()
 
 func action():
+	if locked:
+		lobby.show_scenario_details(scenario_id)
+		return
 	if !available:
 		return	
 			

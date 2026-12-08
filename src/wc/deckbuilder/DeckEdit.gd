@@ -63,6 +63,19 @@ onready var deck_name := get_node("%DeckName")
 onready var collection_grid := get_node("%CollectionGrid")
 onready var deck_scroll := get_node("%ScrollContainer")
 var deck_rows:= []
+#UI 4-2-4 (docs/DECK_SYSTEM.md): shared deck rules, owned / pack filters,
+#search in the current language, deck info, unsaved changes
+const Catalog = preload("res://src/wc/content/ContentCatalog.gd")
+const Rules = preload("res://src/wc/content/DeckRules.gd")
+const ContentUI = preload("res://src/wc/content/ContentUI.gd")
+const Details = preload("res://src/wc/content/ContentDetails.gd")
+const OWNED_FILTERS := ["CONTENT_ALL_CARDS", "CONTENT_OWNED", "CONTENT_NOT_OWNED"]
+var owned_filter: OptionButton = null
+var pack_filter: OptionButton = null
+var deck_info_button: Button = null
+var _saved_snapshot := ""   #the deck as opened / saved (unsaved changes)
+var last_validation := {}
+
 var mouse_pointer:MousePointer
 
 
@@ -197,6 +210,7 @@ func display_collection_card(card_id, position_id, direction):
 	card._control.connect("mouse_entered", card, "gain_focus")
 	card._control.connect("mouse_exited", card, "lose_focus")
 	card.monitoring = true	
+	_update_in_deck_badge(card)
 
 func hide_collection_card(card, direction):
 	if !card in collection_grid.get_children():
@@ -391,6 +405,7 @@ func reorganize_deck():
  
 	var avg_cmc:float = stepify(float(total_cost) / float(total_cards_counted_for_cost), 0.1)
 	stats_label.text += " - AVG Cost: " + str(avg_cmc)
+	_update_rules_status()
 func resize():
 	var stretch_mode = cfc.get_screen_stretch_mode()
 
@@ -480,8 +495,11 @@ func save_deck():
 
 
 func _load_deck():
-	deck_data = gameData.editor_deck_data
+	#a copy: the decks in memory change only when the deck is saved
+	deck_data = gameData.editor_deck_data.duplicate(true)
 	display_deck_data()
+	_saved_snapshot = _deck_snapshot()
+	_add_content_tools()
 
 func add_deck_row(type, index = ""):
 	var container = GridContainer.new()
@@ -761,12 +779,48 @@ func filter_collection(collection:= {}):
 		if cost != null:
 			if card_data.get("Cost", null) != cost:	
 				continue
+
+		if owned_filter and owned_filter.get_selected_id() > 0:
+			var owned = cfc.progression.is_card_owned(card_id)
+			if owned != (owned_filter.get_selected_id() == 1):
+				continue
+
+		if pack_filter and pack_filter.get_selected() > 0:
+			var pack = pack_filter.get_item_text(pack_filter.get_selected())
+			if !(pack in Catalog.card_packs(card_id)):
+				continue
 	
 		current_collection_subset.append(card_id)
 	
 	set_current_page(0)
 	
 func _on_CancelButton_pressed():
+	if has_unsaved_changes():
+		ask_discard_changes()
+		return
+	back_to_decks()
+
+func _deck_snapshot() -> String:
+	return JSON.print({"name": deck_name.text, "slots": deck_data.get("slots", {})})
+
+func has_unsaved_changes() -> bool:
+	return _saved_snapshot != "" and _deck_snapshot() != _saved_snapshot
+
+var _discard_dialog = null
+func ask_discard_changes():
+	if _discard_dialog and is_instance_valid(_discard_dialog):
+		return
+	_discard_dialog = ConfirmationDialog.new()
+	_discard_dialog.window_title = tr("Unsaved changes")
+	_discard_dialog.dialog_text = tr("This deck has changes that are not saved. Leave without saving?")
+	_discard_dialog.get_ok().text = tr("Leave without saving")
+	_discard_dialog.get_cancel().text = tr("Keep editing")
+	_discard_dialog.connect("confirmed", self, "_on_discard_confirmed")
+	add_child(_discard_dialog)
+	_discard_dialog.popup_centered()
+
+func _on_discard_confirmed():
+	_saved_snapshot = ""
 	back_to_decks()
 
 func back_to_decks():
@@ -793,63 +847,14 @@ func back_to_team_selection() -> bool:
 	get_tree().change_scene(CFConst.PATH_CUSTOM + 'lobby/TeamSelection.tscn')
 	return true
 
+#the shared deck rules (DeckRules.gd): errors and warnings as text, one per
+#line (empty: nothing to say)
 func final_rules_check_error():
-
-	var hero_id = deck_data["hero_code"]
-	var hero_data = cfc.card_definitions[hero_id]
-	var hero_deck_requirements = hero_data.get("deck_requirements", {})
-	if hero_deck_requirements:
-		hero_deck_requirements = hero_deck_requirements[0]
-	var count_aspects = hero_deck_requirements.get("aspects", 1)
-	var quantity_limit = hero_deck_requirements.get("limit", 3)
-	
-	var result =""
-	var slots = deck_data["slots"]
-	var total_cards = 0
-	var permanent_warning = ""
-	var permanent_str = "(permanents and identity are not counted)\n"
-	for card_id in slots:
-		var card_data = cfc.card_definitions[card_id]
-		var aspect = card_data["faction_code"]
-		
-		#permanent cards and hero are not counted for deck validity
-		if card_data.get("permanent", false):
-			permanent_warning = permanent_str
-			continue
-		if card_data["type_code"] in ["hero", "alter_ego"]:
-			continue			
-		var quantity = slots[card_id]
-		
-		if aspect!= "hero":
-			if quantity > quantity_limit:
-				var copy_str ="copies"
-				if quantity_limit < 2:
-					copy_str = "copy"
-				result = "Some cards have more than " + str(quantity_limit) + " " + copy_str +"\n"
-		
-		total_cards+= quantity
-	var additional_rules = {}
-	var hero_deck_options = hero_data.get("deck_options", [])
-	for deck_option in hero_deck_options:
-		if typeof(deck_option) != TYPE_DICTIONARY:
-			continue
-		if deck_option.has("type"):
-			additional_rules["exclude_card_types"] = deck_option["type"]
-		
-	var deck_aspects = count_deck_aspects(false, additional_rules)
-	if deck_aspects.size() != count_aspects:
-		var aspect_str = "aspect"
-		var comparison_str = "More"
-		if count_aspects > 1:
-			aspect_str = "aspects"
-		if deck_aspects.size() < count_aspects:
-			comparison_str = "Less"
-		result += comparison_str + " than " + str(count_aspects) +  " " + aspect_str + " in Deck" + "\n"
-	if total_cards > 50:
-		result += "More than 50 cards in Deck" + "\n" + permanent_warning
-	elif total_cards < 40:	
-		result += "Less than 40 cards in Deck" + "\n" + permanent_warning
-	return result
+	last_validation = Rules.validate(deck_data)
+	var text = Rules.describe(last_validation, false)
+	if text and last_validation["warnings"]:
+		text += "\n" + Rules.describe({"warnings": last_validation["warnings"]})
+	return text
 
 func _on_DoneButton_pressed():
 
@@ -939,15 +944,12 @@ func _on_Search_focus_exited():
 		reset_search_text()
 
 func search_cards(text):
+	#name / subname / traits / text, in English and in the current language
+	#(ContentCatalog.card_matches), case and spaces ignored
 	var result = {}
-	var to_search = text.to_lower()
 	for card_id in card_collection:
-		var card_data = card_collection[card_id]
-		for key in ["text", "Name", "subname", "traits"]:
-			var lc_txt = card_data.get(key, "").to_lower()
-			if to_search in lc_txt:
-				result[card_id] = card_data
-				break
+		if Catalog.card_matches(card_id, text):
+			result[card_id] = card_collection[card_id]
 	if result:
 		filter_collection(result)
 	else:
@@ -957,8 +959,10 @@ func search_cards(text):
 
 func _on_SearchButton_pressed():
 	var node = get_node("%Search")
-	if node.text.length() < 3:	
+	#(UI 4-2-4: one letter is enough, it was 3: Korean names are short)
+	if node.text.strip_edges().length() < 1:	
 		reset_search_text()
+		filter_collection()
 		return
 	if node.text in ["search...", "No results :("]:
 		return
@@ -967,3 +971,111 @@ func _on_SearchButton_pressed():
 
 func _on_Search_text_entered(new_text):
 	_on_SearchButton_pressed()
+
+
+#
+# UI 4-2-4: owned / pack filters, rule status, deck info,
+# "in deck" count on the card list
+#
+
+func _add_content_tools():
+	if owned_filter:
+		return
+	var filters = get_node("%CostFilter").get_parent()
+	owned_filter = OptionButton.new()
+	owned_filter.name = "OwnedFilter"
+	for i in OWNED_FILTERS.size():
+		owned_filter.add_item(tr(OWNED_FILTERS[i]), i)
+	owned_filter.connect("item_selected", self, "_on_content_filter_selected")
+	filters.add_child(owned_filter)
+	pack_filter = OptionButton.new()
+	pack_filter.name = "PackFilter"
+	pack_filter.add_item(tr("All packs"))
+	var packs = {}
+	for card_id in card_collection:
+		var pack = cfc.get_card_by_id(card_id).get("pack_name", "")
+		if pack:
+			packs[pack] = true
+	var names = packs.keys()
+	names.sort()
+	for n in names:
+		pack_filter.add_item(n)
+	pack_filter.connect("item_selected", self, "_on_content_filter_selected")
+	filters.add_child(pack_filter)
+	for f in [owned_filter, pack_filter]:
+		f.add_font_override("font", get_node("%CostFilter").get_font("font"))
+		f.rect_min_size = Vector2(0, get_node("%CostFilter").rect_size.y)
+	var bottom = back_button.get_parent()
+	var middle = HBoxContainer.new()
+	middle.name = "DeckToolsContainer"
+	middle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	middle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	middle.add_constant_override("separation", 16)
+	bottom.add_child(middle)
+	deck_info_button = ContentUI.button(tr("Deck info"), 24)
+	deck_info_button.name = "DeckInfoButton"
+	deck_info_button.rect_min_size.x = 220
+	deck_info_button.connect("pressed", self, "show_deck_info")
+	middle.add_child(deck_info_button)
+	_update_rules_status()
+
+func _on_content_filter_selected(_index):
+	var node = get_node("%Search")
+	if node.text.strip_edges() and !(node.text in ["search...", "No results :("]):
+		search_cards(node.text)
+	else:
+		filter_collection()
+
+#the deck as edited now, checked with the shared rules (immediately)
+func _update_rules_status():
+	if !deck_data or !deck_info_button:
+		return
+	last_validation = Rules.validate(deck_data)
+	var problems = last_validation["data_errors"].size() + last_validation["errors"].size()
+	if problems:
+		deck_info_button.text = tr("Deck info") + " (" + tr("%d problem(s)") % problems + ")"
+		deck_info_button.add_color_override("font_color", ContentUI.COLOR_ERROR)
+	elif last_validation["warnings"]:
+		deck_info_button.text = tr("Deck info") + " (" + tr("%d warning(s)") % last_validation["warnings"].size() + ")"
+		deck_info_button.add_color_override("font_color", ContentUI.COLOR_WARN)
+	else:
+		deck_info_button.text = tr("Deck info") + " (" + tr("CONTENT_OK") + ")"
+		deck_info_button.add_color_override("font_color", ContentUI.COLOR_OK)
+	for card in collection_grid.get_children():
+		_update_in_deck_badge(card)
+
+func show_deck_info():
+	var copy = deck_data.duplicate(true)
+	copy["name"] = deck_name.text
+	var popup = ContentUI.popup(self, tr("Deck info"))
+	Details.fill_deck_summary(popup.body, copy, Rules.validate(copy))
+	if !rules_enforced:
+		popup.body.add_child(ContentUI.label(tr("Deckbuilding rules are not enforced while editing: the deck can be saved anyway, the battle check still applies."), 16, ContentUI.COLOR_MUTED, true))
+	Details.fill_deck_cards(popup.body, copy)
+	popup.open(get_node("MainMenu"))
+
+func _update_in_deck_badge(card):
+	if !is_instance_valid(card) or !("canonical_id" in card):
+		return
+	var n = int(deck_data.get("slots", {}).get(card.canonical_id, 0)) if deck_data else 0
+	var badge = card.get_node_or_null("InDeckBadge")
+	if !n:
+		if badge:
+			badge.visible = false
+		return
+	if !badge:
+		badge = Label.new()
+		badge.name = "InDeckBadge"
+		badge.add_font_override("font", cfc.get_font(ContentUI.BODY_FONT, 24))
+		badge.add_color_override("font_color", Color("141b2a"))
+		var style = StyleBoxFlat.new()
+		style.bg_color = Color("ffd54d")
+		style.set_corner_radius_all(6)
+		style.content_margin_left = 10
+		style.content_margin_right = 10
+		badge.add_stylebox_override("normal", style)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.rect_position = Vector2(8, CFConst.CARD_SIZE.y - 44)
+		card.add_child(badge)
+	badge.text = tr("In deck: %d") % n
+	badge.visible = true

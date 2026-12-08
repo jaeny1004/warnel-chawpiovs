@@ -69,14 +69,32 @@ onready var h_tab = get_node("%HeroSelectionTab")
 onready var s_tab = get_node("%ScenarioSelectionTab")
 onready var team_panel = get_node("%TeamPanel")
 
+#UI 4-2-3: every hero / villain listed (locked ones too), search, filters,
+#details, deck details, launch check (docs/MENU_SYSTEM.md, docs/DECK_SYSTEM.md)
+const Catalog = preload("res://src/wc/content/ContentCatalog.gd")
+const ContentUI = preload("res://src/wc/content/ContentUI.gd")
+const Details = preload("res://src/wc/content/ContentDetails.gd")
+const Rules = preload("res://src/wc/content/DeckRules.gd")
+const DeckPicker = preload("res://src/wc/content/DeckPicker.gd")
+const FILTERS := ["All", "CONTENT_UNLOCKED", "CONTENT_LOCKED"]
+#height of the search / filter bar above each grid (the grids are that
+#much smaller, see HeroSelect.resize / ScenarioSelect.resize)
+var content_toolbar_height = 44
+var hero_toolbar = {}
+var scenario_toolbar = {}
+var _last_hero_hovered = ""
+var _last_scenario_hovered = ""
+var launch_status_label: RichTextLabel = null
+
 var focus_chosen = false
 var large_picture_id = ""
 var modular_one_or_more = 1
 
 func grab_scenario_focus():
 	for child in all_scenarios_container.get_children():
-		child.grab_focus()	
-		return	
+		if child.visible:
+			child.grab_focus()	
+			return	
 
 func grab_default_focus():
 	#skip on mouse input
@@ -90,12 +108,14 @@ func grab_default_focus():
 	match selected_tab:
 		"HeroSelectionTab":
 			for child in all_heroes_container.get_children():
-				child.grab_focus()	
-				return
+				if child.visible:
+					child.grab_focus()	
+					return
 		_:
 			for child in all_scenarios_container.get_children():
-				child.grab_focus()	
-				return			
+				if child.visible:
+					child.grab_focus()	
+					return			
 	#last hope
 	get_node("%CancelButton").grab_focus()
 
@@ -116,17 +136,11 @@ func _ready():
 	#(no setting to turn the unlocks off any more: UI 4-2-2, docs/MENU_SYSTEM.md)
 	get_node("%LinkButton").visible = false
 	if adventure_mode:
-		var suffix = " (all unlocked!)"
-		var heroes_left_to_unlock = cfc.get_locked_heroes().size()
-		if heroes_left_to_unlock:
-			suffix = " (" +str(heroes_left_to_unlock) + " left to unlock)"
-		get_node("%HeroesTitle").text = "1) CHOOSE UP TO 4 HEROES" + suffix
-
-		suffix = " (all unlocked!)"
-		var scenarios_left_to_unlock = ScenarioDeckData.get_locked_scenarios().size()
-		if scenarios_left_to_unlock:
-			suffix = " (" +str(scenarios_left_to_unlock) + " left to unlock)"
-		get_node("%ScenarioHeader").text = "3) CHOOSE VILLAIN" +  suffix
+		#(as before: makes sure a hero / a villain is unlocked)
+		var _h = cfc.get_unlocked_heroes()
+		var _s = ScenarioDeckData.get_unlocked_scenarios()
+	_create_content_toolbars()
+	_update_content_titles()
 	
 	if cfc.game_settings.get("hide_folder_label", false) or cfc.get_internal_setting("hide_folder_label_team_selection"):
 		v_folder_label.text = ""
@@ -223,7 +237,13 @@ func process_menu_command(command):
 		cfc._rpc(self, "assign_hero", hero_id, slot)
 		yield(get_tree().create_timer(0.5), "timeout")
 		#cfc._rpc(self, "remote_deck_changed", deck_id, slot)
-		deck_changed(deck_data, slot, true)
+		#the deck as saved now (it may have been edited), shown in the list
+		if deck_data and cfc.deck_definitions.has(deck_data.get("id", "")):
+			deck_data = cfc.deck_definitions[deck_data["id"]]
+		if deck_data and heroes_container.get_child(slot).select_deck(deck_data.get("id", "")):
+			pass
+		elif deck_data:
+			deck_changed(deck_data, slot, true)
 		slot +=1	
 		
 
@@ -304,8 +324,13 @@ func _process(delta:float):
 	WCUtils.large_card_preview_offset(large_picture, self, target_size)	
 	
 	if !_preselected:
-		if all_scenarios_container.get_child_count() == 1:
-			all_scenarios_container.get_child(0).action()
+		#only one villain that can be chosen (a new player): chosen for them
+		var usable = []
+		for child in all_scenarios_container.get_children():
+			if !child.locked:
+				usable.append(child)
+		if usable.size() == 1:
+			usable[0].action()
 
 #		if all_heroes_container.get_child_count() == 1:
 #			all_heroes_container.get_child(0).action()	
@@ -326,6 +351,8 @@ func process_loading_pipelines():
 		resize()
 		if no_hero_loaded or no_scenario_loaded:
 			critical_error()
+		_apply_hero_filter()
+		_apply_scenario_filter()
 		return
 		
 	if heroes_pipeline:
@@ -342,6 +369,8 @@ func process_loading_pipelines():
 
 			var new_hero = heroSelect.instance()
 			new_hero.load_hero(hero_id)
+			new_hero.set_content_state(Catalog.content_state("hero", hero_id))
+			new_hero.visible = _hero_filter_ok(hero_id)
 			#animation
 			var current_id = heroes_pipeline["animation"]["current_id"]
 			var columns = all_heroes_container.columns
@@ -353,7 +382,7 @@ func process_loading_pipelines():
 			all_heroes_container.add_child(new_hero)
 	#		add_child(new_hero)
 			no_hero_loaded = false
-			if !focus_chosen:
+			if !focus_chosen and new_hero.visible and !new_hero.locked:
 				new_hero.grab_focus()
 				focus_chosen = true	
 			heroes_pipeline["animation"]["current_id"] +=1
@@ -390,6 +419,8 @@ func process_loading_pipelines():
 			var load_success = new_scenario.load_scenario(scenario_id)
 			if load_success:
 				new_scenario.name = "scenario_" + scenario_id
+				new_scenario.set_content_state(Catalog.content_state("scenario", scenario_id))
+				new_scenario.visible = _scenario_filter_ok(scenario_id)
 				#animation
 				var current_id = scenarios_pipeline["animation"]["current_id"]
 				var columns = all_scenarios_container.columns
@@ -464,8 +495,8 @@ func _load_scenarios():
 	get_node("%Scenarios").rect_min_size = Vector2(x_size, y_size)
 	
 
-	var ordered_scenarios = ScenarioDeckData.get_unlocked_scenarios() #names_to_id.keys()
-	ordered_scenarios.sort()
+	#every scenario, locked ones too (ContentCatalog, sorted by name)
+	var ordered_scenarios = Catalog.all_scenarios()
 
 	var t = ordered_scenarios.size()
 	var a = y_size
@@ -486,6 +517,7 @@ func _load_scenarios():
 
 
 func get_container_y_size(expected_size):
+	expected_size -= content_toolbar_height
 	if get_node("%AdventureModeWarning").visible:
 		return expected_size - get_node("%AdventureModeWarning").rect_size.y
 	return expected_size
@@ -519,20 +551,14 @@ func _create_hero_container():
 	#TODO what about small screens
 	get_node("%HeroesPanel").rect_min_size = Vector2(x_size, y_size)
 	#show in alphabetical order
+	#every implemented hero (one per hero set), locked ones too: they are
+	#shown locked, with how to get them (ContentCatalog)
 	var names_to_id = {}
-	for hero_id in cfc.get_unlocked_heroes():
-		#skip heroes that are not implemented
-		var hero_card_data = cfc.get_card_by_id(hero_id)
-		var alter_ego_id =  hero_card_data.get("back_card_code", "undef")
-		if !cfc.unmodified_set_scripts.get(hero_id,{}) and\
-			 !cfc.unmodified_set_scripts.get(alter_ego_id,{}):
-			continue
-		var hero_name = WCUtils.get_translated_property(hero_id, "shortname")
-		var alter_ego_name = WCUtils.get_translated_property(alter_ego_id, "shortname")
-		names_to_id[hero_name + " - " + alter_ego_name] = hero_id
-		
-	var ordered_names = names_to_id.keys()
-	ordered_names.sort()
+	var ordered_names = []
+	for hero_id in Catalog.all_heroes():
+		var key = Catalog.hero_display_name(hero_id) + " " + hero_id
+		names_to_id[key] = hero_id
+		ordered_names.append(key)
 
 
 	var grid_columns = calc_columns(Vector2(x_size, y_size), Vector2(0,CFConst.TEAM_SELECTION_GUI["HEROES_LARGE_GRID_NAME_HEIGHT"]),  ordered_names.size())
@@ -817,6 +843,9 @@ func _create_team_container():
 func scenario_select(scenario_id):
 	if (not cfc.is_game_master()):
 		return
+	if !Catalog.content_state("scenario", scenario_id)["usable"]:
+		show_scenario_details(scenario_id)
+		return
 	add_pending_acks()			
 	cfc._rpc(self, "client_scenario_select", scenario_id)
 
@@ -834,7 +863,9 @@ remotesync func client_scenario_select(scenario_id):
 		scenario_title.text = scenario_scene.get_text()
 	
 		load_scenario_options(scenario_id)
-		
+	for child in all_scenarios_container.get_children():
+		child._update_badge()
+	_update_launch_status()
 	ack()	
 
 func display_scenario_picture(villain_key = "", expert_mode = false):
@@ -939,6 +970,10 @@ func _on_ExpertMode_toggled(button_pressed):
 #Calls the network master to ask for a hero slot
 #send hero_id information as well as my deck data for this hero
 func request_hero_slot(hero_id):
+	#single player: a locked hero can't join the team (its details instead)
+	if !Catalog.content_state("hero", hero_id)["usable"]:
+		show_hero_details(hero_id)
+		return
 	var all_deck_data = cfc.get_deck_data_for_hero(hero_id)
 	cfc._rpc_id(self, 1, "get_next_hero_slot",hero_id, all_deck_data)
 
@@ -1043,6 +1078,7 @@ func verify_step2_button():
 		grab_default_focus()
 		
 func verify_launch_button():
+	_update_launch_status()
 	if selected_tab != "ScenarioSelectionTab":
 		return
 			
@@ -1091,6 +1127,9 @@ func check_ready_to_launch() -> bool:
 		return false
 
 	if selected_tab != "ScenarioSelectionTab":
+		return false
+
+	if launch_problems()["errors"]:
 		return false
 	
 	return true
@@ -1164,6 +1203,7 @@ remote func remote_owner_changed (id, index):
 func deck_changed(deck_data, hero_index, force_refresh = false):
 	team[hero_index].set_deck_data(deck_data)
 	cfc._rpc(self,"remote_deck_changed",deck_data, hero_index, force_refresh)
+	_update_launch_status()
 
 
 remote func remote_deck_changed (deck_data, hero_index, force_refresh):
@@ -1240,6 +1280,10 @@ func save_last_used_deck(hero_id, deck_id):
 	
 
 func _launch_server_game():
+	var problems = launch_problems()
+	if problems["errors"]:
+		_update_launch_status()
+		return
 	disable_launch_button()
 	var serialized_team = {}
 	for key in team.keys():
@@ -1438,6 +1482,13 @@ func show_preview(card_id):
 			
 	var large_picture = get_node("%LargePicture")
 
+	if card_id in Catalog.all_heroes():
+		_last_hero_hovered = card_id
+	else:
+		for child in all_scenarios_container.get_children():
+			if child.villain_id == card_id:
+				_last_scenario_hovered = child.scenario_id
+
 	var card_data = cfc.get_card_by_id(card_id)
 	var horizontal = card_data["_horizontal"]
 	var filename = cfc.get_img_filename(card_id)	
@@ -1500,3 +1551,262 @@ func _on_LinkButton_pressed():
 		"subpage": "gameplay"
 	}
 	get_tree().change_scene(CFConst.PATH_CUSTOM + 'MainMenu.tscn')
+
+
+#
+# UI 4-2-3: lists of every hero / villain, search, filters, details, deck
+# details, launch check (docs/MENU_SYSTEM.md)
+#
+
+func _create_content_toolbars():
+	hero_toolbar = _make_toolbar(get_node("%HeroesPanel"), get_node("%HeroesTitle"),
+			"Search heroes (name, alter ego)", "_on_hero_search_changed", "_on_hero_filter_selected", "_on_hero_details_pressed")
+	scenario_toolbar = _make_toolbar(get_node("%ScenarioOverContainer"), get_node("%ScenarioHeader"),
+			"Search villains", "_on_scenario_search_changed", "_on_scenario_filter_selected", "_on_scenario_details_pressed")
+	launch_status_label = RichTextLabel.new()
+	launch_status_label.name = "LaunchStatus"
+	launch_status_label.bbcode_enabled = true
+	launch_status_label.fit_content_height = true
+	launch_status_label.scroll_active = false
+	launch_status_label.rect_min_size = Vector2(380, 0)
+	launch_status_label.add_font_override("normal_font", cfc.get_font(ContentUI.BODY_FONT, 18))
+	var options_box = get_node("%ScenarioOptionsContainer").get_parent()
+	options_box.add_child(launch_status_label)
+
+func _make_toolbar(panel: Container, title: Control, placeholder: String, search_method, filter_method, details_method) -> Dictionary:
+	var bar = HBoxContainer.new()
+	bar.name = "ContentToolbar"
+	bar.add_constant_override("separation", 10)
+	bar.rect_min_size.y = content_toolbar_height - 6
+	var search = ContentUI.line_edit(tr(placeholder), 18)
+	search.name = "Search"
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	search.connect("text_changed", self, search_method)
+	bar.add_child(search)
+	var filter = OptionButton.new()
+	filter.name = "Filter"
+	filter.add_font_override("font", cfc.get_font(ContentUI.BODY_FONT, 18))
+	for i in FILTERS.size():
+		filter.add_item(tr(FILTERS[i]), i)
+	filter.connect("item_selected", self, filter_method)
+	filter.visible = cfc.is_adventure_mode()
+	bar.add_child(filter)
+	var details = ContentUI.button(tr("CONTENT_DETAILS"), 18)
+	details.name = "Details"
+	details.connect("pressed", self, details_method)
+	bar.add_child(details)
+	var spacer = Control.new()
+	spacer.rect_min_size.x = 14
+	bar.add_child(spacer)
+	var none = ContentUI.label(tr("No results."), 18, ContentUI.COLOR_MUTED)
+	none.name = "NoResults"
+	none.visible = false
+	panel.add_child(bar)
+	panel.move_child(bar, title.get_index() + 1)
+	panel.add_child(none)
+	panel.move_child(none, bar.get_index() + 1)
+	return {"bar": bar, "search": search, "filter": filter, "details": details, "none": none}
+
+func _update_content_titles():
+	var hero_title = tr("TITLE_CHOOSE_4_HEROES")
+	var villain_title = tr("TITLE_CHOOSE_VILLAIN")
+	if cfc.is_adventure_mode():
+		var heroes = Catalog.all_heroes()
+		var owned = 0
+		for h in heroes:
+			if cfc.progression.is_hero_unlocked(h):
+				owned += 1
+		hero_title += "   " + tr("Heroes unlocked: %d / %d") % [owned, heroes.size()]
+		var scenarios = Catalog.all_scenarios()
+		owned = 0
+		for sc in scenarios:
+			if cfc.progression.is_scenario_unlocked(sc):
+				owned += 1
+		villain_title += "   " + tr("Villains unlocked: %d / %d") % [owned, scenarios.size()]
+	get_node("%HeroesTitle").text = hero_title
+	get_node("%ScenarioHeader").text = villain_title
+
+func _filter_ok(type: String, id: String, toolbar: Dictionary) -> bool:
+	if !toolbar:
+		return true
+	var query = toolbar["search"].text
+	if query.strip_edges():
+		var matched = Catalog.hero_matches(id, query) if type == "hero" else Catalog.scenario_matches(id, query)
+		if !matched:
+			return false
+	match toolbar["filter"].get_selected_id():
+		1:
+			return Catalog.content_state(type, id)["owned"]
+		2:
+			return !Catalog.content_state(type, id)["owned"]
+	return true
+
+func _hero_filter_ok(hero_id) -> bool:
+	return _filter_ok("hero", hero_id, hero_toolbar)
+
+func _scenario_filter_ok(scenario_id) -> bool:
+	return _filter_ok("scenario", scenario_id, scenario_toolbar)
+
+#hidden tiles leave the grid; the team and the chosen villain stay as they are
+func _apply_hero_filter():
+	var shown = 0
+	for child in all_heroes_container.get_children():
+		child.visible = _hero_filter_ok(child.hero_id)
+		shown += int(child.visible)
+	if hero_toolbar:
+		hero_toolbar["none"].visible = shown == 0 and !loading
+
+func _apply_scenario_filter():
+	var shown = 0
+	for child in all_scenarios_container.get_children():
+		child.visible = _scenario_filter_ok(child.scenario_id)
+		shown += int(child.visible)
+	if scenario_toolbar:
+		scenario_toolbar["none"].visible = shown == 0 and !loading
+
+func _on_hero_search_changed(_text):
+	_apply_hero_filter()
+
+func _on_hero_filter_selected(_index):
+	_apply_hero_filter()
+
+func _on_scenario_search_changed(_text):
+	_apply_scenario_filter()
+
+func _on_scenario_filter_selected(_index):
+	_apply_scenario_filter()
+
+#the hero under the mouse / with the focus last, else the first one shown
+func _on_hero_details_pressed():
+	var id = _last_hero_hovered
+	if !id:
+		for child in all_heroes_container.get_children():
+			if child.visible:
+				id = child.hero_id
+				break
+	if id:
+		show_hero_details(id)
+
+func _on_scenario_details_pressed():
+	var id = _last_scenario_hovered if _last_scenario_hovered else _scenario
+	if !id:
+		for child in all_scenarios_container.get_children():
+			if child.visible:
+				id = child.scenario_id
+				break
+	if id:
+		show_scenario_details(id)
+
+func _hero_in_team(hero_id) -> bool:
+	for i in HERO_COUNT:
+		if team[i].get_hero_id() == hero_id:
+			return true
+	return false
+
+func show_hero_details(hero_id):
+	if !hero_id:
+		return
+	hide_preview(large_picture_id)
+	var popup = ContentUI.popup(self, Catalog.hero_display_name(hero_id))
+	Details.fill_hero(popup.body, hero_id)
+	var state = Catalog.content_state("hero", hero_id)
+	if state["usable"] and !_hero_in_team(hero_id) and get_team_size() < HERO_COUNT:
+		popup.add_footer_button(tr("Add to team"), self, "_on_details_add_hero", [popup, hero_id])
+	popup.open(get_node("MainMenu"))
+
+func _on_details_add_hero(popup, hero_id):
+	popup.close()
+	request_hero_slot(hero_id)
+
+func show_scenario_details(scenario_id):
+	if !scenario_id:
+		return
+	hide_preview(large_picture_id)
+	var popup = ContentUI.popup(self, Catalog.scenario_name(scenario_id))
+	Details.fill_scenario(popup.body, scenario_id)
+	var state = Catalog.content_state("scenario", scenario_id)
+	var tile = all_scenarios_container.get_node_or_null("scenario_" + scenario_id)
+	if state["usable"] and cfc.is_game_master() and scenario_id != _scenario and tile and tile.available:
+		popup.add_footer_button(tr("Choose this villain"), self, "_on_details_choose_scenario", [popup, scenario_id])
+	popup.open(get_node("MainMenu"))
+
+func _on_details_choose_scenario(popup, scenario_id):
+	popup.close()
+	scenario_select(scenario_id)
+
+#deck details / choice of a hero slot (HeroDeckSelect "Deck details")
+func show_deck_picker(slot):
+	var hero_id = team[slot].get_hero_id()
+	if !hero_id:
+		return
+	hide_preview(large_picture_id)
+	var picker = DeckPicker.new()
+	picker.setup_picker(self, hero_id, team[slot].get_deck_id(), slot)
+	get_tree().current_scene.add_child(picker)
+	picker.connect("deck_chosen", self, "_on_deck_picker_chosen")
+	picker.connect("edit_requested", self, "_on_deck_picker_edit")
+	picker.open(get_node("MainMenu"))
+
+func _on_deck_picker_chosen(slot, deck_id):
+	heroes_container.get_child(slot).select_deck(deck_id)
+
+func _on_deck_picker_edit(slot, deck_id):
+	heroes_container.get_child(slot).edit_deck(deck_id)
+
+#what keeps the battle from starting (errors) or may not be intended
+#(warnings), as text. Single player: locked content and broken deck rules
+#block. Network games: unchanged (nothing new blocks), warnings only.
+#The automatic tests (gameData.run_auto_tests) are not checked.
+func launch_problems() -> Dictionary:
+	var errors = []
+	var warnings = []
+	if gameData.run_auto_tests:
+		return {"errors": errors, "warnings": warnings}
+	var single = cfc.is_adventure_mode()
+	for i in HERO_COUNT:
+		var data: HeroDeckData = team[i]
+		var hero_id = data.get_hero_id()
+		if !hero_id:
+			continue
+		var name = Catalog.hero_name(hero_id)
+		if !Catalog.content_state("hero", hero_id)["usable"]:
+			errors.append(name + ": " + tr("this hero is locked."))
+		if !data.deck_data:
+			errors.append(name + ": " + tr("no deck chosen."))
+			continue
+		var result = Rules.validate(data.deck_data)
+		var deck_name = str(data.deck_data.get("name", ""))
+		for issue in result["data_errors"] + result["errors"]:
+			var text = name + " (" + deck_name + "): " + issue["message"]
+			if single:
+				errors.append(text)
+			else:
+				warnings.append(text)
+		if result["ownership_enforced"] and !result["ownership_ok"]:
+			var text = name + " (" + deck_name + "): " + tr("Cards not owned: %d") % result["missing_cards"].size()
+			if single:
+				errors.append(text)
+			else:
+				warnings.append(text)
+		for issue in result["warnings"]:
+			warnings.append(name + " (" + deck_name + "): " + issue["message"])
+	if _scenario and !Catalog.content_state("scenario", _scenario)["usable"]:
+		errors.append(Catalog.scenario_name(_scenario) + ": " + tr("this villain is locked."))
+	return {"errors": errors, "warnings": warnings}
+
+func _update_launch_status():
+	if !launch_status_label:
+		return
+	var problems = launch_problems()
+	var lines = []
+	if problems["errors"]:
+		lines.append("[color=#ff7b6e]" + tr("Cannot launch:") + "[/color]")
+		for e in problems["errors"]:
+			lines.append("[color=#ff7b6e]× " + _escape_bbcode(e) + "[/color]")
+	for w in problems["warnings"]:
+		lines.append("[color=#ffd54d]! " + _escape_bbcode(w) + "[/color]")
+	launch_status_label.bbcode_text = "\n".join(PoolStringArray(lines))
+	launch_status_label.visible = !lines.empty()
+
+static func _escape_bbcode(text: String) -> String:
+	return text.replace("[", "(").replace("]", ")")

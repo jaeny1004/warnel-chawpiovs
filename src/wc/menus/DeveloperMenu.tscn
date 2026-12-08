@@ -22,83 +22,46 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 
 [node name="Panel" type="PanelContainer" parent="CenterContainer"]
-margin_left = 560.0
-margin_top = 240.0
-margin_right = 1360.0
-margin_bottom = 840.0
+margin_left = 210.0
+margin_top = 90.0
+margin_right = 1710.0
+margin_bottom = 990.0
+rect_min_size = Vector2( 1500, 900 )
 
 [node name="Margin" type="MarginContainer" parent="CenterContainer/Panel"]
 margin_left = 7.0
 margin_top = 7.0
-margin_right = 793.0
-margin_bottom = 593.0
+margin_right = 1493.0
+margin_bottom = 893.0
 custom_constants/margin_right = 30
-custom_constants/margin_top = 24
+custom_constants/margin_top = 20
 custom_constants/margin_left = 30
-custom_constants/margin_bottom = 24
+custom_constants/margin_bottom = 20
 
 [node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin"]
 margin_left = 30.0
-margin_top = 24.0
-margin_right = 756.0
-margin_bottom = 562.0
-rect_min_size = Vector2( 760, 0 )
+margin_top = 20.0
+margin_right = 1456.0
+margin_bottom = 866.0
 custom_constants/separation = 12
 
 [node name="Title" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
-margin_right = 760.0
+margin_right = 1426.0
 margin_bottom = 61.0
 custom_fonts/font = SubResource( 1 )
 text = "DEVELOPER"
 
-[node name="AllowStatus" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
+[node name="Tabs" type="TabContainer" parent="CenterContainer/Panel/Margin/VBox"]
 unique_name_in_owner = true
-margin_right = 760.0
-margin_bottom = 30.0
-autowrap = true
-
-[node name="AllowHeroes" type="CheckButton" parent="CenterContainer/Panel/Margin/VBox"]
-unique_name_in_owner = true
-margin_right = 760.0
-margin_bottom = 40.0
-text = "Allow all heroes (temporary)"
-
-[node name="AllowScenarios" type="CheckButton" parent="CenterContainer/Panel/Margin/VBox"]
-unique_name_in_owner = true
-margin_right = 760.0
-margin_bottom = 40.0
-text = "Allow all villains (temporary)"
-
-[node name="AllowCards" type="CheckButton" parent="CenterContainer/Panel/Margin/VBox"]
-unique_name_in_owner = true
-margin_right = 760.0
-margin_bottom = 40.0
-text = "Allow all cards (temporary; no effect while card ownership is not enforced)"
-
-[node name="HSeparator" type="HSeparator" parent="CenterContainer/Panel/Margin/VBox"]
-margin_right = 760.0
-margin_bottom = 4.0
-
-[node name="RunTests" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
-unique_name_in_owner = true
-margin_right = 760.0
-margin_bottom = 50.0
-rect_min_size = Vector2( 0, 50 )
-text = "Run test suite (sanity)"
-
-[node name="HSeparator2" type="HSeparator" parent="CenterContainer/Panel/Margin/VBox"]
-margin_right = 760.0
-margin_bottom = 4.0
-
-[node name="InfoLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
-unique_name_in_owner = true
-margin_right = 760.0
-margin_bottom = 30.0
-autowrap = true
+margin_top = 73.0
+margin_right = 1426.0
+margin_bottom = 784.0
+size_flags_vertical = 3
 
 [node name="Close" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
 unique_name_in_owner = true
-margin_right = 760.0
-margin_bottom = 50.0
+margin_top = 796.0
+margin_right = 1426.0
+margin_bottom = 846.0
 rect_min_size = Vector2( 0, 50 )
 text = "CLOSE"

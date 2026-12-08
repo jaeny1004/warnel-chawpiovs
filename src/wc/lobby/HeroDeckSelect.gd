@@ -20,6 +20,11 @@ var _needs_refresh = 0
 var item_id_to_deck_id = {}
 var deck_id_to_item_id = {}
 var enable_deck_container = true
+#UI 4-2-3: deck details button, deck status, hero without a deck
+const Rules = preload("res://src/wc/content/DeckRules.gd")
+const ContentUI = preload("res://src/wc/content/ContentUI.gd")
+var deck_details_button: Button = null
+var deck_status: Label = null
 #
 #shortcuts
 # 
@@ -47,6 +52,7 @@ func _ready():
 	playerName.connect("item_selected", self, "_on_owner_changed")
 	deckSelect.connect("item_selected", self, "_on_deck_changed")
 	deck_container.connect("resize_done", self, "_on_deck_container_resized")
+	_add_deck_tools()
 	_load_players()
 	set_players_mode()
 
@@ -106,6 +112,7 @@ func set_players_mode(value = 0):
 		hero_picture.visible = true	
 		resize_hero_picture()	
 
+	_update_deck_status()
 	if deck_id:
 		#Refresh everything
 		#aggressive but ensures proper size
@@ -154,14 +161,15 @@ func _on_deck_container_resized(new_size):
 
 func resize_hero_picture():
 	var screen_size = get_viewport().size/cfc.screen_scale
+	#(UI 4-2-3: 34 pixels less in height for the "Deck details" button)
 	if screen_size.x > 1800:
-		hero_picture.rect_min_size = Vector2(140, 200)
+		hero_picture.rect_min_size = Vector2(140, 166)
 		if players_mode == 4:
-			hero_picture.rect_min_size = Vector2(100, 150)
+			hero_picture.rect_min_size = Vector2(100, 116)
 	else:		
-		hero_picture.rect_min_size = Vector2(100, 100)
+		hero_picture.rect_min_size = Vector2(100, 66)
 		if players_mode == 4:
-			hero_picture.rect_min_size = Vector2(70, 70)				
+			hero_picture.rect_min_size = Vector2(70, 40)				
 	hero_picture.rect_size = hero_picture.rect_min_size	
 	
 func resize():
@@ -240,6 +248,9 @@ func _on_deck_changed(index):
 				}
 				get_tree().change_scene(CFConst.PATH_CUSTOM + 'deckbuilder/DeckManagement.tscn')
 				return
+			"__none__":
+				_update_deck_status()
+				return
 			"__draft__":
 				#TODO will need to return to this page somehow
 				get_tree().current_scene.queue_free()	
@@ -257,6 +268,7 @@ func _on_deck_changed(index):
 		lobby.deck_changed(deck_data, my_index )
 		
 	load_deck_contents(deck_data)
+	_update_deck_status()
 
 func reset_deck_contents():
 	decks_data = []
@@ -340,7 +352,7 @@ func reload_texture(callback_owner = null):
 	if !hero_id:
 		return
 	var imgtex = cfc.get_hero_portrait(hero_id, callback_owner)
-	if (imgtex and cfc.idx_hero_to_deck_ids[hero_id]):	
+	if (imgtex):	
 		hero_picture.texture = imgtex
 
 		var filename = cfc.get_img_filename(hero_id)	
@@ -406,9 +418,25 @@ func load_hero(_hero_id, _decks_data = []):
 			current_idx += 1				
 		#force refresh of selected data	
 		_on_deck_changed(deckSelect.selected)		
+	elif hero_id:
+		#no deck for this hero: nothing is created automatically, the player
+		#can create / download one (the battle can't start without a deck)
+		var hero_name = cfc.get_card_name_by_id(hero_id)
+		item_id_to_deck_id = {}
+		deck_id_to_item_id = {}
+		var entries = [["__none__", tr("(no deck)")],
+				["__create__", "...Create a new deck for " + hero_name],
+				["__dl__", "...MarvelCDB Download"],
+				["__draft__", "...Draft a deck for " + hero_name]]
+		for i in entries.size():
+			deck_select.add_item(entries[i][1], i)
+			item_id_to_deck_id[i] = entries[i][0]
+			deck_id_to_item_id[entries[i][0]] = i
+		deck_select.select(0)
 	else:
 		hero_picture.texture = null	
 		hero_picture_12.texture = null
+	_update_deck_status()
 
 
 func load_last_used_deck(my_hero_id):
@@ -470,3 +498,104 @@ func _on_HeroPictureMode12_focus_exited():
 
 func _on_HeroPictureMode12_gui_input(event):
 	_on_HeroPicture_gui_input(event)
+
+
+#
+# UI 4-2-3: deck details / choice, deck status line
+#
+
+func _add_deck_tools():
+	var parent = deck_select.get_parent()
+	deck_details_button = ContentUI.button(tr("Deck details"), 18)
+	deck_details_button.name = "DeckDetailsButton"
+	deck_details_button.rect_min_size.x = 200
+	deck_details_button.connect("pressed", self, "_on_deck_details_pressed")
+	parent.add_child(deck_details_button)
+	parent.move_child(deck_details_button, deck_select.get_index() + 1)
+	deck_status = ContentUI.label("", 16, null, true)
+	deck_status.name = "DeckStatus"
+	deck_status.rect_min_size.x = 200
+	parent.add_child(deck_status)
+	parent.move_child(deck_status, deck_details_button.get_index() + 1)
+	_update_deck_status()
+
+func _on_deck_details_pressed():
+	if !hero_id:
+		return
+	if !decks_index:
+		_on_deck_changed(deck_id_to_item_id.get("__create__", 0))
+		return
+	lobby.show_deck_picker(my_index)
+
+func get_selected_deck_id():
+	var item = deckSelect.get_item_id(deckSelect.get_selected()) if deckSelect.get_selected() >= 0 else -1
+	var id = item_id_to_deck_id.get(item, 0)
+	return 0 if typeof(id) == TYPE_STRING else id
+
+#selects a deck of this hero (same as choosing it in the list); false if
+#the deck isn't in the list
+func select_deck(new_deck_id) -> bool:
+	for key in deck_id_to_item_id:
+		if typeof(key) != TYPE_STRING and str(key) == str(new_deck_id):
+			var index = deckSelect.get_item_index(deck_id_to_item_id[key])
+			deckSelect.select(index)
+			_on_deck_changed(index)
+			return true
+	return false
+
+#the deck editor on a deck of this hero, back here afterwards
+func edit_deck(edit_deck_id):
+	var data = decks_index.get(edit_deck_id, {})
+	if !data:
+		return
+	_remember_team_for_deck_editor()
+	get_tree().current_scene.queue_free()	
+	gameData.disconnect_from_network()
+	gameData.editor_deck_data = data
+	get_tree().change_scene(CFConst.PATH_CUSTOM + 'deckbuilder/DeckEdit.tscn')
+
+func _update_deck_status():
+	if !deck_status:
+		return
+	if deck_details_button:
+		deck_details_button.text = tr("Deck details") if decks_index or !hero_id else tr("Create a deck")
+		deck_details_button.visible = hero_id != ""
+	#3 or 4 heroes: no room for a status line, the button tells it
+	var compact = players_mode > 2
+	deck_status.visible = !compact
+	if deck_details_button:
+		deck_details_button.add_color_override("font_color", Color(1, 1, 1))
+	if !hero_id:
+		deck_status.text = ""
+		return
+	if !decks_index:
+		deck_status.text = tr("No deck for this hero: create or download one to play.")
+		deck_status.add_color_override("font_color", ContentUI.COLOR_ERROR)
+		if compact:
+			deck_details_button.add_color_override("font_color", ContentUI.COLOR_ERROR)
+			deck_details_button.hint_tooltip = deck_status.text
+		return
+	var selected = decks_index.get(get_selected_deck_id(), {})
+	if !selected:
+		deck_status.text = tr("No deck chosen.")
+		deck_status.add_color_override("font_color", ContentUI.COLOR_ERROR)
+		return
+	var result = Rules.validate(selected)
+	var stats = result["stats"]
+	var text = tr("Cards: %d") % stats["total"]
+	var color = ContentUI.COLOR_OK
+	if !result["rules_valid"]:
+		text += "  " + tr("Deck rules: %d problem(s)") % (result["data_errors"].size() + result["errors"].size())
+		color = ContentUI.COLOR_ERROR
+	elif result["warnings"]:
+		text += "  " + tr("Deck rules: OK, %d warning(s)") % result["warnings"].size()
+		color = ContentUI.COLOR_WARN
+	else:
+		text += "  " + tr("Deck rules: OK")
+	deck_status.text = text
+	deck_status.add_color_override("font_color", color)
+	deck_details_button.hint_tooltip = text
+	if compact:
+		deck_details_button.add_color_override("font_color", color)
+		if !result["rules_valid"]:
+			deck_details_button.text = tr("Deck details") + " (" + tr("rule problem") + ")"

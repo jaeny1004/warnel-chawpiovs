@@ -447,3 +447,275 @@ BTN_SETTINGS,"설정"
 BTN_DEVELOPER,"개발자"
 MENU_UNOFFICIAL_NOTICE,"비공식 팬메이드 디지털 버전"
 OPT_LANGUAGE,"언어"
+CONTENT_ALL_CARDS,"모든 카드"
+CONTENT_BASIC,"기본"
+CONTENT_CLOSE,"닫기"
+CONTENT_COMPLETED,"완료"
+CONTENT_DETAILS,"상세"
+CONTENT_DISABLED,"사용 안 함"
+CONTENT_HEALTH,"체력"
+CONTENT_IN_PROGRESS,"진행 중"
+CONTENT_LOCKED,"잠김"
+CONTENT_NOT_OWNED,"미소유"
+CONTENT_OK,"정상"
+CONTENT_OWNED,"소유"
+CONTENT_RECORDS,"기록"
+CONTENT_TAB_CARDS,"카드"
+CONTENT_TAB_CHALLENGES,"도전 과제"
+CONTENT_TAB_HEROES,"히어로"
+CONTENT_TAB_VILLAINS,"악당"
+CONTENT_UNLOCKED,"해금됨"
+"%d / %d parts","조건 %d / %d개"
+"%d cards","%d장"
+"%d problem(s)","문제 %d개"
+"%d warning(s)","경고 %d개"
+"(no deck)","(덱 없음)"
+"Add to team","팀에 추가"
+Aggression,"공격성"
+Justice,"정의"
+Leadership,"리더십"
+Protection,"보호"
+Pool,"풀"
+"Alter Ego","얼터 에고"
+"Player Side Scheme","플레이어 사이드 음모"
+"All aspects","모든 성향"
+"All of these:","다음을 모두:"
+"One of these:","다음 중 하나:"
+"All packs","모든 팩"
+"Ally cards played","사용한 아군 카드"
+"Event cards played","사용한 이벤트 카드"
+"Support cards played","사용한 지원 카드"
+"Upgrade cards played","사용한 강화 카드"
+"Also printed as:","재수록 카드:"
+"Aspect and basic cards","성향·기본 카드"
+"Hero and aspect cards","히어로·성향 카드 전체"
+"Hero cards","히어로 카드"
+"Aspect:","성향:"
+"Available in network games","네트워크 게임에서 사용 가능"
+"Battle result:","전투 결과:"
+"Built-in deck","기본 제공 덱"
+"Imported deck","가져온 덱"
+"Your deck","내 덱"
+"Can be obtained through the existing victory-based unlocks (a random hero after a victory).","기존 승리 보상으로 얻을 수 있습니다 (승리하면 무작위 히어로 1명 해금)."
+"Can be obtained through the existing victory-based unlocks (the next villain after defeating one).","기존 승리 보상으로 얻을 수 있습니다 (악당을 물리치면 다음 악당 해금)."
+"Cannot launch:","시작할 수 없음:"
+"Card ownership is not enforced yet: every card can be used in decks and battles.","카드 소유권은 아직 적용되지 않습니다. 모든 카드를 덱과 전투에서 사용할 수 있습니다."
+"Card pack:","카드 팩:"
+"Card unlocks and ownership limits are not applied yet.","현재 카드 획득 및 소유권 제한 시스템은 적용되지 않았습니다."
+"Card:","카드:"
+"Cards not owned: %d","미소유 카드: %d장"
+"Cards not registered as owned: %d (ownership not enforced: the deck can be used)","소유로 등록되지 않은 카드: %d장 (소유권 미적용: 덱 사용 가능)"
+"Cards owned: %d / %d","소유 카드: %d / %d"
+"Cards: %d","카드: %d장"
+"Challenges: %d / %d","도전 과제: %d / %d"
+"Checked when a battle ends.","전투가 끝날 때 확인합니다."
+"Choose this villain","이 악당 선택"
+"Cost:","비용:"
+"Create a deck","덱 만들기"
+"Damage dealt","준 피해"
+"Damage of one attack","한 번의 공격 피해"
+"Deck details","덱 상세"
+"Deck info","덱 정보"
+"Deck rules: %d problem(s)","덱 규칙: 문제 %d개"
+"Deck rules: OK","덱 규칙: 정상"
+"Deck rules: OK, %d warning(s)","덱 규칙: 정상, 경고 %d개"
+"Deckbuilding rules are not enforced while editing: the deck can be saved anyway, the battle check still applies.","편집 중 덱 구성 규칙 강제가 꺼져 있습니다. 덱은 그대로 저장할 수 있지만 전투 시작 검사는 적용됩니다."
+"Decks of","덱 목록:"
+"Decks: %d","덱: %d개"
+Defeat,"격파:"
+"Defeats against a villain","악당 상대 패배"
+"Defeats in a difficulty","난이도별 패배"
+"Defeats with a hero","히어로별 패배"
+"Different villains defeated","물리친 서로 다른 악당"
+"Difficulty:","난이도:"
+"Difficulty: Standard, Expert","난이도: 표준, 전문가"
+"Disabled: the condition has errors.","사용 안 함: 조건에 오류가 있습니다."
+"Edit deck","덱 편집"
+"Encounter sets","조우 세트"
+"Fewer aspects than this hero can use:","이 히어로가 쓸 수 있는 성향보다 적음:"
+"More aspects than this hero allows:","이 히어로에게 허용된 성향보다 많음:"
+"Fewer than 40 cards (permanent and identity cards are not counted).","카드가 40장보다 적습니다 (영구 카드와 아이덴티티 카드는 세지 않음)."
+"More than 50 cards (permanent and identity cards are not counted).","카드가 50장보다 많습니다 (영구 카드와 아이덴티티 카드는 세지 않음)."
+"Games against a villain","악당 상대 게임"
+"Games in a difficulty","난이도별 게임"
+"Games lost","패배한 게임"
+"Games played","플레이한 게임"
+"Games with a hero","히어로별 게임"
+"Games won","승리한 게임"
+"Games: %d   Victories: %d   Defeats: %d","게임: %d   승리: %d   패배: %d"
+"Hero:","히어로:"
+"Heroes unlocked: %d / %d","해금한 히어로: %d / %d"
+"Heroes: %d / %d","히어로: %d / %d"
+"Villains unlocked: %d / %d","해금한 악당: %d / %d"
+"Villains: %d / %d","악당: %d / %d"
+"How to unlock","해금 방법"
+"In deck: %d","덱에 %d장"
+"Includes %d victories imported from the previous version (their defeats were not recorded).","이전 버전에서 옮겨 온 승리 %d회 포함 (그때의 패배는 기록되지 않았습니다)."
+"Keep editing","계속 편집"
+"Leave without saving","저장하지 않고 나가기"
+"Locked - temporarily allowed (developer)","잠김 - 개발자 임시 허용"
+"Not owned - temporarily allowed (developer)","미소유 - 개발자 임시 허용"
+"Not registered (ownership not enforced: usable)","미등록 (소유권 미적용: 사용 가능)"
+"Main scheme","주요 음모"
+"No battle recorded yet.","아직 기록된 전투가 없습니다."
+"No challenges have been registered yet.","아직 등록된 도전 과제가 없습니다."
+"No deck chosen.","선택한 덱이 없습니다."
+"no deck chosen.","선택한 덱이 없습니다."
+"No deck for this hero: create or download one to play.","이 히어로의 덱이 없습니다. 플레이하려면 덱을 만들거나 내려받으세요."
+"No individual unlock condition is set yet.","아직 개별 해금 조건이 없습니다."
+"No results.","결과 없음."
+"Only one card with Starting is allowed.","시작(Starting) 카드는 1장만 넣을 수 있습니다."
+"Owned and not owned","소유·미소유 전체"
+"Pack:","팩:"
+"Page %d / %d (%d cards)","%d / %d 페이지 (%d장)"
+"Play with","플레이할 히어로:"
+"Recommended modular sets:","권장 모듈러 세트:"
+"Rewards are given automatically when the challenge is completed.","보상은 도전 과제를 완료하면 자동으로 지급됩니다."
+"Rewards:","보상:"
+"Scenario options:","시나리오 옵션:"
+"Search cards (name or text)","카드 검색 (이름 또는 문구)"
+"Search decks","덱 검색"
+"Search heroes","히어로 검색"
+"Search villains","악당 검색"
+"Some card quantities are invalid.","잘못된 카드 수량이 있습니다."
+"Some cards are not in the card database.","카드 데이터에 없는 카드가 있습니다."
+"Some cards belong to another hero.","다른 히어로의 카드가 있습니다."
+"Some cards cannot be put in a player deck.","플레이어 덱에 넣을 수 없는 카드가 있습니다."
+"Some cards have more copies than allowed.","허용된 장수보다 많이 넣은 카드가 있습니다."
+"Special deck building rule of this hero, not checked here:","이 히어로의 특수 덱 구성 규칙 (여기서는 확인하지 않음):"
+"Temporarily allowed by the developer tools (not unlocked).","개발자 도구로 임시 허용됨 (해금 아님)."
+"The deck data is damaged (no card list).","덱 데이터가 손상되었습니다 (카드 목록 없음)."
+"The deck's hero is not in the card database.","덱의 히어로가 카드 데이터에 없습니다."
+"The hero's own cards differ from the hero's set.","히어로 전용 카드 구성이 히어로 세트와 다릅니다."
+"This deck cannot be used in a battle.","이 덱은 전투에 사용할 수 없습니다."
+"This deck has changes that are not saved. Leave without saving?","저장하지 않은 변경 사항이 있습니다. 저장하지 않고 나갈까요?"
+"This is the deck chosen now.","현재 선택된 덱입니다."
+"Threat removed","제거한 위협"
+"Traits:","특성:"
+"Type:","종류:"
+"Unlocked.","해금됨."
+"Unsaved changes","저장하지 않은 변경 사항"
+"Use this deck","이 덱 사용"
+"Victories against a villain","악당 상대 승리"
+"Victories by difficulty against this villain are not recorded.","이 악당 상대 난이도별 승리는 기록되지 않습니다."
+"Victories in a difficulty","난이도별 승리"
+"Victories with a hero","히어로별 승리"
+"Viewing the cards does not unlock them.","카드를 보는 것만으로는 해금되지 않습니다."
+"Villain:","악당:"
+"Warning:","경고:"
+"built-in","기본 제공"
+own,"내 덱"
+"hero locked","히어로 잠김"
+"in one battle","(한 전투에서)"
+"no picture","그림 없음"
+"not registered","미등록"
+"ownership not enforced","소유권 미적용"
+permanent,"영구"
+"rule problem","규칙 문제"
+"rules OK","규칙 정상"
+"rules OK, warning","규칙 정상, 경고"
+"this hero is locked.","이 히어로는 잠겨 있습니다."
+"this villain is locked.","이 악당은 잠겨 있습니다."
+victory,"승리"
+defeat,"패배"
+completed,"완료"
+standard,"표준"
+expert,"전문가"
+"Search heroes (name, alter ego)","히어로 검색 (이름, 얼터 에고)"
+MENU_GAME_MENU,게임 메뉴
+SETTINGS_BACK,뒤로
+SETTINGS_CARD_SETS,카드 세트
+SETTINGS_CONFIRM,확인
+SETTINGS_DEFAULT,기본
+SETTINGS_LARGE,크게
+SETTINGS_MODS,모드
+SETTINGS_NORMAL,보통
+SETTINGS_OFF,끔
+SETTINGS_RESET,초기화
+SETTINGS_SIMPLE,단순
+SETTINGS_SMALL,작게
+SETTINGS_TAB_DATA,데이터 관리
+SETTINGS_TAB_DISPLAY,화면 및 그래픽
+SETTINGS_TAB_GAMEPLAY,게임플레이
+SETTINGS_TAB_LANGUAGE,언어
+SETTINGS_TAB_MODS,사용자 그래픽 및 모드
+SETTINGS_TAB_SOUND,사운드
+SETTINGS_VERY_LARGE,아주 크게
+SETTINGS_WITH_EFFECTS,효과 포함
+SETTINGS_YOURS,사용자 지정
+An imported card back replaces both backs (hero deck and encounter deck).,"가져온 카드 뒷면은 두 뒷면(히어로 덱, 조우 덱)을 모두 대신합니다."
+An unexpected problem happened while reading progress.json (%s).,progress.json을 읽는 중 예상하지 못한 문제가 발생했습니다 (%s).
+Automatic notifications (AUTO),자동 알림 (AUTO)
+Battle wallpaper: %s,전투 배경: %s
+Beginner (very detailed),초보 (아주 자세히)
+Beta card sets,베타 카드 세트
+Bigger buttons in battle windows,전투 창의 버튼 크게
+Card back: %s,카드 뒷면: %s
+Card data prepared for a faster start; made again when missing.,빠른 시작을 위해 준비해 둔 카드 데이터입니다. 없으면 다시 만듭니다.
+Card set changes apply after restarting the game.,카드 세트 변경은 게임을 다시 시작한 뒤 적용됩니다.
+Card texts are shown in this language when a translation exists.,번역이 있는 카드는 카드 문구도 이 언어로 표시합니다.
+Card zoom size,카드 확대 크기
+Card zoom size and bigger buttons apply from the next battle.,카드 확대 크기와 큰 버튼은 다음 전투부터 적용됩니다.
+Clear cache,캐시 비우기
+Controls,조작 방법
+Current language: %s,현재 언어: %s
+Delete my graphics,내 그래픽 삭제
+Everything is kept in the user folder of the game:,모든 데이터는 게임의 사용자 폴더에 있습니다:
+Expert (only interruptions),숙련 (끼어들기만)
+Fan-made card sets,팬메이드 카드 세트
+Highlight glow,강조 빛 효과
+I understand,확인했습니다
+Import a battle wallpaper,전투 배경 가져오기
+Import a card back,카드 뒷면 가져오기
+Last recovery: %s,마지막 복구: %s
+Menu animations,메뉴 애니메이션
+Music volume,음악 음량
+Never changed (Clear cache empties it).,바뀌지 않음 (캐시 비우기로 비움)
+Never changed.,바뀌지 않음
+No recovery,복구 없음
+No recovery: your progress was read normally.,복구 없음: 진행 기록을 정상적으로 읽었습니다.
+Notifications,알림
+Off: detailed windows with OK,끔: OK를 누르는 자세한 창
+"On: automatic, no OK","켬: 자동 진행, OK 없음"
+Only install mods from people you trust: a resource pack can contain program code that runs with the game.,믿을 수 있는 곳의 모드만 설치하세요. 리소스 팩에는 게임과 함께 실행되는 프로그램 코드가 들어 있을 수 있습니다.
+Only the settings of this screen go back to their defaults.,이 화면의 설정만 기본값으로 돌아갑니다.
+Open the user folder,사용자 폴더 열기
+Other (%s),기타 (%s)
+Progress recovery,진행 기록 복구
+Progress started again,진행 기록 새로 시작
+Read only,읽기 전용
+Read only: progress is not saved during this session.,읽기 전용: 이번 실행 중에는 진행 기록을 저장하지 않습니다.
+Reset settings,설정 초기화
+"Reset settings: the settings of this screen go back to their defaults (not the language and the full screen). Your progress, unlocks, cards, challenges, records, decks and saves are not changed.","설정 초기화: 이 화면의 설정이 기본값으로 돌아갑니다(언어와 전체 화면은 제외). 진행 기록, 해금, 카드, 도전 과제, 기록, 덱, 저장 파일은 바뀌지 않습니다."
+"Resource packs (.pck, .zip) put in the user folder or in its Mods folder are loaded when the game starts. Fan-made card sets are card data files in the Sets_fanmade folder.","사용자 폴더나 그 안의 Mods 폴더에 넣은 리소스 팩(.pck, .zip)은 게임을 시작할 때 불러옵니다. 팬메이드 카드 세트는 Sets_fanmade 폴더의 카드 데이터 파일입니다."
+Restored from backup,백업에서 복원
+Restored from the old settings,이전 설정에서 복원
+Show the cards of my hand enlarged,손패 카드 확대해서 보기
+Show the recovery notice,복구 안내 보기
+Some progress may have been lost.,진행 기록 일부가 사라졌을 수 있습니다.
+Sound effects volume,효과음 음량
+The card data and the downloaded card images.,카드 데이터와 내려받은 카드 이미지
+The games saved with Save in a game.,게임 중 저장(Save)으로 저장한 게임
+The notice could not be marked as read (read only): it will be shown again.,안내를 읽음으로 표시하지 못했습니다(읽기 전용). 다음에 다시 표시됩니다.
+The same choice as the AUTO button of the battle screen.,전투 화면의 AUTO 버튼과 같은 설정입니다.
+"The settings of this screen go back to their defaults (not the language and the full screen). Your progress, unlocks, cards, challenges, records, decks and saves are not changed.","이 화면의 설정이 기본값으로 돌아갑니다(언어와 전체 화면은 제외). 진행 기록, 해금, 카드, 도전 과제, 기록, 덱, 저장 파일은 바뀌지 않습니다."
+"The settings of this screen, the language, the last decks used, the hidden tips, the server addresses.","이 화면의 설정, 언어, 마지막으로 쓴 덱, 다시 보지 않기로 한 안내, 서버 주소"
+The unreadable files were kept in the user folder (%d file(s)): nothing was deleted.,읽을 수 없던 파일은 사용자 폴더에 그대로 두었습니다(%d개). 삭제한 파일은 없습니다.
+"This deletes your own wallpaper and card backs (the Gfx folder of the user folder). The default pictures come back. Your progress, decks and saves are not changed.","직접 가져온 배경과 카드 뒷면(사용자 폴더의 Gfx 폴더)을 삭제합니다. 기본 그림으로 돌아갑니다. 진행 기록, 덱, 저장 파일은 바뀌지 않습니다."
+"This empties the cache folder (prepared card data) and the list of failed image downloads. They are made again at the next start, which takes longer. Your settings, progress, decks and saves are not changed.","cache 폴더(준비해 둔 카드 데이터)와 실패한 이미지 다운로드 목록을 비웁니다. 다음 시작 때 다시 만들며 시간이 더 걸립니다. 설정, 진행 기록, 덱, 저장 파일은 바뀌지 않습니다."
+This notice was already read.,이미 확인한 안내입니다.
+User graphics,사용자 그래픽
+When: %04d-%02d-%02d %02d:%02d (UTC),시각: %04d-%02d-%02d %02d:%02d (UTC)
+Which events of the battle are shown in a window.,전투 중 어떤 사건을 창으로 보여 줄지 정합니다.
+Your data,내 데이터
+Your decks (one file each) and the built-in decks.,내 덱(덱마다 파일 하나)과 기본 제공 덱
+Your own pictures are copied into the Gfx folder of the user folder. The built-in pictures are never changed.,직접 가져온 그림은 사용자 폴더의 Gfx 폴더에 복사됩니다. 게임에 들어 있는 그림은 바뀌지 않습니다.
+Your own wallpaper and card backs (User graphics).,직접 가져온 배경과 카드 뒷면 (사용자 그래픽)
+Your progress was read normally: no recovery was needed.,진행 기록을 정상적으로 읽었습니다. 복구가 필요하지 않았습니다.
+"Your progress: unlocked heroes and villains, cards, challenges, play records (with progress.json.bak, its previous copy).","진행 기록: 해금한 히어로와 악당, 카드, 도전 과제, 플레이 기록 (이전 사본 progress.json.bak 포함)"
+not read yet,아직 확인하지 않음
+"progress.json and its backup could not be read, and nothing could be rebuilt: your progress started again with the initial content.",progress.json과 백업을 모두 읽을 수 없었고 다시 만들 자료도 없었습니다. 진행 기록이 초기 콘텐츠부터 새로 시작되었습니다.
+"progress.json and its backup could not be read. Your progress was rebuilt from the old unlocks kept in settings.json. Unlocks, play records and challenges recorded after the update to the new progress file may be lost.","progress.json과 백업을 모두 읽을 수 없었습니다. settings.json에 남아 있던 이전 해금 기록으로 진행 기록을 다시 만들었습니다. 새 진행 파일로 바뀐 뒤에 기록된 해금, 플레이 기록, 도전 과제는 사라졌을 수 있습니다."
+"progress.json could not be read and could not be put aside. To protect it, nothing is saved during this session (read only). Close the game and check the user folder.",progress.json을 읽을 수 없었고 따로 보관할 수도 없었습니다. 파일을 보호하기 위해 이번 실행 중에는 아무것도 저장하지 않습니다(읽기 전용). 게임을 종료하고 사용자 폴더를 확인하세요.
+progress.json could not be read. Your progress was restored from its backup copy (progress.json.bak). The last changes made before the problem may be missing.,progress.json을 읽을 수 없어 백업 사본(progress.json.bak)에서 진행 기록을 복원했습니다. 문제가 생기기 직전의 변경 내용은 빠져 있을 수 있습니다.
+progress.json keeps a backup copy (progress.json.bak) by itself. Decks and saves have no automatic backup: copy the user folder to keep one.,progress.json은 백업 사본(progress.json.bak)을 스스로 만듭니다. 덱과 저장 파일은 자동 백업이 없으니 필요하면 사용자 폴더를 복사해 두세요.

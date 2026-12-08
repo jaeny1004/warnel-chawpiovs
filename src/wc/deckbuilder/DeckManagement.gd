@@ -49,6 +49,17 @@ onready var heroes_filter:OptionButton = get_node("%HeroesFilter")
 onready var heroes_filter2:OptionButton = get_node("%HeroesFilter2")
 onready var deck_picture_highlight: TextureRect = get_node("%DeckPicture2")
 
+#UI 4-2-4 (docs/DECK_SYSTEM.md): name search, aspect filter, deck count, rule
+#status / ownership / usability of each deck
+const Catalog = preload("res://src/wc/content/ContentCatalog.gd")
+const Rules = preload("res://src/wc/content/DeckRules.gd")
+const ContentUI = preload("res://src/wc/content/ContentUI.gd")
+const ASPECT_CHOICES := ["aggression", "justice", "leadership", "protection", "pool", "basic"]
+var deck_search: LineEdit = null
+var aspect_filter: OptionButton = null
+var deck_count_label: Label = null
+var _deck_results := {}   #deck id -> DeckRules result
+
 var focus_chosen = false
 var current_selected_deck_id = 0
 var current_deck = null
@@ -88,6 +99,7 @@ func _ready():
 	
 	resize()
 	
+	_add_content_tools()
 	#load data
 	_load_decks()
 	_filter_decks()
@@ -232,7 +244,7 @@ func deck_selected(deck_id):
 	current_deck = all_decks.get(current_selected_deck_id)
 	if current_deck:
 		current_deck.show_highlights()
-		get_node("%DeckTitle").text = current_deck.get_full_name()	
+		get_node("%DeckTitle").text = current_deck.get_full_name() + "   " + _deck_status_text(current_deck.deck_data)	
 		yield(get_tree(), "idle_frame")
 		deck_scroll.ensure_control_visible(current_deck)
 
@@ -304,6 +316,7 @@ func _load_one_deck(deck_info):
 	var new_deck = deckData.instance()
 	new_deck.load_deck(deck_info)
 	all_decks[deck_info["id"]] = new_deck
+	_add_deck_status(new_deck, deck_info)
 	var filepath = deck_info.get("filepath", "")
 	var is_local = filepath.find("local_")
 	if is_local >= 0:
@@ -344,13 +357,21 @@ func _filter_decks(hero_id = ""):
 				decks.append(cfc.deck_definitions[deck_id])		
 
 	decks.push_front({"id": 0})
+	var shown = 0
 	for deck_data in decks:
 		var deck_id = deck_data["id"]
 		var deck_component = all_decks.get(deck_id, null)
 		if deck_component:	
-			deck_container.add_child(deck_component)
 			if deck_id:
 				no_deck_loaded = false
+				if !_deck_filter_ok(deck_data):
+					continue
+				shown += 1
+			deck_container.add_child(deck_component)
+	if deck_count_label:
+		deck_count_label.text = tr("Decks: %d") % shown
+		if !shown and !no_deck_loaded:
+			deck_count_label.text += "  " + tr("No results.")
 
 	#A single hero (esp. fanmade) can have no deck.
 	#But for all heroes combined this should not happen since at least a few have starter decks
@@ -679,3 +700,93 @@ func _on_DownloadDeckNumber_text_entered(new_text):
 
 
 
+
+
+#
+# UI 4-2-4: search / aspect filter / deck status
+#
+
+func _add_content_tools():
+	var filters = heroes_filter.get_parent()
+	deck_search = ContentUI.line_edit(tr("Search decks"), 18)
+	deck_search.name = "DeckSearch"
+	deck_search.rect_min_size.x = 320
+	deck_search.connect("text_changed", self, "_on_deck_search_changed")
+	filters.add_child(deck_search)
+	filters.move_child(deck_search, heroes_filter.get_index() + 1)
+	aspect_filter = OptionButton.new()
+	aspect_filter.name = "DeckAspectFilter"
+	aspect_filter.add_font_override("font", cfc.get_font(ContentUI.BODY_FONT, 18))
+	aspect_filter.add_item(tr("All aspects"))
+	aspect_filter.set_item_metadata(0, "")
+	for a in ASPECT_CHOICES:
+		aspect_filter.add_item(tr(a.capitalize()))
+		aspect_filter.set_item_metadata(aspect_filter.get_item_count() - 1, a)
+	aspect_filter.connect("item_selected", self, "_on_deck_search_changed")
+	filters.add_child(aspect_filter)
+	filters.move_child(aspect_filter, deck_search.get_index() + 1)
+	deck_count_label = ContentUI.label("", 20)
+	deck_count_label.name = "DeckCount"
+	filters.add_child(deck_count_label)
+
+func _on_deck_search_changed(_x = null):
+	_filter_by_hero(heroes_filter.get_selected())
+
+func _deck_filter_ok(deck_data) -> bool:
+	if deck_search and deck_search.text.strip_edges():
+		var q = Catalog.normalize(deck_search.text)
+		var hero_id = Rules.hero_id_of(deck_data)
+		if !(q in Catalog.normalize(deck_data.get("name", ""))) and !Catalog.hero_matches(hero_id, q):
+			return false
+	if aspect_filter and aspect_filter.get_selected() > 0:
+		var aspect = aspect_filter.get_selected_metadata()
+		var aspects = Rules.deck_aspects(deck_data)
+		if aspect == "basic":
+			if aspects:
+				return false
+		elif !(aspect in aspects):
+			return false
+	return true
+
+func _deck_result(deck_data) -> Dictionary:
+	var id = deck_data.get("id", 0)
+	if !_deck_results.has(id):
+		_deck_results[id] = Rules.validate(deck_data)
+	return _deck_results[id]
+
+#"40 cards · rules OK", "rule problem", "hero locked" (single player);
+#full: with the ownership (deck title, not the tile: too long)
+func _deck_status_text(deck_data, full = true) -> String:
+	var r = _deck_result(deck_data)
+	var parts = [tr("%d cards") % r["stats"]["total"]]
+	if !r["rules_valid"]:
+		parts.append(tr("rule problem"))
+	elif r["warnings"]:
+		parts.append(tr("rules OK, warning"))
+	else:
+		parts.append(tr("rules OK"))
+	if full and r["missing_cards"] and !r["ownership_enforced"]:
+		parts.append(tr("ownership not enforced"))
+	var hero_id = Rules.hero_id_of(deck_data)
+	if cfc.get_card_by_id(hero_id) and !cfc.progression.is_hero_usable(hero_id):
+		parts.append(tr("hero locked"))
+	return " · ".join(PoolStringArray(parts))
+
+func _add_deck_status(component, deck_info):
+	if !deck_info.get("id", 0):
+		return
+	_deck_results.erase(deck_info["id"])
+	var label = ContentUI.label(_deck_status_text(deck_info, false), 15)
+	label.name = "DeckStatus"
+	label.align = Label.ALIGN_CENTER
+	label.clip_text = true
+	var r = _deck_result(deck_info)
+	var hero_id = Rules.hero_id_of(deck_info)
+	var color = ContentUI.COLOR_OK
+	if !r["rules_valid"]:
+		color = ContentUI.COLOR_ERROR
+	elif r["warnings"] or (cfc.get_card_by_id(hero_id) and !cfc.progression.is_hero_usable(hero_id)):
+		color = ContentUI.COLOR_WARN
+	label.add_color_override("font_color", color)
+	label.hint_tooltip = _deck_status_text(deck_info) + "\n" + Rules.describe(r)
+	component.add_child(label)

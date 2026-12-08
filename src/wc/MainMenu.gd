@@ -159,16 +159,31 @@ func _update_dev_indicator():
 	indicator.text = "DEV: ALL " + PoolStringArray(allowed).join(" / ").to_upper() + " (TEMPORARY)"
 
 # the progress data was rebuilt after an unreadable progress.json (see
-# docs/PROGRESSION_SYSTEM.md, 2). The notice itself is for the data
-# management settings (UI 4-2-6): here it is only read, never acknowledged
-# (pending_notice stays true), nothing is deleted
+# docs/PROGRESSION_SYSTEM.md, 2, docs/SETTINGS_SYSTEM.md 6): a notice
+# pending is shown once the menu is ready (settings/RecoveryNotice.gd).
+# Only its "I understand" button acknowledges it (pending_notice stays true
+# otherwise, shown again at the next start); nothing is deleted. Also in
+# Settings > Data at any time
+const RecoveryNotice = preload("res://src/wc/settings/RecoveryNotice.gd")
+var _recovery_notice_shown := false
+
 func _progress_recovery_notice() -> Dictionary:
 	if !cfc.progression:
 		return {}
 	var status = cfc.progression.get_recovery_status()
 	if status.get("pending_notice", false):
 		print("[progression] recovery notice pending: " + str(status.get("status", "")))
+		if !_recovery_notice_shown and !cfc.get_test_shards().run_tests:
+			_recovery_notice_shown = true
+			show_recovery_notice(status)
 	return status
+
+func show_recovery_notice(status = null):
+	var notice = RecoveryNotice.new()
+	notice.setup_notice(status)
+	add_child(notice)
+	notice.open($Main)
+	return notice
 
 func set_info_text(msg):
 	v_folder_label.text = msg
@@ -282,8 +297,10 @@ func _button_allowed(button_name: String) -> bool:
 			return ContinueGame.has_continue()
 		"Multiplayer":
 			return !cfc.get_internal_setting("disable_multiplayer")
-		"Collection", "Developer":
-			#not for players yet: the developer menu / a preview of the collection
+		"Collection":
+			#every player (UI 4-2-5, docs/COLLECTION_SYSTEM.md)
+			return true
+		"Developer":
 			return _dev_available()
 	return true
 
@@ -515,8 +532,7 @@ func on_button_pressed(_button_name : String) -> void:
 			# warning-ignore:return_value_discarded
 			next_scene(CFConst.PATH_CUSTOM + 'lobby/TeamSelection.tscn')
 		"Collection":
-			if _dev_available():
-				get_tree().change_scene(CFConst.PATH_CUSTOM + 'menus/CollectionMenu.tscn')
+			get_tree().change_scene(CFConst.PATH_CUSTOM + 'menus/CollectionMenu.tscn')
 		"Developer":
 			$DeveloperMenu.show_me($Main)
 		"Multiplayer":		
@@ -586,13 +602,15 @@ func _on_LinkButton_pressed():
 	OS.shell_open("https://wololo.net/warnel-chawpiovs-changelog/")
 
 
-#(developer menu) if test list exists, runs the test suite single threaded for more visual control,
+#(developer menu, Tests) if test list exists, runs the test suite single threaded for more visual control,
 #otherwise
-#runs the sanity test suite in parallel instances (see TestShards.gd)
-func _on_Tests_pressed():
-	var test_filters = ["sanity"]
+#runs the sanity test suite in parallel instances (see TestShards.gd);
+#the other choices of the developer menu run in this window
+func _on_Tests_pressed(test_filters = ["sanity"]):
+	if !_dev_available():
+		return
 	var file:File = File.new()
-	if file.file_exists("res://Test/_tests.txt"):
+	if file.file_exists("res://Test/_tests.txt") or test_filters != ["sanity"]:
 		_start_test_run(test_filters, false)
 	else:	
 		var shards = cfc.get_test_shards()
