@@ -283,6 +283,8 @@ var _dummy_alterants_cache = {}
 #alterants that only change how the card looks: refreshed within a per
 #frame budget (process_pending_visual_alterants), not all in the flush frame
 const VISUAL_DUMMY_ALTERANTS = ["trait_aerial"]
+#which back a face down card shows (UI 3-11)
+const _CARD_BACKS = preload("res://src/wc/CardBacks.gd")
 var _pending_visual_alterants := []
 
 func refresh_dummy_alterants():
@@ -1295,7 +1297,8 @@ func get_art_filename(force_if_facedown: = true):
 		var card_code = get_property("_code")
 		return cfc.get_img_filename(card_code)		
 
-	return ("res://assets/card_backs/generic_back.png")
+	#its back: the one of its deck (CardBacks.gd), never its own picture
+	return _CARD_BACKS.filename_for_card(self)
 
 func get_art_texture(force_if_facedown: = true):
 	return cfc.get_card_texture(self, force_if_facedown)
@@ -6056,6 +6059,16 @@ func get_translated_property(property):
 func _notification(what):
 	if what == NOTIFICATION_PREDELETE:
 		_free_orphaned_nodes()
+	#moved to another container (a pile, a hand, the board): the kind of
+	#back it shows face down follows its deck (CardBacks.gd)
+	elif what == NOTIFICATION_PARENTED:
+		_CARD_BACKS.note_container(self)
+		for shown in [self, _duplicate]:
+			if !shown or !is_instance_valid(shown):
+				continue
+			var back = shown.card_back
+			if back and is_instance_valid(back) and back.has_method("refresh_back"):
+				back.refresh_back()
 
 func _free_orphaned_nodes():
 	var orphans = _removed_control_nodes.duplicate()

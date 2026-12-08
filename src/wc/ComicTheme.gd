@@ -310,3 +310,124 @@ static func action_button(button: Button, bg: Color, text: Color, enabled := tru
 	var color = text if enabled else DISABLED_TEXT
 	for color_name in ["font_color", "font_color_hover", "font_color_pressed", "font_color_disabled", "font_color_focus"]:
 		button.add_color_override(color_name, color)
+
+#
+# comic banner panel (UI 3-11): shared by the villain attack / scheme
+# banner (VillainBanner.gd) and the phase banner (PhaseBanner.gd), each
+# with its own reference drawing (points in a REF sized space), colors and
+# timeline. Drawing only: no node, no input
+#
+#the phase banners: player (blue) / villain (red-purple)
+const PAL_PHASE_PLAYER := Color("315C98")
+const PAL_PHASE_PLAYER_LIGHT := Color("91B9E8")
+const PAL_PHASE_VILLAIN := Color("8D3547")
+const PAL_PHASE_VILLAIN_LIGHT := Color("F49B8A")
+
+#a point of the reference drawing (ref: its size) in the panel's rect r
+static func banner_point(p: Vector2, ref: Vector2, r: Rect2) -> Vector2:
+	return r.position + Vector2(p.x / ref.x * r.size.x, p.y / ref.y * r.size.y)
+
+#the halftone dots of a pattern (a dot every step, at offset in its cell)
+#inside a reference polygon. Computed once by the caller (cached there)
+static func banner_halftone(panel: PoolVector2Array, ref: Vector2, step: float, offset: float) -> Array:
+	var dots = []
+	var y = 0.0
+	while y < ref.y:
+		var x = 0.0
+		while x < ref.x:
+			var p = Vector2(x + offset, y + offset)
+			if Geometry.is_point_in_polygon(p, panel):
+				dots.append(p)
+			x += step
+		y += step
+	return dots
+
+#the halftone dots (banner_halftone) drawn once into a texture, for a panel
+#of this size (pixels): white, the alpha is the dot's coverage (smooth
+#edges). Drawn tinted with the dot color, a single draw call: one
+#draw_circle per dot (500+ draw calls every frame the banner is on screen)
+#took the game from 60 to 13-17 FPS (UI 3-11b). Built once per size by the
+#banner (kept), never while it moves
+static func banner_dot_texture(dots: Array, ref: Vector2, size: Vector2, dot_radius: float) -> ImageTexture:
+	var w = int(ceil(size.x))
+	var h = int(ceil(size.y))
+	var img = Image.new()
+	img.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(1, 1, 1, 0))
+	#(the same placement as banner_point: x and y scaled apart, round dots)
+	var kx = size.x / ref.x
+	var ky = size.y / ref.y
+	var radius = dot_radius * kx
+	img.lock()
+	for p in dots:
+		var c = Vector2(p.x * kx, p.y * ky)
+		for y in range(max(0, int(floor(c.y - radius - 1))), min(h, int(ceil(c.y + radius + 1)))):
+			for x in range(max(0, int(floor(c.x - radius - 1))), min(w, int(ceil(c.x + radius + 1)))):
+				var cover = clamp(radius + 0.5 - Vector2(x + 0.5, y + 0.5).distance_to(c), 0.0, 1.0)
+				if cover > 0.0:
+					img.set_pixel(x, y, Color(1, 1, 1, cover))
+	img.unlock()
+	var texture = ImageTexture.new()
+	texture.create_from_image(img, Texture.FLAG_FILTER)
+	return texture
+
+#a banner's dot texture for its panel size, from its cache (a Dictionary
+#the banner keeps: {size: texture})
+static func cached_dot_texture(cache: Dictionary, dots: Array, ref: Vector2, size: Vector2, dot_radius: float) -> ImageTexture:
+	var key = Vector2(round(size.x), round(size.y))
+	if !cache.has(key):
+		cache[key] = banner_dot_texture(dots, ref, key, dot_radius)
+	return cache[key]
+
+#draws the panel on the canvas: hard shadow, the panel, its halftone dots
+#(a texture: banner_dot_texture), its light accent lines, its ink outline.
+#spec: {ref, panel, shadow (ref polygons), lines ([[from, to]...] in ref),
+#base, light, dot (colors), dot_alpha, line_width, outline_width (ref
+#units)}
+static func draw_banner_panel(canvas: CanvasItem, r: Rect2, spec: Dictionary, dot_texture: Texture, a: float) -> void:
+	var ref: Vector2 = spec["ref"]
+	var k = r.size.x / ref.x
+	var panel = PoolVector2Array()
+	for p in spec["panel"]:
+		panel.append(banner_point(p, ref, r))
+	var shadow = PoolVector2Array()
+	for p in spec["shadow"]:
+		shadow.append(banner_point(p, ref, r))
+	canvas.draw_colored_polygon(shadow, _alpha(PAL_SHADOW, a))
+	canvas.draw_colored_polygon(panel, _alpha(spec["base"], a))
+	if dot_texture:
+		canvas.draw_texture_rect(dot_texture, r, false, _alpha(spec["dot"], spec["dot_alpha"] * a))
+	var lw = max(2.0, spec["line_width"] * k)
+	for line in spec["lines"]:
+		canvas.draw_line(banner_point(line[0], ref, r), banner_point(line[1], ref, r), _alpha(spec["light"], a), lw, true)
+	var outline = PoolVector2Array(panel)
+	outline.append(panel[0])
+	canvas.draw_polyline(outline, _alpha(PAL_INK, a), max(spec["outline_width"] * 0.5, spec["outline_width"] * k), true)
+
+static func _alpha(c: Color, a: float) -> Color:
+	return Color(c.r, c.g, c.b, c.a * a)
+
+#where a banner is at time t (seconds) of its timeline: in from the left
+#(fast, slowing down) past its place, back to it (settle), held, out to the
+#right (speeding up). timing: {in, settle, hold, out, overshoot (fraction
+#of the view's width), peak_scale}. Returns {offset (from its place),
+#scale, alpha}
+static func banner_motion(t: float, timing: Dictionary, view_w: float, width: float, center_x: float) -> Dictionary:
+	var in_t = timing["in"]
+	var settle_t = timing["settle"]
+	var hold_t = timing["hold"]
+	var out_t = timing["out"]
+	var start_x = -(view_w * center_x + width * 0.5 + 40)
+	var over_x = view_w * timing["overshoot"]
+	var end_x = view_w * (1.0 - center_x) + width * 0.5 + 40
+	if t < in_t:
+		var k = 1.0 - pow(1.0 - t / in_t, 3)
+		return {"offset": Vector2(lerp(start_x, over_x, k), 0), "scale": lerp(1.0, timing["peak_scale"], k), "alpha": clamp(k * 1.6, 0.0, 1.0)}
+	if t < in_t + settle_t:
+		var k = (t - in_t) / settle_t
+		k = k * k * (3 - 2 * k)
+		return {"offset": Vector2(lerp(over_x, 0.0, k), 0), "scale": lerp(timing["peak_scale"], 1.0, k), "alpha": 1.0}
+	if t < in_t + settle_t + hold_t:
+		return {"offset": Vector2(), "scale": 1.0, "alpha": 1.0}
+	var k = clamp((t - in_t - settle_t - hold_t) / out_t, 0.0, 1.0)
+	return {"offset": Vector2(lerp(0.0, end_x, k * k * k), 0), "scale": 1.0, "alpha": 1.0 - k * k}

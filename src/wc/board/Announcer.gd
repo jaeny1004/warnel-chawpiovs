@@ -33,7 +33,6 @@ const _STACK_GENERIC_SCENE = preload(_STACK_GENERIC_SCENE_FILE)
 
 #non-blocking notifications and local event log (see NotificationLayer.gd)
 const _NOTIFICATION_LAYER_SCRIPT = preload("res://src/wc/board/NotificationLayer.gd")
-const _PHASE_BANNER_SCRIPT = preload("res://src/wc/board/PhaseBanner.gd")
 #local setting: how information about stack events is shown
 #"detailed" (default, the existing popup with its OK button) or "auto"
 #(non-blocking toast). Only this client's screen is concerned
@@ -60,6 +59,7 @@ const _script_name_to_function:={
 	"black_cover" : "black_cover",
 	"reveal_spotlight": "reveal_spotlight",
 	"villain_banner": "villain_banner",
+	"phase_banner": "phase_banner",
 }
 
 func add_child_to_board(child, details = {}):
@@ -125,67 +125,45 @@ func _stack_event_deleted(event):
 			announce["object_deleted"] = true
 
 
+#a phase starts (UI 3-11): the player phase / the villain phase of the
+#round, as the phase banner in the middle of the screen (PhaseBanner),
+#waited for as the villain's banner is (1.3 s). The steps inside a phase
+#(revealing the encounter cards...) have no banner: the HUD shows the phase
 func _step_started(_trigger_object, details:Dictionary):
-#	if (_skip_announcer):
-#		return
-
 	var current_step = details["step"]
-	var settings = {}
 	match current_step:
 		CFConst.PHASE_STEP.PLAYER_TURN:
-			settings["text"] = "Player Phase"
-			settings["subtitle_text"] = "Round " + str(gameData.current_round)
-			settings["_phase_banner"] = {"title": "PLAYER PHASE", "subtitle": "ROUND %d" % gameData.current_round}
-			var my_heroes = gameData.get_my_heroes()
-			var first_player_id = gameData.first_player_hero_id()
-			var hero_to_display = 1
-			if first_player_id in my_heroes:
-				hero_to_display = first_player_id
-			elif my_heroes:
-				hero_to_display = my_heroes[0]
-			var hero_card = gameData.get_identity_card(hero_to_display)
-			if hero_card:
-				var filename = hero_card.get_art_filename()
-				settings["top_texture_filename"] = filename
 			gameData.play_sfx("player_phase")
+			_phase_banner(current_step, false)
 		CFConst.PHASE_STEP.VILLAIN_THREAT:
-			settings["text"] = "Villain Phase"
-			settings["subtitle_text"] = "Round " + str(gameData.current_round)
-			settings["_phase_banner"] = {"title": "VILLAIN PHASE", "subtitle": "ROUND %d" % gameData.current_round}
-			var villain_card = gameData.get_villain()
-			if villain_card:
-				var filename = villain_card.get_art_filename()
-				settings["top_texture_filename"] = filename	
 			gameData.play_sfx("villain_phase")
-		CFConst.PHASE_STEP.VILLAIN_DEAL_ENCOUNTER:
-			var villain = gameData.get_villain()
-			var texture_filename = villain.get_art_filename() if villain else ""
-			settings = {
-					"top_text": "Reveal",
-					"bottom_text" : "Encounters",
-					"top_color": Color8(50,18,18,255),
-					"bottom_color": Color8(50,18,18,255),
-					"bg_color" : Color8(0,0,0,0),
-					"scale": 0.6,
-					"duration": 2,
-					"animation_style": Announce.ANIMATION_STYLE.SPEED_OUT,
-					"top_texture_filename": texture_filename,
-					"_phase_banner": {"title": "REVEAL ENCOUNTERS", "subtitle": "VILLAIN PHASE"},
-			}		
-	if settings:
-		var announce = {
-			"announce" :"phase_starts",
-			"object" : current_step,
-			"is_blocking" : true, #false,
-			"storage": {},
-			"current_delta" : 0.0,
-			"set_as_toplevel": true
-		}
-		ongoing_announces.append(announce)		
-		var func_return = call("init_simple_announce", settings, announce)
-		while func_return is GDScriptFunctionState && func_return.is_valid():
-			func_return = func_return.resume()
-	return
+			_phase_banner(current_step, true)
+
+func _phase_banner(step, villain: bool) -> void:
+	if _skip_announcer:
+		return
+	var layer = get_notification_layer()
+	var banner = layer.get_node_or_null("PhaseBanner") if layer else null
+	if !banner:
+		return
+	ongoing_announces.append({
+		"announce": "phase_banner",
+		"object": step,
+		"is_blocking": true,
+		"storage": {"banner": banner.play(gameData.current_round, villain)},
+		"current_delta": 0.0,
+	})
+
+func process_phase_banner(announce) -> bool:
+	var layer = get_notification_layer()
+	var banner = layer.get_node_or_null("PhaseBanner") if layer else null
+	return banner != null and banner.is_playing(announce["storage"]["banner"])
+
+func cleanup_phase_banner(announce):
+	var layer = get_notification_layer()
+	var banner = layer.get_node_or_null("PhaseBanner") if layer else null
+	if banner:
+		banner.stop(announce["storage"]["banner"])
 
 func _process(delta: float):
 	var to_cleanup = []	
@@ -289,7 +267,18 @@ func cleanup(announce = null):
 	announcer_minimum_time = default_announcer_minimum_time
 	ongoing_announces.erase(announce)
 
+#a card's script waiting (a choice window, a target, a defender to pick...):
+#formerly a panel on the right (a copy of the card, its text, a line to the
+#card, a fold tab). UI 3-11b: not shown any more. The card is on the board
+#(and in its closeup), the window asks what has to be decided, the "!" marks
+#the cards that can be used, the log keeps the event. Display only: the
+#script, its choices and the stack go on exactly as before (the panel was
+#never waited for). Kept as the hook called by CardTemplate /
+#GlobalScriptStack
+const SHOW_CHOICES_PANEL := false
 func choices_menu(owner_card, trigger, origin_event, choices_menu, interacting_hero = 0):
+	if !SHOW_CHOICES_PANEL:
+		return
 	var announce = {
 		"announce" :"choices_menu",
 		"object" : origin_event,
@@ -1126,16 +1115,6 @@ func cleanup_receive_damage(announce):
 
 
 func init_simple_announce(settings:Dictionary, announce):
-	#phase announces: compact banner at the top of the board (same duration
-	#and same blocking as the former full screen announce)
-	if settings.has("_phase_banner"):
-		var banner_data = settings["_phase_banner"]
-		var banner = _PHASE_BANNER_SCRIPT.new()
-		banner.setup(banner_data.get("title", ""), banner_data.get("subtitle", ""), settings.get("duration", 3.0))
-		announce["is_blocking"] = true
-		announce["storage"]["announce"] = banner
-		add_child_to_board(banner, announce)
-		return
 	var top_color:Color = settings.get("top_color", DEFAULT_TOP_COLOR)
 	var bottom_color:Color = settings.get("bottom_color", DEFAULT_BOTTOM_COLOR)
 	var bg_color:Color = settings.get("bg_color", DEFAULT_BG_COLOR)

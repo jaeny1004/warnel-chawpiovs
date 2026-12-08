@@ -48,7 +48,9 @@ const HOLD_HEIGHT_RATIO := 0.2
 const LIFT_HEIGHT := 150.0
 #more moves than this waiting (a deck shuffled...): the piles light up only
 const MAX_WAITING := 6
-const BACK_TEXTURE := "res://assets/card_backs/generic_back.png"
+#the back shown for a hidden card: the one of the pile it leaves (the same
+#back the card showed in it: CardBacks.gd)
+const _CARD_BACKS = preload("res://src/wc/CardBacks.gd")
 
 #[{texture, from, to, start, chosen, to_visible}]
 var _flights := []
@@ -110,7 +112,7 @@ func _on_card_moved(card, details) -> void:
 		_glow(source_rect, _time)
 		_glow(destination_rect, _time)
 		return
-	var texture = _texture(card, public)
+	var texture = _texture(card, public, source)
 	if !texture:
 		return
 	_glow(source_rect, start)
@@ -138,11 +140,11 @@ static func _is_face_up_pile(container) -> bool:
 	return container is Pile and container.get("faceup_cards") == true
 
 var _textures := {}
-func _texture(card, face: bool):
+func _texture(card, face: bool, source = null):
 	if !face:
-		if !_textures.has(BACK_TEXTURE):
-			_textures[BACK_TEXTURE] = load(BACK_TEXTURE)
-		return _textures[BACK_TEXTURE]
+		#(the pile's kind of back: never the card's own, it is hidden)
+		var kind = _CARD_BACKS.kind_of_container(source)
+		return _CARD_BACKS.texture(kind) if kind else _CARD_BACKS.texture_for_card(card)
 	var texture = cfc.get_card_texture(card, true)
 	if texture:
 		return texture

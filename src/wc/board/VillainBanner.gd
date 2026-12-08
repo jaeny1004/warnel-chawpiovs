@@ -45,6 +45,11 @@ const TITLE_SIZE := 40
 const BODY_SIZE := 46
 const HALFTONE_STEP := 18.0
 const HALFTONE_DOT := 3.0
+#the reference drawing's panel, its shadow, its two accent lines
+const PANEL := [Vector2(43, 24), Vector2(969, 0), Vector2(925, 198), Vector2(0, 222)]
+const SHADOW := [Vector2(58, 40), Vector2(984, 16), Vector2(940, 214), Vector2(15, 238)]
+const LINES := [[Vector2(55, 39), Vector2(950, 16)], [Vector2(20, 205), Vector2(912, 182)]]
+const TIMING := {"in": IN_TIME, "settle": SETTLE_TIME, "hold": HOLD_TIME, "out": OUT_TIME, "overshoot": OVERSHOOT, "peak_scale": PEAK_SCALE}
 
 var _current = null
 var _next_id := 1
@@ -84,6 +89,8 @@ func _ready():
 	_body.add_constant_override("shadow_offset_x", 3)
 	_body.add_constant_override("shadow_offset_y", 3)
 	add_child(_body)
+	#(the halftone texture made now, not when the first banner shows)
+	_dot_texture(get_viewport().get_visible_rect().size)
 
 #
 # requests (Announcer)
@@ -167,35 +174,14 @@ var _alpha := 1.0
 var _t := 0.0
 
 #where it is at time t: from the left (fast, slowing down) past its place,
-#back to it, held, out to the right (speeding up)
+#back to it, held, out to the right (speeding up) (ComicTheme.banner_motion)
 func _place(t: float) -> void:
 	_t = t
 	var view = get_viewport().get_visible_rect().size
-	var width = view.x * WIDTH_RATIO
-	var start_x = -(view.x * CENTER.x + width * 0.5 + 40)
-	var over_x = view.x * OVERSHOOT
-	var end_x = view.x * (1.0 - CENTER.x) + width * 0.5 + 40
-	if t < IN_TIME:
-		var k = 1.0 - pow(1.0 - t / IN_TIME, 3)
-		_offset = Vector2(lerp(start_x, over_x, k), 0)
-		_scale = lerp(1.0, PEAK_SCALE, k)
-		_alpha = clamp(k * 1.6, 0.0, 1.0)
-	elif t < IN_TIME + SETTLE_TIME:
-		var k = (t - IN_TIME) / SETTLE_TIME
-		k = k * k * (3 - 2 * k)
-		_offset = Vector2(lerp(over_x, 0.0, k), 0)
-		_scale = lerp(PEAK_SCALE, 1.0, k)
-		_alpha = 1.0
-	elif t < IN_TIME + SETTLE_TIME + HOLD_TIME:
-		_offset = Vector2()
-		_scale = 1.0
-		_alpha = 1.0
-	else:
-		var k = clamp((t - IN_TIME - SETTLE_TIME - HOLD_TIME) / OUT_TIME, 0.0, 1.0)
-		var ease_in = k * k * k
-		_offset = Vector2(lerp(0.0, end_x, ease_in), 0)
-		_scale = 1.0
-		_alpha = 1.0 - k * k
+	var motion = _COMIC.banner_motion(t, TIMING, view.x, view.x * WIDTH_RATIO, CENTER.x)
+	_offset = motion["offset"]
+	_scale = motion["scale"]
+	_alpha = motion["alpha"]
 	_place_texts(view)
 
 func _panel_rect(view: Vector2) -> Rect2:
@@ -203,9 +189,6 @@ func _panel_rect(view: Vector2) -> Rect2:
 	var center = Vector2(view.x * CENTER.x, view.y * CENTER.y) + _offset
 	return Rect2(center - size / 2, size)
 
-#the reference drawing's points, in this panel
-func _ref(p: Vector2, r: Rect2) -> Vector2:
-	return r.position + Vector2(p.x / REF.x * r.size.x, p.y / REF.y * r.size.y)
 
 func _place_texts(view: Vector2) -> void:
 	var r = _panel_rect(view)
@@ -243,38 +226,27 @@ func _draw() -> void:
 		_draw_speed_lines(middle, view, a)
 	else:
 		_draw_rings(middle, view, a)
-	var panel = PoolVector2Array([_ref(Vector2(43, 24), r), _ref(Vector2(969, 0), r), _ref(Vector2(925, 198), r), _ref(Vector2(0, 222), r)])
-	var shadow = PoolVector2Array([_ref(Vector2(58, 40), r), _ref(Vector2(984, 16), r), _ref(Vector2(940, 214), r), _ref(Vector2(15, 238), r)])
-	draw_colored_polygon(shadow, Color(_COMIC.PAL_SHADOW.r, _COMIC.PAL_SHADOW.g, _COMIC.PAL_SHADOW.b, a))
-	draw_colored_polygon(panel, Color(base.r, base.g, base.b, a))
-	#halftone dots, inside the panel (found once in the drawing's space)
-	var dot_r = HALFTONE_DOT * r.size.x / REF.x
-	for p in _halftone():
-		draw_circle(_ref(p, r), dot_r, Color(dot.r, dot.g, dot.b, 0.32 * a))
-	#the accent lines, the outline
-	var lw = max(2.0, 4.0 * r.size.x / REF.x)
-	draw_line(_ref(Vector2(55, 39), r), _ref(Vector2(950, 16), r), Color(light.r, light.g, light.b, a), lw, true)
-	draw_line(_ref(Vector2(20, 205), r), _ref(Vector2(912, 182), r), Color(light.r, light.g, light.b, a), lw, true)
-	var outline = panel
-	outline.append(panel[0])
-	draw_polyline(outline, Color(_COMIC.PAL_INK.r, _COMIC.PAL_INK.g, _COMIC.PAL_INK.b, a), max(4.0, 8.0 * r.size.x / REF.x), true)
+	#the panel: shadow, halftone dots, accent lines, outline (ComicTheme)
+	_COMIC.draw_banner_panel(self, r, {
+		"ref": REF, "panel": PANEL, "shadow": SHADOW, "lines": LINES,
+		"base": base, "light": light, "dot": dot, "dot_alpha": 0.32,
+		"line_width": 4.0, "outline_width": 8.0,
+	}, _dot_texture(view), a)
 
 #the dots of the reference drawing's halftone pattern inside its panel
+#(found once in the drawing's space)
 var _dots := []
 func _halftone() -> Array:
-	if _dots:
-		return _dots
-	var panel = PoolVector2Array([Vector2(43, 24), Vector2(969, 0), Vector2(925, 198), Vector2(0, 222)])
-	var y = 0.0
-	while y < REF.y:
-		var x = 0.0
-		while x < REF.x:
-			var p = Vector2(x + 5, y + 5)
-			if Geometry.is_point_in_polygon(p, panel):
-				_dots.append(p)
-			x += HALFTONE_STEP
-		y += HALFTONE_STEP
+	if !_dots:
+		_dots = _COMIC.banner_halftone(PoolVector2Array(PANEL), REF, HALFTONE_STEP, 5.0)
 	return _dots
+
+#those dots drawn once into a texture for the panel's size at rest
+#(ComicTheme.banner_dot_texture: one draw call instead of one per dot)
+var _dot_textures := {}
+func _dot_texture(view: Vector2) -> Texture:
+	var size = Vector2(view.x * WIDTH_RATIO, view.y * HEIGHT_RATIO)
+	return _COMIC.cached_dot_texture(_dot_textures, _halftone(), REF, size, HALFTONE_DOT)
 
 #attack: short lines toward the middle, strong as it arrives, fading
 func _draw_speed_lines(middle: Vector2, view: Vector2, a: float) -> void:

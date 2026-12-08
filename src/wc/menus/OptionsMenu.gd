@@ -210,6 +210,8 @@ func delete_all():
 
 func delete_custom_gfx():
 	var result = WCUtils.delete_dir_recursive("user://Gfx", false)
+	#(cards created from now on show the default backs)
+	preload("res://src/wc/CardBacks.gd").forget_user_backs()
 	var msg = "NOT OK - Couldn't Delete"
 	if result:
 		msg  = "OK - Deleted Succesfully"
@@ -555,6 +557,8 @@ func _on_file_selected(path):
 				
 		FILE_DIALOG_MODES.IMPORT_CARD_BACK:
 			var result = WCUtils.import_card_back(path)
+			#(cards created from now on show the new back)
+			preload("res://src/wc/CardBacks.gd").forget_user_backs()
 			var msg = "NOT OK - Couldn't import"
 			if result:
 				msg  = "OK - Imported Succesfully"

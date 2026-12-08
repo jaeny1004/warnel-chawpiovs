@@ -180,7 +180,7 @@ func _cancel_modal(modal) -> bool:
 			_tell("A choice is required")
 		return true
 	#Yes / No questions, numbers...: decisions, answered with their buttons
-	_tell("Use the buttons to answer")
+	#(the cancel does nothing; no message: the buttons are right there)
 	return true
 
 #the detailed popup currently waiting for its OK button, if any
@@ -211,7 +211,7 @@ func _clear_release_guard(card) -> void:
 	if is_instance_valid(card):
 		card.ignore_next_release = false
 
-#a short message (local toast) when the cancel is refused
+#a short message (a hint next to the mouse) when the cancel is refused
 func _tell(text: String) -> void:
 	var layer = gameData.theAnnouncer.get_notification_layer() if gameData.theAnnouncer else null
 	if layer:

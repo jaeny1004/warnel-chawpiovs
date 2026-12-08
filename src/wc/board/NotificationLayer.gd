@@ -1,10 +1,13 @@
-# Non-blocking notifications ("auto" notification style) and a local event
-# log.
+# The board's local overlay: the event log, the HUD row ([ROUND | PHASE]
+# [LOG] [AUTO]), the phase button, and the comic effects (banners, combat
+# effects, card moves...).
 #
-# Toasts show information only: the stack event they describe is never
-# waited for (see Announcer.show_stack_announce()). Player decisions
-# (optional interrupts / responses, targets, choices, costs) never use this
-# layer: they keep their own windows.
+# No action toasts (UI 3-11, DESIGN_SYSTEM.md): what the cards and the
+# villain did ("Rhino - commit scheme"...) is written to the log only (the
+# LOG button), never shown in a box on the screen. The only short message
+# shown is a hint: why a cancel was refused (a mandatory target, a required
+# choice), next to the mouse, for a moment. Player decisions (optional
+# interrupts / responses, targets, choices, costs) keep their own windows.
 #
 # Everything here is local to this client: nothing is sent to the other
 # players, and the log only holds what this player's screen already showed.
@@ -15,19 +18,12 @@
 #(no class_name: loaded with preload(), keeps project.godot unchanged)
 extends CanvasLayer
 
-const MAX_VISIBLE := 3
-#longer texts are cut in the toast (the log keeps the full text)
-const MAX_TOAST_CHARS := 110
 const MAX_LOG := 100
-#minimum time a toast stays fully visible, whatever the setting
-const MIN_VISIBLE_TIME := 1.0
-const FADE_TIME := 0.2
-const TOAST_WIDTH := 340.0
 const LOG_WIDTH := 420.0
-#fraction of the screen height where the toast column ends (above the hero
-#phase buttons): toasts are stacked upwards from there
-const TOP_RATIO := 0.63
-const BOTTOM_RATIO := 0.80
+#a hint: shown this long (seconds), then fades out; its width at most
+const HINT_TIME := 1.8
+const FADE_TIME := 0.2
+const HINT_WIDTH := 360.0
 
 const _COMIC = preload("res://src/wc/ComicTheme.gd")
 const COLOR_BG := Color("1b2238")
@@ -36,7 +32,9 @@ const COLOR_TITLE := Color("ffd23f")
 const COLOR_TEXT := Color("f4f2f0")
 
 var _root: Control
-var _toast_column: VBoxContainer
+#the hint shown (null: none), its time left
+var _hint: PanelContainer
+var _hint_time := 0.0
 var _log_button: Button
 #[Auto ON/OFF]: the notification style setting, from the board
 var _auto_button: Button
@@ -51,10 +49,6 @@ var _turn_button_state := ""
 var _log_panel: PanelContainer
 var _log_list: VBoxContainer
 var _log_scroll: ScrollContainer
-#toasts waiting for a free slot (order kept)
-var _queue := []
-#[{panel, card, time_left}]
-var _visible := []
 var _log := []
 
 func _init():
@@ -94,16 +88,12 @@ func _ready():
 	#the villain's attack / scheme banner (VillainBanner.gd)
 	if !has_node("VillainBanner"):
 		add_child(preload("res://src/wc/board/VillainBanner.gd").new())
+	#ROUND N / PLAYER PHASE, VILLAIN PHASE (PhaseBanner.gd)
+	if !has_node("PhaseBanner"):
+		add_child(preload("res://src/wc/board/PhaseBanner.gd").new())
 	#multiplayer: the field shown follows the game (FieldAutoView.gd)
 	if !has_node("FieldAutoView"):
 		add_child(preload("res://src/wc/board/FieldAutoView.gd").new())
-
-	_toast_column = VBoxContainer.new()
-	_toast_column.name = "Toasts"
-	_toast_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_column.alignment = BoxContainer.ALIGN_END
-	_toast_column.add_constant_override("separation", 6)
-	_root.add_child(_toast_column)
 
 	_log_button = Button.new()
 	_log_button.name = "LogButton"
@@ -181,15 +171,11 @@ func _ready():
 #window size. The log button sits left of the board's options buttons
 func _layout():
 	var size = get_viewport().get_visible_rect().size
-	var width = min(TOAST_WIDTH, size.x * 0.3)
-	_toast_column.rect_size = Vector2(width, 0)
-	_toast_column.rect_position = Vector2(size.x - width - 12, size.y * TOP_RATIO)
-	_place_toasts()
 	#[Log] [Auto ON/OFF] left of the board's options button (anchored at
 	#95.2% of the width, see Board.tscn)
 	_place_hud_row()
 	#phase button: left of the hero portraits (bottom right, 104 px wide
-	#each, see PhaseContainer), right of the hand, under the toasts
+	#each, see PhaseContainer), right of the hand
 	_turn_button.rect_size = Vector2(200, 58)
 	_turn_button.rect_position = Vector2(size.x * 0.925 - 200 - 16, size.y * 0.835)
 	var log_width = min(LOG_WIDTH, size.x * 0.4)
@@ -197,97 +183,55 @@ func _layout():
 	_log_panel.rect_size = Vector2(log_width, size.y * 0.6)
 	_log_panel.rect_min_size = _log_panel.rect_size
 
-#the column grows upwards from its bottom line, whatever the toast sizes
-func _place_toasts():
-	var size = get_viewport().get_visible_rect().size
-	var height = _toast_column.get_combined_minimum_size().y
-	_toast_column.rect_size.y = height
-	_toast_column.rect_position.y = max(size.y * 0.1, size.y * BOTTOM_RATIO - height)
-	#multiplayer: the heroes' portraits go up the right side (one each,
-	#they are clicked to show a player's field): the toasts stay left of them
-	_toast_column.rect_position.x = size.x - _toast_column.rect_size.x - 12
-	var portraits_left = _portraits_left()
-	if portraits_left:
-		_toast_column.rect_position.x = min(_toast_column.rect_position.x, portraits_left - _toast_column.rect_size.x - 8)
-
-#left edge of the hero portraits (multiplayer only), 0 otherwise
-func _portraits_left() -> float:
-	if gameData.get_team_size() < 2 or !is_instance_valid(gameData.phaseContainer):
-		return 0.0
-	var left = 0.0
-	for hero_phase in gameData.phaseContainer.heroesStatus:
-		if is_instance_valid(hero_phase) and hero_phase.is_visible_in_tree():
-			var r = hero_phase.get_node("%ColorRect").get_global_rect()
-			left = r.position.x if !left else min(left, r.position.x)
-	return left
-
 static func _panel_style() -> StyleBoxFlat:
 	var style = _COMIC.caption_box(COLOR_BORDER, Vector2(10, 6))
 	style.set_border_width_all(3)
 	return style
 
-#a toast: title (card name), BBCode text (the card's printed ability, as the
-#detailed popup shows it), and the card shown when the toast is clicked
-func push(title: String, bbcode: String, card = null) -> void:
+#a card / villain action (title: the card's name, BBCode text): written
+#to the log only, no toast (UI 3-11). The card: kept for callers, unused
+func push(title: String, bbcode: String, _card = null) -> void:
 	_add_to_log(title, bbcode)
-	_queue.append({"title": title, "text": bbcode, "card": card})
-	_show_queued()
 
-#a short UI message (e.g. why a window can't be closed): not in the log
+#why the player's cancel was refused ("This target is mandatory"...): a
+#small caption next to the mouse for a moment, not in the log. Takes no
+#input; a new hint replaces the one shown
 func hint(text: String) -> void:
-	_queue.append({"title": "", "text": text, "card": null})
-	_show_queued()
+	if is_instance_valid(_hint):
+		_hint.queue_free()
+	_hint = PanelContainer.new()
+	_hint.name = "Hint"
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.add_stylebox_override("panel", _panel_style())
+	var label = Label.new()
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_color_override("font_color", COLOR_TEXT)
+	_hint.add_child(label)
+	_root.add_child(_hint)
+	var size = get_viewport().get_visible_rect().size
+	#one line, unless too long (then wrapped at the maximum width)
+	if label.get_combined_minimum_size().x > HINT_WIDTH:
+		label.autowrap = true
+		label.rect_min_size = Vector2(HINT_WIDTH, 0)
+	_hint.rect_size = _hint.get_combined_minimum_size()
+	#above the mouse, inside the screen
+	var mouse = get_viewport().get_mouse_position()
+	var pos = mouse + Vector2(-_hint.rect_size.x / 2, -_hint.rect_size.y - 28)
+	pos.x = clamp(pos.x, 8, size.x - _hint.rect_size.x - 8)
+	pos.y = clamp(pos.y, 8, size.y - _hint.rect_size.y - 8)
+	_hint.rect_position = pos
+	_hint_time = HINT_TIME
+
+#the hint shown, if any: for tests
+func get_hint_text() -> String:
+	if !is_instance_valid(_hint):
+		return ""
+	return _hint.get_child(0).text
 
 #an event shown another way (detailed popup): only listed in the log
 func log_only(title: String, bbcode: String) -> void:
 	_add_to_log(title, bbcode)
-
-func _show_queued() -> void:
-	while _queue and _visible.size() < MAX_VISIBLE:
-		var entry = _queue.pop_front()
-		var panel = _make_toast(entry)
-		_toast_column.add_child(panel)
-		panel.modulate.a = 0.0
-		var tween = Tween.new()
-		panel.add_child(tween)
-		tween.interpolate_property(panel, "modulate:a", 0.0, 1.0, FADE_TIME)
-		tween.start()
-		_visible.append({"panel": panel, "card": entry["card"], "time_left": toast_duration(), "fading": false})
-
-#the local display time setting (seconds)
-static func toast_duration() -> float:
-	var value = float(cfc.game_settings.get("toast_duration", 3.0))
-	return max(MIN_VISIBLE_TIME, value)
-
-func _make_toast(entry: Dictionary) -> PanelContainer:
-	var panel = PanelContainer.new()
-	panel.add_stylebox_override("panel", _panel_style())
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	panel.connect("gui_input", self, "_on_toast_gui_input", [panel])
-	var vbox = VBoxContainer.new()
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(vbox)
-	if entry["title"]:
-		var title = Label.new()
-		title.text = entry["title"]
-		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title.add_color_override("font_color", COLOR_TITLE)
-		title.add_font_override("font", cfc.get_font("res://fonts/Bangers-Regular.ttf", 22))
-		vbox.add_child(title)
-	var text = RichTextLabel.new()
-	text.bbcode_enabled = true
-	text.fit_content_height = true
-	text.scroll_active = false
-	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text.rect_min_size = Vector2(TOAST_WIDTH - 24, 0)
-	text.add_color_override("default_color", COLOR_TEXT)
-	text.bbcode_text = entry["text"]
-	if text.get_total_character_count() > MAX_TOAST_CHARS:
-		text.visible_characters = MAX_TOAST_CHARS
-		text.append_bbcode("…")
-	vbox.add_child(text)
-	return panel
 
 const _SETUP_STEPS := ["GAME_NOT_STARTED", "MULLIGAN_DONE", "IDENTITY_SETUP", "GAME_READY", "SYSTEMS_CHECK"]
 #translation key of the phase shown for a phase step (PhaseContainer.StepStrings)
@@ -456,46 +400,13 @@ func _process(delta: float) -> void:
 	var board = get_parent()
 	if _root and board is CanvasItem:
 		_root.visible = board.visible
-	if _toast_column:
-		_place_toasts()
-	var done = []
-	for toast in _visible:
-		#a toast under the mouse stays (the player is reading it)
-		var panel: Control = toast["panel"]
-		if !is_instance_valid(panel):
-			done.append(toast)
-			continue
-		if panel.get_global_rect().has_point(panel.get_global_mouse_position()):
-			continue
-		toast["time_left"] -= delta
-		if toast["time_left"] <= 0 and !toast["fading"]:
-			toast["fading"] = true
-			var tween = Tween.new()
-			panel.add_child(tween)
-			tween.interpolate_property(panel, "modulate:a", panel.modulate.a, 0.0, FADE_TIME)
-			tween.start()
-			tween.connect("tween_all_completed", self, "_remove_toast", [toast])
-	for toast in done:
-		_visible.erase(toast)
-	if done:
-		_show_queued()
-
-func _remove_toast(toast) -> void:
-	_visible.erase(toast)
-	var panel = toast["panel"]
-	if is_instance_valid(panel):
-		panel.queue_free()
-	_show_queued()
-
-func _on_toast_gui_input(event: InputEvent, panel) -> void:
-	if !(event is InputEventMouseButton) or !event.pressed or event.button_index != BUTTON_LEFT:
-		return
-	for toast in _visible:
-		if toast["panel"] == panel:
-			var card = toast["card"]
-			if is_instance_valid(card) and cfc.NMAP.has("main") and cfc.NMAP.main.has_method("focus_card"):
-				cfc.NMAP.main.focus_card(card)
-	get_viewport().set_input_as_handled()
+	#the hint: held, then fades out and goes
+	if is_instance_valid(_hint):
+		_hint_time -= delta
+		_hint.modulate.a = clamp(_hint_time / FADE_TIME, 0.0, 1.0)
+		if _hint_time <= 0:
+			_hint.queue_free()
+			_hint = null
 
 #
 # log
