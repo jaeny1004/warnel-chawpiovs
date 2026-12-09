@@ -28,7 +28,7 @@ func reload_texture(callback_owner = null):
 	if !card_id:
 		return
 	
-	var art_filename = cfc.get_img_filename(card_id)	
+	var art_filename = cfc.get_display_img_filename(card_id)	
 	var img_tex= cfc.get_external_texture(art_filename)
 	if img_tex:
 		card_picture.texture_normal = img_tex

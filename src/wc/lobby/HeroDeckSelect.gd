@@ -355,7 +355,7 @@ func reload_texture(callback_owner = null):
 	if (imgtex):	
 		hero_picture.texture = imgtex
 
-		var filename = cfc.get_img_filename(hero_id)	
+		var filename = cfc.get_display_img_filename(hero_id)	
 		var new_img = WCUtils.load_img(filename)
 		if new_img:
 			var imgtex2 = ImageTexture.new()

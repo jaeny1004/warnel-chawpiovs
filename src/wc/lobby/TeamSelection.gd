@@ -874,7 +874,7 @@ func display_scenario_picture(villain_key = "", expert_mode = false):
 		var _error = 1
 		return
 	var villain_id = villain["code"]
-	var filename = cfc.get_img_filename(villain_id)	
+	var filename = cfc.get_display_img_filename(villain_id)	
 	var new_img = WCUtils.load_img(filename)
 	if new_img:
 		var imgtex = ImageTexture.new()
@@ -1491,7 +1491,7 @@ func show_preview(card_id):
 
 	var card_data = cfc.get_card_by_id(card_id)
 	var horizontal = card_data["_horizontal"]
-	var filename = cfc.get_img_filename(card_id)	
+	var filename = cfc.get_display_img_filename(card_id)	
 	var new_img = WCUtils.load_img(filename)
 	if not new_img:
 		return	

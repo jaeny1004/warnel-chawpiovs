@@ -432,7 +432,7 @@ func show_preview(card):
 	var card_id = card.canonical_id
 	var card_data = cfc.get_card_by_id(card_id)
 	var horizontal = card_data["_horizontal"]
-	var filename = cfc.get_img_filename(card_id)	
+	var filename = cfc.get_display_img_filename(card_id)	
 	var new_img = WCUtils.load_img(filename)
 	if not new_img:
 		return	

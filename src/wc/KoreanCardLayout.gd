@@ -214,6 +214,27 @@ const ATTACHMENT_TEMPLATE := {
 	"text_box": {"region": Rect2(48, 210, 234, 178), "ink_columns": Vector2(50, 280), "ink": "dark",
 			"first_paragraph_gap_rows": 3, "source_mirror": true, "frame_components": true,
 			"source_full_width": true, "rule_lines": true},
+	#UI 4-3-4b: the frame of The Rise of Red Skull (trors: 04117-04119,
+	#04132-04135; template_variant() "cracked") has cracks from the right
+	#border into the box's top right corner (u ~265-278, v ~222-245), whose
+	#thin tips were taken for text, and border lines down the box's sides
+	#(left x ~40-46, right from x ~280) that put ink on every row over the
+	#region's width (no background rows). Only for that frame: on the core
+	#frame (Genetically Enhanced) the same rules changed how the paragraphs
+	#were found
+	"variants": {"cracked": {"text_box": {"region": Rect2(48, 210, 234, 178), "ink_columns": Vector2(50, 280), "ink": "dark",
+			"first_paragraph_gap_rows": 3, "source_mirror": true, "frame_components": true,
+			"source_full_width": true, "rule_lines": true,
+			#the frame's parts also grow through faint pixels (gaps of up to
+			#FAINT_BRIDGE), in the box's top rows only
+			"frame_connect_faint": true, "frame_connect_faint_bottom": 250,
+			#columns where the frame runs down the whole region, and those
+			#from x 280, are left out of the background rows check
+			"source_skip_frame_columns": true, "source_right": 279},
+			#the Korean text stays left of the cracks (from x 267), which
+			#are kept as printed
+			"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 56, "right": 264, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+			"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 56, "right": 264, "color": Color("3c3a38"), "gap": 6}}},
 	"type_style": {"size": 10.0, "min_size": 7.0, "color": Color("f4f2f0"), "max_width": 60},
 	"traits_style": TRAITS_STYLE,
 	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 56, "right": 279, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
@@ -337,6 +358,113 @@ const RESOURCE_TEMPLATE := {
 	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 26, "right": 262, "color": Color("3c3a38"), "gap": 6},
 }
 
+#UI 4-3-4b: environments, measured on Ultron Drones (core, orange frame), The
+#Savage Land (aoa, blue), Mind Stone (mts), Mystic Incursion (fne), Badoon
+#Ship (gmw, green), Flying Upgrade (aos): the same layout in every frame
+#colour. Title band at the top (kept in English: encounter card), the
+#ENVIRONMENT tag under it (dark, text x 13-70, y 45-52: the villain /
+#treachery tag), the art, then a box framed in the set's colour: inner
+#light area x ~14-286, y ~238-390; traits centered on its first line (6-8
+#rows above the text), rules text, flavor last. The footer (set name and
+#number, dark bar from y ~392) and the boost icons (bottom right, from y
+#~382) are frame: they touch the scanned area's border (frame_components:
+#never covered, never taken for text). Some environments have a scheme
+#icon picture under their text (Mystic Incursion: hazard): split_at_graphic,
+#as on side schemes
+const ENVIRONMENT_TEMPLATE := {
+	"keep_english": ["name"],
+	#(from x 9: the newer frames have a light border at the card's edge;
+	#their tag is ~2 rows higher, with a white line under it from y ~52:
+	#text y ~41-49 on Flying Upgrade, 43-52 on Ultron Drones, 45-53 on Dense
+	#Forest (trors). Text looked for on rows 45-49, common to all three)
+	"type_tag": {"region": Rect2(9, 40, 72, 15), "ink_rows": Vector2(45, 49), "ink": "light", "text_inside": true},
+	#text from x ~20 (bold italic letters; the box's frame lines end at x
+	#12-17) to x ~276; the frame's cracks reach into the box at the right
+	#(x ~262-275, next to the text on 16063: frame_text_gap)
+	"text_box": {"region": Rect2(13, 242, 268, 148), "ink_columns": Vector2(15, 279), "ink": "dark",
+			"first_paragraph_gap_rows": 3, "frame_components": true, "frame_scan_bottom": 396,
+			"source_full_width": true, "rule_lines": true, "graphic_min_rows": 20, "min_text_rows": 5,
+			"frame_text_gap": 1},
+	"split_at_graphic": true,
+	"type_style": TYPE_STYLE,
+	"traits_style": TRAITS_STYLE,
+	#(to x 271: the newer frames' box is narrower, its right border line
+	#from x ~273: Flying Upgrade, aos)
+	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 22, "right": 271, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 22, "right": 271, "color": Color("3c3a38"), "gap": 6},
+}
+
+#UI 4-3-4b: leaders (Civil War: Iron Man, Captain Marvel...), measured on
+#Iron Man (56059): the environment frame with the SCH / ATK badges on the
+#left of the art and the stage box at the top right (out of the regions).
+#Name kept in English (a character), LEADER tag as on environments, box
+#y ~240-380 (the footer with HIT POINTS starts at y ~381 at the left: frame)
+const LEADER_TEMPLATE := {
+	"keep_english": ["name"],
+	"type_tag": {"region": Rect2(9, 40, 72, 15), "ink_rows": Vector2(45, 49), "ink": "light", "text_inside": true},
+	"text_box": {"region": Rect2(13, 242, 268, 146), "ink_columns": Vector2(15, 279), "ink": "dark",
+			"first_paragraph_gap_rows": 3, "frame_components": true, "frame_scan_bottom": 394,
+			"source_full_width": true, "rule_lines": true, "min_text_rows": 5},
+	"type_style": TYPE_STYLE,
+	"traits_style": TRAITS_STYLE,
+	#(to x 271: the newer frames' box is narrower, its right border line
+	#from x ~273: Flying Upgrade, aos)
+	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 22, "right": 271, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 22, "right": 271, "color": Color("3c3a38"), "gap": 6},
+}
+
+#UI 4-3-4b: evidence (Age of Stark: Means, Motive, Opportunity), measured on
+#Medical Records, Money, Security Clearance: title right aligned at the top
+#(kept in English: encounter card), the tag "EVIDENCE - MEANS" right aligned
+#on a dark band (band from x ~155, text x ~212-292, y 46-53), a picture, the
+#box (light, x ~14-290, y ~240-392; the footer bar at its bottom left is
+#frame)
+const EVIDENCE_TEMPLATE := {
+	"keep_english": ["name"],
+	#(a white line runs under the band from y ~54: not in the ink rows)
+	#(the band goes to the card's right edge: "EVIDENCE - MOTIVE" ends at x
+	#~297, at the region's end: no text_inside, nothing can follow outside)
+	"type_tag": {"region": Rect2(162, 41, 137, 12), "ink_rows": Vector2(42, 52), "ink": "light"},
+	#the box's right border: light line at x ~280, dark blue from x ~283
+	"text_box": {"region": Rect2(14, 244, 266, 146), "ink_columns": Vector2(16, 278), "ink": "dark",
+			"frame_components": true, "frame_scan_bottom": 396, "source_full_width": true, "min_text_rows": 5},
+	"type_style": {"size": 10.0, "min_size": 7.0, "color": Color("f4f2f0"), "max_width": 128, "align": "right"},
+	"traits_style": TRAITS_STYLE,
+	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 24, "right": 276, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 24, "right": 276, "color": Color("3c3a38"), "gap": 6},
+}
+
+#UI 4-3-4b: player side schemes (rotated, like side schemes: LANDSCAPE_UNITS
+#as the card is read), measured on Lock and Load (next_evol), Superpower
+#Training (fne), Assemble the Team (next_evol, campaign): white title band
+#u ~120-358, v ~18-45 (text v ~24-42; unique star at u ~129, before the
+#name) - a player card: the title is translated (localization policy) -,
+#the PLAYER SIDE SCHEME tag under it (dark band u ~200-315, text u
+#~205-289, v 55-64), the threat box at the top right, the art on the left,
+#the panel right of it (u ~204-406, v ~70-280; its slanted frame line on
+#the left; the footer with the threat value and aspect at its bottom left:
+#frame). In the panel: rules text and flavor, the flavor printed first on
+#some cards (Superpower Training) and last on others (Lock and Load): the
+#Korean text keeps the standard order (rules, then flavor) - noted for
+#review in docs/CARD_IMAGE_GENERATION_PLAN.md
+const PLAYER_SIDE_SCHEME_TEMPLATE := {
+	"rotated": true,
+	#(the band's red bottom border from v ~43: not in the ink rows)
+	"title": {"region": Rect2(122, 19, 234, 25), "ink_rows": Vector2(22, 42), "ink": "dark", "unique_marker": true, "marker_ink_rows": true},
+	"type_tag": {"region": Rect2(200, 53, 113, 14), "ink_rows": Vector2(54, 66), "ink": "light", "text_inside": true},
+	#the panel's frame line is slanted (u ~195-200 at the top, ~197-199
+	#lower), and so is the text: its lines start at u ~205 at the top, u
+	#~202 lower (Superpower Training). Scanned from u 200: the frame line
+	#stays out of the scan, no letter touches its border
+	"text_box": {"region": Rect2(199, 72, 205, 190), "ink_columns": Vector2(200, 402), "ink": "dark",
+			"paragraph_gap_rows": 7, "frame_components": true, "source_full_width": true, "min_text_rows": 5},
+	"name_style": {"size": 18.5, "min_size": 12.0, "color": Color("3a3637"), "max_width": 225},
+	"type_style": TYPE_STYLE,
+	"traits_style": TRAITS_STYLE,
+	"ability_style": {"size": 14.0, "min_size": 10.0, "line_height": 1.15, "left": 206, "right": 400, "color": Color("1e1d1b"), "paragraph_gap": 0.35},
+	"flavor_style": {"size": 11.0, "min_size": 8.5, "line_height": 1.2, "left": 206, "right": 400, "color": Color("3c3a38"), "gap": 6},
+}
+
 const TEMPLATES := {
 	#measured on the core set event cards (hero, justice, basic aspects):
 	#same frame for all of them, only the text inside changes
@@ -441,6 +569,13 @@ const TEMPLATES := {
 	"obligation": TREACHERY_TEMPLATE,
 	"attachment": ATTACHMENT_TEMPLATE,
 	"resource": RESOURCE_TEMPLATE,
+	#UI 4-3-4b
+	"environment": ENVIRONMENT_TEMPLATE,
+	"leader": LEADER_TEMPLATE,
+	"player_side_scheme": PLAYER_SIDE_SCHEME_TEMPLATE,
+	"evidence_means": EVIDENCE_TEMPLATE,
+	"evidence_motive": EVIDENCE_TEMPLATE,
+	"evidence_opportunity": EVIDENCE_TEMPLATE,
 }
 
 #per card exceptions: same keys as a template, merged over it
@@ -452,18 +587,67 @@ const CARD_OVERRIDES := {
 }
 
 static func is_enabled_card(card_id: String) -> bool:
-	return card_id in ENABLED_CARDS
+	return is_display_approved(card_id)
 
-#"" when the overlay can be used for this card, else the reason why not.
-#Only looks at data (rollout, translation, template): the image is checked
-#later by analyze()
-static func should_apply(card_id: String, type_code: String, has_korean_data: bool) -> String:
+#UI 4-3-4: two separate questions
+#- can the card be drawn in Korean at all (generation_check(): Korean data,
+#  a template; the image is checked later by analyze() / the checker). The
+#  image generator makes images of these cards, for review;
+#- is the card approved to be SHOWN in Korean in the game
+#  (is_display_approved(): the cards of ENABLED_CARDS, verified before, and
+#  the cards approved after review in APPROVAL_FILE). Only these get the live
+#  overlay or their generated image in the game.
+#A translated card is thus never shown before someone looked at it, and no
+#card id has to be added to this script any more: reviewed cards go to the
+#approval file (CardImageGenerate --approve, docs/CARD_IMAGE_GENERATOR.md).
+#APPROVAL_FILE: {"format": 1, "approved": {<card id>: {"input_hash", "hashes",
+#"source_md5", "scale", "renderer_version", "at", "image", "note"}}}, read once
+#(Engine metadata); user://Lang/ overrides it
+#(WCUtils.read_json_file_with_user_override)
+const APPROVAL_FILE := "Lang/card_review_ko.json"
+
+static func approved_cards() -> Dictionary:
+	if !Engine.has_meta("korean_card_approvals"):
+		var data = WCUtils.read_json_file_with_user_override(APPROVAL_FILE)
+		var approved = data.get("approved", {}) if typeof(data) == TYPE_DICTIONARY else {}
+		Engine.set_meta("korean_card_approvals", approved if typeof(approved) == TYPE_DICTIONARY else {})
+	return Engine.get_meta("korean_card_approvals")
+
+#the approval file is read again on next use
+static func reload_approvals() -> void:
+	if Engine.has_meta("korean_card_approvals"):
+		Engine.remove_meta("korean_card_approvals")
+	load("res://src/wc/localization/LocalizedCardImages.gd").reset_approval_states()
+
+#UI 4-3-4b: an approval of the approval file holds only while the card's
+#inputs are those reviewed (LocalizedCardImages.approval_state(): same input
+#hash, English image, scale); ENABLED_CARDS are approved as before (LEGACY).
+#ENABLED_CARDS is frozen: new cards are approved through the approval file
+#only (never added here: that would skip the input check)
+static func is_display_approved(card_id: String) -> bool:
+	if card_id in ENABLED_CARDS:
+		return true
+	if !approved_cards().has(card_id):
+		return false
+	return load("res://src/wc/localization/LocalizedCardImages.gd").approval_state(card_id)["status"] == "APPROVED"
+
+#"" when the card can be drawn in Korean (data and template), else why not
+static func generation_check(card_id: String, type_code: String, has_korean_data: bool) -> String:
 	if !has_korean_data:
 		return "no Korean data"
 	if !TEMPLATES.has(type_code):
 		return "no template for type " + type_code
-	if ROLLOUT_MODE == "allowlist" and !(card_id in ENABLED_CARDS):
-		return "not in ENABLED_CARDS"
+	return ""
+
+#"" when the overlay can be used for this card in the game, else the reason
+#why not. Only looks at data (translation, template, display approval): the
+#image is checked later by analyze()
+static func should_apply(card_id: String, type_code: String, has_korean_data: bool) -> String:
+	var reason = generation_check(card_id, type_code, has_korean_data)
+	if reason:
+		return reason
+	if ROLLOUT_MODE == "allowlist" and !is_display_approved(card_id):
+		return "not approved for display (ENABLED_CARDS / " + APPROVAL_FILE + ")"
 	return ""
 
 #which variant of its type's template a card uses, from its data (frame
@@ -474,6 +658,10 @@ static func template_variant(card_data: Dictionary) -> String:
 		var stage = str(card_data.get("original_stage", card_data.get("stage", ""))).to_upper()
 		if stage.ends_with("A"):
 			return "setup"
+	#UI 4-3-4b: the attachments of The Rise of Red Skull have their own frame
+	#(see ATTACHMENT_TEMPLATE)
+	if card_data.get("type_code", "") == "attachment" and card_data.get("pack_code", "") == "trors":
+		return "cracked"
 	return ""
 
 static func get_template(card_id: String, type_code: String, variant := "") -> Dictionary:
@@ -668,6 +856,11 @@ static func _analyze_band(image: Image, k: Vector2, spec: Dictionary) -> Diction
 			#(supports: 2 on The Golden City, 5 on Stark Tower)
 			if w <= 12 and gaps_after[0] >= spec.get("marker_min_gap", 4):
 				result["marker"] = Rect2(x0 + ink_runs[0][0] - 1, region.position.y, w + 2, region.size.y)
+				#marker_ink_rows (UI 4-3-4b): only the ink rows are copied (the
+				#band's ends have their own borders above and under the star:
+				#player side schemes)
+				if spec.get("marker_ink_rows", false):
+					result["marker"] = Rect2(x0 + ink_runs[0][0] - 1, rows.x, w + 2, rows.y - rows.x + 1)
 				result["name_text"] = Rect2(x0 + ink_runs[1][0], region.position.y, last - ink_runs[1][0] + 1, region.size.y)
 	return result
 
@@ -807,7 +1000,7 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		#(the art and the traits line above are never taken for frame)
 		var scan_top = spec.get("frame_scan_top", region.position.y)
 		#a rule line reaching the scanned area's border is not frame
-		frame = _border_components(image, k, Rect2(scan_left, scan_top, cols.y - scan_left + 1, scan_bottom - scan_top + 1), spec["ink"], keep_out + _grown(rules, 1))
+		frame = _border_components(image, k, Rect2(scan_left, scan_top, cols.y - scan_left + 1, scan_bottom - scan_top + 1), spec["ink"], keep_out + _grown(rules, 1), spec.get("frame_connect_faint", false), spec.get("frame_connect_faint_bottom", 100000))
 	var ink_rows = []
 	for y in range(int(region.position.y), int(region.end.y)):
 		var count = 0
@@ -852,6 +1045,9 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 	if !clusters and !graphics:
 		return {"error": "no text found"}
 	var result_clusters = []
+	#UI 4-3-4b: each cluster's extent with its faint ends (a small period,
+	#anti-aliased letter ends lighter than ink): what the covers must hide
+	var cover_clusters = []
 	for c in clusters:
 		#under a picture: from below_graphic_left
 		var below_a_picture = false
@@ -880,6 +1076,7 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 			if touching:
 				return {"error": "text touches the frame or the art at (u %d, v %d)" % [touching.x, touching.y]}
 		result_clusters.append(rect)
+		cover_clusters.append(_faint_extent(image, k, rect, first_col, cols.y, spec["ink"], keep_out, frame))
 	#last text or picture row (the background rows are looked for under it)
 	var last_row = clusters.back().y if clusters else -1
 	for g in graphics:
@@ -893,11 +1090,28 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 	#cover there starts at that column)
 	var left2 = min(region.position.x, below_left) if graphics else region.position.x
 	var source_ink = ink_rows
+	#source_skip_frame_columns (UI 4-3-4b): columns where the frame runs down
+	#the whole region (a border line inside the box: the newer attachment
+	#frames) are left out of that check. They are frame on (nearly) every
+	#row, so never covered (holes): repeating them changes nothing
+	var skip_columns = {}
+	if spec.get("source_skip_frame_columns", false) and frame:
+		var per_column = {}
+		for p in frame:
+			if p.y >= region.position.y and p.y < region.end.y:
+				per_column[int(p.x)] = per_column.get(int(p.x), 0) + 1
+		for x in per_column:
+			if per_column[x] >= region.size.y * 0.9:
+				for dx in [-1, 0, 1]:
+					skip_columns[x + dx] = true
 	if spec.get("source_full_width", false):
 		source_ink = []
 		for y in range(int(region.position.y), int(region.end.y)):
 			var any = false
-			for x in range(int(left2), int(region.end.x)):
+			#source_right: last column of that check (default: the region's)
+			for x in range(int(left2), int(min(region.end.x, spec.get("source_right", region.end.x - 1) + 1))):
+				if skip_columns.has(x):
+					continue
 				if _is_ink(image, k, x, y, spec["ink"], keep_out):
 					any = true
 					break
@@ -909,33 +1123,24 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 			for y in range(int(r.position.y - y0), int(r.end.y - y0)):
 				if y >= 0 and y < source_ink.size():
 					source_ink[y] = true
-	var runs = []
-	var run_start = -1
-	for i in source_ink.size() + 1:
-		var clean = i < source_ink.size() and !source_ink[i]
-		if clean and run_start < 0:
-			run_start = i
-		elif !clean and run_start >= 0:
-			runs.append(Vector2(run_start + 2, i - 2))
-			run_start = -1
+	#UI 4-3-4b: rows with faint marks (lighter than ink: JPEG ringing of the
+	#letters, pieces of icons or frame) are avoided when possible: repeated
+	#over the text they showed as dotted lines (01005) or dark specks
+	var faint_ink = source_ink.duplicate()
+	var faint_left = left2 if spec.get("source_full_width", false) else cols.x
+	var faint_right = region.end.x - 1 if spec.get("source_full_width", false) else cols.y
+	for i in faint_ink.size():
+		if faint_ink[i]:
+			continue
+		for x in range(int(faint_left), int(faint_right) + 1):
+			if _is_faint(image, k, x, y0 + i, spec["ink"], keep_out):
+				faint_ink[i] = true
+				break
 	var best = Vector2(-1, -1)
-	for below_only in [true, false]:
-		for r in runs:
-			if below_only and r.x <= last_row:
-				continue
-			#source rows must not cross a keep_out area
-			var crosses = false
-			for ko in keep_out:
-				if y0 + r.y >= ko.position.y and y0 + r.x < ko.end.y:
-					crosses = true
-			if crosses:
-				continue
-			if r.y - r.x > best.y - best.x:
-				best = r
-		#min_source_rows: rows under the text fewer than that are a thin strip
-		#(e.g. at a darker panel bottom) repeated many times: the longest
-		#text-free rows anywhere are used instead
-		if best.y - best.x >= max(4, spec.get("min_source_rows", 0)):
+	for flags in [faint_ink, source_ink]:
+		best = _best_source_rows(flags, last_row, keep_out, y0, max(4, spec.get("min_source_rows", 0)))
+		#faint-free rows: only when long enough not to be repeated too often
+		if best.y - best.x >= max(SOURCE_MIN_CLEAN_ROWS, spec.get("min_source_rows", 0)):
 			break
 	if !result_clusters and !graphics:
 		return {"error": "no text found"}
@@ -943,6 +1148,7 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		return {"error": "no text-free rows to hide the text with"}
 	return {
 		"clusters": result_clusters,
+		"cover_clusters": cover_clusters,
 		"graphics": graphics,
 		"source_rows": Vector2(y0 + best.x, y0 + best.y),
 		"left": region.position.x,
@@ -958,7 +1164,162 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		#and the bounding box of each frame part (diagnostics, text limits)
 		"frame": _frame_rects(frame),
 		"frame_parts": _frame_parts(frame),
+		#background brightness of each region row (see _row_levels)
+		"row_levels": _row_levels(image, k, region, cols, spec["ink"], keep_out),
+		"levels_top": y0,
 	}
+
+#a cluster widened by the faint pixels right next to it (at most
+#FAINT_REACH units left and right of its ink, inside the scanned columns,
+#never frame or keep_out)
+const FAINT_REACH := 6
+#_border_components(connect_faint): longest gap of faint pixels bridged
+const FAINT_BRIDGE := 3
+static func _faint_extent(image: Image, k: Vector2, rect: Rect2, first_col: float, last_col: float, ink: String, keep_out: Array, frame: Dictionary) -> Rect2:
+	var x0 = rect.position.x
+	var x1 = rect.end.x - 1
+	for dir in [-1, 1]:
+		var edge = x0 if dir < 0 else x1
+		var x = edge + dir
+		var reach = edge
+		while abs(x - edge) <= FAINT_REACH and x >= first_col and x <= last_col:
+			for y in range(int(rect.position.y) - 1, int(rect.end.y) + 1):
+				if frame.has(Vector2(x, y)):
+					continue
+				if _is_faint(image, k, x, y, ink, keep_out):
+					reach = x
+					break
+			x += dir
+		if dir < 0:
+			x0 = reach
+		else:
+			x1 = reach
+	return Rect2(x0, rect.position.y, x1 - x0 + 1, rect.size.y)
+
+#UI 4-3-4b: background rows used to hide the text
+#- a run of text-free rows keeps SOURCE_MARGIN rows away from the text when
+#  it stays long enough (2 at least, as before: anti-aliasing)
+#- the rows under the text first (away from the letters); a keep_out area
+#  (hero icon at the box's bottom corner...) no longer rules out a run: the
+#  run is cut above (or under) it. Before, the rows under an event's flavor
+#  were refused for the icon and the few rows between two paragraphs were
+#  repeated instead (01005: dotted lines from the letters' JPEG ringing)
+const SOURCE_MARGIN := 3
+#faint-free rows are used when at least this long, else the rows of before
+const SOURCE_MIN_CLEAN_ROWS := 8
+static func _best_source_rows(flags: Array, last_row: int, keep_out: Array, y0: float, min_rows: int) -> Vector2:
+	var runs = []
+	var run_start = -1
+	for i in flags.size() + 1:
+		var clean = i < flags.size() and !flags[i]
+		if clean and run_start < 0:
+			run_start = i
+		elif !clean and run_start >= 0:
+			var r = Vector2(run_start + 2, i - 2)
+			var wide = Vector2(run_start + SOURCE_MARGIN, i - 1 - SOURCE_MARGIN)
+			if wide.y - wide.x >= SOURCE_MIN_CLEAN_ROWS:
+				r = wide
+			runs.append(_source_run_without_keep_out(r, keep_out, y0))
+			run_start = -1
+	var best = Vector2(-1, -1)
+	for below_only in [true, false]:
+		for r in runs:
+			if r.y - r.x < 0 or (below_only and r.x <= last_row):
+				continue
+			if r.y - r.x > best.y - best.x:
+				best = r
+		#min_rows (min_source_rows): rows under the text fewer than that are
+		#a thin strip (e.g. at a darker panel bottom) repeated many times:
+		#the longest text-free rows anywhere are used instead
+		if best.y - best.x >= min_rows:
+			break
+	return best
+
+#a run of rows (relative to y0) cut so that it doesn't cross a keep_out
+#area (2 rows margin): its longer part. Vector2(-1, -2) if nothing is left
+static func _source_run_without_keep_out(r: Vector2, keep_out: Array, y0: float) -> Vector2:
+	for ko in keep_out:
+		var top = ko.position.y - y0
+		var bottom = ko.end.y - y0
+		if r.y < top - 2 or r.x > bottom + 1:
+			continue
+		var above = Vector2(r.x, min(r.y, top - 3))
+		var below = Vector2(max(r.x, bottom + 2), r.y)
+		r = above if above.y - above.x >= below.y - below.x else below
+		if r.y < r.x:
+			return Vector2(-1, -2)
+	return r
+
+#lighter than ink but clearly not the box's background (dark ink: a box of
+#light colours; light ink: a dark box)
+const FAINT_DARK := 0.62
+const FAINT_LIGHT := 0.55
+static func _is_faint(image: Image, k: Vector2, x: float, y: float, ink: String, keep_out := []) -> bool:
+	for r in keep_out:
+		if r.has_point(Vector2(x, y)):
+			return false
+	var c = image.get_pixel(int(x * k.x), int(y * k.y))
+	var lum = (c.r + c.g + c.b) / 3.0
+	if ink == "light":
+		return lum > FAINT_LIGHT
+	return lum < FAINT_DARK
+
+#UI 4-3-4b: background brightness of each row of the region (mean over the
+#ink columns), measured on rows 2+ rows away from any ink and interpolated
+#over the text rows. The covers scale the repeated rows' brightness to the
+#rows they are drawn over (KoreanCardOverlay._cover_rows): boxes shaded at
+#the top (resources, under the tag) or getting darker downwards no longer
+#show a lighter (or darker) patch where the text was (60057, 12021)
+static func _row_levels(image: Image, k: Vector2, region: Rect2, cols: Vector2, ink: String, keep_out: Array) -> Array:
+	var n = int(region.size.y)
+	var means = []
+	var dirty = []
+	for i in n:
+		var y = region.position.y + i
+		var total = 0.0
+		var count = 0
+		var has_ink = false
+		for x in range(int(cols.x), int(cols.y) + 1):
+			var skip = false
+			for r in keep_out:
+				if r.has_point(Vector2(x, y)):
+					skip = true
+					break
+			if skip:
+				continue
+			var c = image.get_pixel(int(x * k.x), int(y * k.y))
+			var lum = (c.r + c.g + c.b) / 3.0
+			if (ink == "light" and lum > 0.72) or (ink != "light" and lum < 0.45):
+				has_ink = true
+			total += lum
+			count += 1
+		means.append(total / count if count else -1.0)
+		dirty.append(has_ink or count == 0)
+	var levels = []
+	for i in n:
+		var clean = true
+		for j in range(max(0, i - 2), min(n, i + 3)):
+			if dirty[j]:
+				clean = false
+				break
+		levels.append(means[i] if clean else -1.0)
+	#interpolated over the unknown rows (nearest at both ends)
+	var prev = -1
+	for i in n + 1:
+		if i < n and levels[i] < 0:
+			continue
+		if prev < 0 and i < n:
+			for j in range(0, i):
+				levels[j] = levels[i]
+		elif prev >= 0 and i == n:
+			for j in range(prev + 1, n):
+				levels[j] = levels[prev]
+		elif prev >= 0:
+			for j in range(prev + 1, i):
+				levels[j] = lerp(levels[prev], levels[i], float(j - prev) / float(i - prev))
+		if i < n:
+			prev = i
+	return levels
 
 #the rule lines of a text box: runs of at most RULE_MAX_ROWS rows whose ink
 #covers at least RULE_MIN_FILL of ink_columns (a line of text: at most ~1/3,
@@ -1008,7 +1369,12 @@ static func _is_text_ink(image: Image, k: Vector2, x: int, y: int, ink: String, 
 
 #ink pixels (8-connected components) of area touching its left, right or
 #bottom border: {Vector2(u, v): component index}
-static func _border_components(image: Image, k: Vector2, area: Rect2, ink: String, keep_out: Array) -> Dictionary:
+#connect_faint (template frame_connect_faint, UI 4-3-4b): the components also
+#grow through faint pixels (_is_faint), so that thin decorations whose
+#anti-aliased ends break up at the ink threshold (the cracks of the newer
+#attachment frames, at the box's top right corner) stay one frame part,
+#instead of their loose tips being taken for text
+static func _border_components(image: Image, k: Vector2, area: Rect2, ink: String, keep_out: Array, connect_faint := false, connect_faint_bottom := 100000) -> Dictionary:
 	var x0 = int(area.position.x)
 	var x1 = int(area.end.x) - 1
 	var y0 = int(area.position.y)
@@ -1016,14 +1382,30 @@ static func _border_components(image: Image, k: Vector2, area: Rect2, ink: Strin
 	var seen = {}
 	var result = {}
 	var index = 0
+	#seeds: the pixels on the scanned area's border first, so that with
+	#connect_faint the frame's components are grown before any other
+	#(a letter near a crack can't take the crack's tip through faint pixels)
+	var seeds = []
+	if connect_faint:
+		for y in range(y0, y1 + 1):
+			seeds.append(Vector2(x0, y))
+			seeds.append(Vector2(x1, y))
+		for x in range(x0 + 1, x1):
+			seeds.append(Vector2(x, y1))
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
-			var p = Vector2(x, y)
+			seeds.append(Vector2(x, y))
+	for p in seeds:
+		if true:
+			var x = int(p.x)
+			var y = int(p.y)
 			if seen.has(p) or !_is_ink(image, k, x, y, ink, keep_out):
 				continue
 			var component = [p]
 			var stack = [p]
 			seen[p] = true
+			#faint pixels: [pixel, faint steps since the last ink pixel]
+			var faint_steps = {p: 0}
 			var on_border = false
 			while stack:
 				var q = stack.pop_back()
@@ -1032,12 +1414,24 @@ static func _border_components(image: Image, k: Vector2, area: Rect2, ink: Strin
 				for dy in [-1, 0, 1]:
 					for dx in [-1, 0, 1]:
 						var r = q + Vector2(dx, dy)
-						if r.x < x0 or r.x > x1 or r.y < y0 or r.y > y1 or seen.has(r):
+						if r.x < x0 or r.x > x1 or r.y < y0 or r.y > y1 or seen.has(r) or faint_steps.has(r):
 							continue
-						seen[r] = true
 						if _is_ink(image, k, r.x, r.y, ink, keep_out):
+							seen[r] = true
 							component.append(r)
 							stack.append(r)
+							faint_steps[r] = 0
+						#a faint pixel only bridges a gap of up to
+						#FAINT_BRIDGE pixels between two ink pixels: it is
+						#not part of the component (a light shading along
+						#the border doesn't make the frame part grow)
+						#(faint pixels are only marked for this component: any
+						#other may still cross them)
+						elif connect_faint and r.y <= connect_faint_bottom and faint_steps.get(q, 0) < FAINT_BRIDGE and _is_faint(image, k, r.x, r.y, ink, keep_out):
+							stack.append(r)
+							faint_steps[r] = faint_steps.get(q, 0) + 1
+						elif !connect_faint:
+							seen[r] = true
 			if on_border:
 				for q in component:
 					result[q] = index
@@ -1111,7 +1505,11 @@ static func _frame_in_lines(image: Image, k: Vector2, spec: Dictionary, rect: Re
 				last = max(last, x)
 		if last < 0:
 			continue
-		for x in range(first - 4, last + 5):
+		#frame_text_gap (UI 4-3-4b): how close a frame part may come to a
+		#line of text (default 4: a word gap; environments 1: their cracks
+		#come close to the text, never touch it)
+		var gap = spec.get("frame_text_gap", 4)
+		for x in range(first - gap, last + gap + 1):
 			if frame.has(Vector2(x, y)):
 				return Vector2(x, y)
 	return null

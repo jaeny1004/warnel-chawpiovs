@@ -1295,7 +1295,7 @@ func get_art_filename(force_if_facedown: = true):
 		if cfc.get_setting("disable_card_images"):
 			return ""
 		var card_code = get_property("_code")
-		return cfc.get_img_filename(card_code)		
+		return cfc.get_display_img_filename(card_code)		
 
 	#its back: the one of its deck (CardBacks.gd), never its own picture
 	return _CARD_BACKS.filename_for_card(self)

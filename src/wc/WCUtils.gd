@@ -70,7 +70,18 @@ static func file_exists(file:String):
 
 #load Image Data from jpeg/png file	
 #either from resources or from filesystem (filesystem prioritized)	
+#A pre-generated Korean card image that can't be read (damaged file) gives
+#the English image instead (LocalizedCardImages.gd)
 static func load_img(file) -> Image :
+	var img = _load_img_file(file)
+	if !img and file is String and cfc.LocalizedCardImages.is_generated_path(file):
+		cfc.localized_images.mark_bad(file)
+		var source = cfc.localized_images.source_for(file)
+		if source:
+			return _load_img_file(source)
+	return img
+
+static func _load_img_file(file) -> Image :
 	var img = Image.new()
 	#attempt from local file first, resource after
 	var img_file = File.new()
@@ -966,7 +977,7 @@ static func show_preview(card_id, large_picture):
 			
 	var card_data = cfc.get_card_by_id(card_id)
 	var horizontal = card_data["_horizontal"]
-	var filename = cfc.get_img_filename(card_id)	
+	var filename = cfc.get_display_img_filename(card_id)	
 	var new_img = load_img(filename)
 	if not new_img:
 		return	
@@ -1072,6 +1083,15 @@ static func get_translated_property(card_id, property, locale = ""):
 		return card_data.get(property, "")
 	
 	var translated_card_data = card_translations[locale].get(card_id, {})
+	#UI 4-3-4b: a Korean reprint without its own entry uses its original's
+	#(same rule as its card image: KoreanCardOverlay.korean_source_id), and
+	#its name whenever the English name is the same (korean_name_source_id).
+	#Other languages unchanged
+	if !translated_card_data and locale == "ko":
+		var Overlay = load("res://src/wc/KoreanCardOverlay.gd")
+		var source = Overlay.korean_name_source_id(card_id) if property in ["Name", "shortname"] else Overlay.korean_source_id(card_id)
+		if source:
+			translated_card_data = card_translations[locale].get(source, {})
 		
 	#if original term doesn't exist, it might be because we're facedown, etc..
 	#in which case we don't want to return the info	

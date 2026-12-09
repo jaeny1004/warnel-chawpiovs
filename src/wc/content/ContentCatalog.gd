@@ -503,7 +503,7 @@ static func scenario_matches(scenario_id: String, query: String) -> bool:
 static func card_texture(card_id: String, keep: bool = true) -> Texture:
 	if !card_id or cfc.get_setting("disable_card_images"):
 		return null
-	var filename = cfc.get_img_filename(card_id)
+	var filename = cfc.get_display_img_filename(card_id)
 	if !filename or (!File.new().file_exists(filename) and !ResourceLoader.exists(filename)):
 		return null
 	if keep:

@@ -4,6 +4,10 @@
 class_name CFControlExtended
 extends CFControl
 
+#pre-generated Korean card images (display only): see get_display_img_filename()
+const LocalizedCardImages = preload("res://src/wc/localization/LocalizedCardImages.gd")
+var localized_images = LocalizedCardImages.new()
+
 #cache variables
 var all_loaded := false
 var known_types : Dictionary
@@ -1919,6 +1923,17 @@ func get_img_filename(card_id) -> String:
 	_img_filename_cache[key] = "user://" + filename
 	return _img_filename_cache[key] #todo return graceful fallback
 
+#the image to SHOW for a card: in Korean, the pre-generated Korean image
+#(user://Localized/ko/, see LocalizedCardImages.gd) when it is current with
+#the translation data and the English image, else get_img_filename() (the
+#English image, with the live Korean overlay). Display only: downloads,
+#image checks and everything else keep using get_img_filename()
+func get_display_img_filename(card_id) -> String:
+	var source = get_img_filename(card_id)
+	if !source:
+		return source
+	return localized_images.display_filename(card_id, source)
+
 func change_locale(new_locale):
 	var old_locale = TranslationServer.get_locale()
 	if old_locale == new_locale:
@@ -1930,6 +1945,7 @@ func change_locale(new_locale):
 	_card_texture_cache = {}
 	_cropped_texture_cache = {}
 	_img_filename_cache = {}		
+	localized_images.reset()
 	
 	emit_signal("locale_changed", new_locale)
 

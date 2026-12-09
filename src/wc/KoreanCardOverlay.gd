@@ -69,6 +69,10 @@ var _icons := {}
 #the template being drawn is "rotated" (horizontal cards: see
 #KoreanCardLayout): its coordinates are in landscape units
 var _rotated := false
+#text box covers (UI 4-3-4): fully covered COVER_MARGIN card units around the
+#English text, then fading out over COVER_FEATHER units (inside the box)
+const COVER_MARGIN := 3.0
+const COVER_FEATHER := 4
 
 static func is_enabled_for(id: String) -> bool:
 	if TranslationServer.get_locale() != OVERLAY_LOCALE:
@@ -76,8 +80,7 @@ static func is_enabled_for(id: String) -> bool:
 	var card_data = cfc.get_card_by_id(id)
 	if !card_data:
 		return false
-	var has_korean_data = cfc.card_translations.get(OVERLAY_LOCALE, {}).has(id)
-	return Layout.should_apply(id, card_data.get("type_code", ""), has_korean_data) == ""
+	return Layout.should_apply(id, card_data.get("type_code", ""), has_korean_data(id)) == ""
 
 func setup(id: String, art_node: TextureRect) -> void:
 	card_id = id
@@ -158,13 +161,88 @@ static func overlay_bbcode(raw_text: String) -> String:
 #this card's Korean data for the overlay: Lang/card_data_ko.json (with the
 #user override, as cfc reads it) read as is, its text converted by
 #overlay_bbcode(). {} without Korean data. The file is read once
-static func korean_data(id: String) -> Dictionary:
+static func _korean_raw() -> Dictionary:
 	if !Engine.has_meta("korean_card_data_raw"):
 		Engine.set_meta("korean_card_data_raw", WCUtils.read_json_file_with_user_override("Lang/card_data_" + OVERLAY_LOCALE + ".json"))
-	var raw: Dictionary = Engine.get_meta("korean_card_data_raw")
-	if !raw.has(id):
+	return Engine.get_meta("korean_card_data_raw")
+
+#English fields that must be the same for a reprint to use its original's
+#Korean entry (docs/localization/glossary_ko.md F)
+const REPRINT_FIELDS := ["shortname", "subname", "type_code", "text", "flavor", "traits"]
+
+#UI 4-3-4: which Korean entry a card uses: its own, else, for a reprint
+#(duplicate_of_code) whose English texts are the same as its original's, the
+#original's (no copy in card_data_ko.json). "" when none. The reprint keeps
+#its own card id, image, generated image and display approval. Cached
+#(Engine metadata, cleared with the Korean data)
+static func korean_source_id(id: String) -> String:
+	var raw = _korean_raw()
+	if raw.has(id):
+		return id
+	if !Engine.has_meta("korean_reprint_sources"):
+		Engine.set_meta("korean_reprint_sources", {})
+	var cache: Dictionary = Engine.get_meta("korean_reprint_sources")
+	if cache.has(id):
+		return cache[id]
+	var result = ""
+	var data = cfc.get_card_by_id(id)
+	var original = str(data.get("duplicate_of_code", "")) if data else ""
+	#UI 4-3-4b: a printed difference the card data doesn't show (45018: its
+	#own flavor) keeps the reprint from using its original's entry
+	if print_differences(id).get("differs", []):
+		original = ""
+	if original and original != id and raw.has(original):
+		var original_data = cfc.get_card_by_id(original)
+		if original_data:
+			result = original
+			for k in REPRINT_FIELDS:
+				if str(data.get(k, "")) != str(original_data.get(k, "")):
+					result = ""
+					break
+	cache[id] = result
+	return result
+
+#UI 4-3-4b: Lang/card_print_differences.json: what a reprint's print differs
+#in from its original, when the card data doesn't show it
+const PRINT_DIFFERENCES_FILE := "Lang/card_print_differences.json"
+
+static func print_differences(id: String) -> Dictionary:
+	if !Engine.has_meta("card_print_differences"):
+		var data = WCUtils.read_json_file(PRINT_DIFFERENCES_FILE) if File.new().file_exists("res://" + PRINT_DIFFERENCES_FILE) else {}
+		Engine.set_meta("card_print_differences", data.get("cards", {}) if typeof(data) == TYPE_DICTIONARY else {})
+	var entry = Engine.get_meta("card_print_differences").get(id, {})
+	return entry if typeof(entry) == TYPE_DICTIONARY else {}
+
+#UI 4-3-4b: the Korean entry whose name a card shows in the UI (deck editor,
+#search, deck lists, collection, card details): its own, else its original's
+#when it is a reprint with the same English name, subname and type (a
+#different printed flavor doesn't change the name). "" when none
+static func korean_name_source_id(id: String) -> String:
+	var source = korean_source_id(id)
+	if source:
+		return source
+	var raw = _korean_raw()
+	var data = cfc.get_card_by_id(id)
+	var original = str(data.get("duplicate_of_code", "")) if data else ""
+	if !original or original == id or !raw.has(original):
+		return ""
+	var original_data = cfc.get_card_by_id(original)
+	if !original_data:
+		return ""
+	for k in ["shortname", "subname", "type_code"]:
+		if str(data.get(k, "")) != str(original_data.get(k, "")):
+			return ""
+	return original
+
+static func has_korean_data(id: String) -> bool:
+	return korean_source_id(id) != ""
+
+static func korean_data(id: String) -> Dictionary:
+	var raw = _korean_raw()
+	var source = korean_source_id(id)
+	if !source:
 		return {}
-	var result = raw[id].duplicate()
+	var result = raw[source].duplicate()
 	if result.has("text"):
 		result["text"] = overlay_bbcode(result["text"])
 	return result
@@ -351,8 +429,44 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 					top = plan["traits_rect"].position.y
 				var bottom = clusters.back().end.y
 				plan["box_cover"] = Rect2(box["left"], top - 2, box["width"], bottom - top + 4)
+	if box_ok:
+		_tighten_covers(plan, box)
 	plan["box_ok"] = box_ok
 	return plan
+
+#UI 4-3-4: the text box covers are cut to the English text they hide (its
+#paragraphs, COVER_MARGIN around them) instead of the box's whole width.
+#Covering the whole width repeated the box's own border ornaments and
+#shading over it (patterned boxes, e.g. 01168: a lighter rectangle with
+#repeated notches at its right edge). plan["cover_bounds"]: the box's width,
+#where the covers may fade out (_draw_cover)
+func _tighten_covers(plan: Dictionary, box: Dictionary) -> void:
+	#(with their faint ends: KoreanCardLayout._faint_extent)
+	var clusters: Array = box.get("cover_clusters", box.get("clusters", []))
+	plan["cover_bounds"] = Vector2(box["left"], box["left"] + box["width"])
+	for key in ["box_cover", "box_cover2"]:
+		if plan.has(key):
+			plan[key] = _tight_cover(plan[key], clusters)
+	if plan.has("extra_covers"):
+		var tight = []
+		for c in plan["extra_covers"]:
+			tight.append(_tight_cover(c, clusters))
+		plan["extra_covers"] = tight
+
+static func _tight_cover(cover: Rect2, clusters: Array) -> Rect2:
+	var x0 = INF
+	var x1 = -INF
+	for c in clusters:
+		if c.position.y < cover.end.y and c.end.y > cover.position.y:
+			x0 = min(x0, c.position.x)
+			x1 = max(x1, c.end.x)
+	if x0 == INF:
+		return cover
+	var left = max(cover.position.x, x0 - COVER_MARGIN)
+	var right = min(cover.end.x, x1 + COVER_MARGIN)
+	if right <= left:
+		return cover
+	return Rect2(left, cover.position.y, right - left, cover.size.y)
 
 #text box with a picture (side scheme icons). The printed text is matched
 #with the card data, never guessed:
@@ -609,11 +723,15 @@ func _draw() -> void:
 		#line stays
 		var holes = box["keep_out"] + box.get("frame", []) + Layout._grown(box.get("rules", []), 1)
 		var mirror = box.get("source_mirror", false)
-		_cover_rows(texture, plan["box_cover"], box["source_rows"], holes, mirror)
+		var bounds: Vector2 = plan.get("cover_bounds", Vector2(-INF, INF))
+		_levels = box.get("row_levels", [])
+		_levels_top = box.get("levels_top", 0.0)
+		_draw_cover(texture, plan["box_cover"], box["source_rows"], holes, mirror, bounds)
 		if plan.has("box_cover2"):
-			_cover_rows(texture, plan["box_cover2"], box["source_rows"], holes, mirror)
+			_draw_cover(texture, plan["box_cover2"], box["source_rows"], holes, mirror, bounds)
 		for cover in plan.get("extra_covers", []):
-			_cover_rows(texture, cover, box["source_rows"], holes, mirror)
+			_draw_cover(texture, cover, box["source_rows"], holes, mirror, bounds)
+		_levels = []
 
 	#2. Korean texts
 	if plan["title_ok"]:
@@ -625,11 +743,21 @@ func _draw() -> void:
 			_draw_vertical_centered(texts["type"], tag_rect, type_style, true)
 		elif type_style.get("align", "") == "center":
 			_draw_centered(texts["type"], tag_rect, type_style, true, false)
+		elif type_style.get("align", "") == "right":
+			#ends where the English text ended (evidence: right aligned tag)
+			var right_font = _ref_font(type_style["size"])
+			var right_size = type_style["size"]
+			while right_size > type_style.get("min_size", right_size) and _width(right_font, texts["type"]) > type_style.get("max_width", 999):
+				right_size -= 0.5
+				right_font = _ref_font(right_size)
+			_draw_text(right_font, Vector2(tag_rect.end.x - _width(right_font, texts["type"]), _baseline_for_center(tag_rect, right_font)), texts["type"], type_style["color"], true, false)
 		else:
 			var type_font = _ref_font(type_style["size"])
 			_draw_text(type_font, Vector2(tag_rect.position.x, _baseline_for_center(tag_rect, type_font)), texts["type"], type_style["color"], true, false)
 	if plan["traits_ok"]:
+		_bold_scale = TRAITS_BOLD_SCALE
 		_draw_centered(texts["traits"], analysis["traits"]["text"], template["traits_style"], true, true)
+		_bold_scale = 1.0
 	if plan["box_ok"]:
 		if plan["has_traits"] and texts["traits"]:
 			var traits_rect: Rect2 = plan["traits_rect"]
@@ -637,7 +765,9 @@ func _draw() -> void:
 			var traits_font = _ref_font(traits_style["size"])
 			var width = _width(traits_font, texts["traits"])
 			var center_x = traits_rect.position.x + traits_rect.size.x / 2.0
+			_bold_scale = TRAITS_BOLD_SCALE
 			_draw_text(traits_font, Vector2(center_x - width / 2.0, _baseline_for_center(traits_rect, traits_font)), texts["traits"], traits_style["color"], true, true)
+			_bold_scale = 1.0
 		var fit = plan["fit"]
 		_draw_lines(fit["ability_layout"], _ref_font(fit["size"]), template["ability_style"]["left"], template["ability_style"]["color"])
 		if fit["flavor_layout"]:
@@ -688,11 +818,29 @@ func _draw_vertical_centered(line_text: String, english: Rect2, style: Dictionar
 func _cover_stretch(texture: Texture, band: Dictionary) -> void:
 	draw_texture_rect_region(texture, _to_local_rect(_card_rect(band["cover"])), _to_texture_rect(_card_rect(band["source"]), texture))
 
+#a text box cover and, left and right of it, COVER_FEATHER one unit wide
+#strips fading out (never outside bounds: the box's width, which the cover
+#used to fill). Same rows as the cover: the strips continue its tiling
+func _draw_cover(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: Array, mirror: bool, bounds: Vector2) -> void:
+	_cover_rows(texture, dest, source_rows, keep_out, mirror)
+	for i in COVER_FEATHER:
+		var alpha = 1.0 - float(i + 1) / float(COVER_FEATHER + 1)
+		var left_x = dest.position.x - i - 1
+		if left_x >= bounds.x:
+			_cover_rows(texture, Rect2(left_x, dest.position.y, 1, dest.size.y), source_rows, keep_out, mirror, alpha)
+		var right_x = dest.end.x + i
+		if right_x + 1 <= bounds.y:
+			_cover_rows(texture, Rect2(right_x, dest.position.y, 1, dest.size.y), source_rows, keep_out, mirror, alpha)
+
 #repeats text-free rows of the text box over the text, around keep_out areas.
 #mirror (template source_mirror): every other repetition is drawn upside
-#down, one row at a time, so the rows meeting at a seam are the same row
-#(a box whose background gets darker downwards showed a line at the seams)
-func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: Array, mirror := false) -> void:
+#down, so the rows meeting at a seam are the same row (a box whose
+#background gets darker downwards showed a line at the seams).
+#UI 4-3-4b: drawn one row at a time, each row's brightness scaled to the
+#background of the row it is drawn over (_row_gain: the box's row levels,
+#KoreanCardLayout._row_levels): no lighter / darker patch where the box is
+#shaded
+func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: Array, mirror := false, alpha := 1.0) -> void:
 	var src_height = source_rows.y - source_rows.x
 	var holes = []
 	for hole in keep_out:
@@ -700,30 +848,41 @@ func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: 
 			holes.append(hole)
 	for piece in _subtract_rects(dest, holes):
 		var y = piece.position.y
-		if mirror:
-			while y < piece.end.y:
-				var t = y - dest.position.y
-				var offset = fposmod(t, src_height)
-				var h = min(1.0, piece.end.y - y)
-				var src_y = source_rows.x + offset
-				if int(floor(t / src_height)) % 2 == 1:
-					src_y = source_rows.y - offset - h
-				draw_texture_rect_region(texture,
-					_to_local_rect(_card_rect(Rect2(piece.position.x, y, piece.size.x, h))),
-					_to_texture_rect(_card_rect(Rect2(piece.position.x, src_y, piece.size.x, h)), texture))
-				y += h
-			continue
 		while y < piece.end.y:
 			#the pieces around a hole keep the tiling of the whole cover: a
 			#piece starting mid-cover doesn't restart at the first source row
 			#(the edge of the source rows, next to the English text above
 			#them, showed as a dotted line there)
-			var offset = fposmod(y - dest.position.y, src_height)
-			var h = min(src_height - offset, piece.end.y - y)
+			var t = y - dest.position.y
+			var offset = fposmod(t, src_height)
+			var h = min(min(1.0, src_height - offset), piece.end.y - y)
+			var src_y = source_rows.x + offset
+			if mirror and int(floor(t / src_height)) % 2 == 1:
+				src_y = source_rows.y - offset - h
+			var g = _row_gain(y + h / 2.0, src_y + h / 2.0)
 			draw_texture_rect_region(texture,
 				_to_local_rect(_card_rect(Rect2(piece.position.x, y, piece.size.x, h))),
-				_to_texture_rect(_card_rect(Rect2(piece.position.x, source_rows.x + offset, piece.size.x, h)), texture))
+				_to_texture_rect(_card_rect(Rect2(piece.position.x, src_y, piece.size.x, h)), texture), Color(g, g, g, alpha))
 			y += h
+
+#the text box's row levels while its covers are drawn ([] : no scaling)
+var _levels := []
+var _levels_top := 0.0
+const MAX_ROW_GAIN := 0.12
+#brightness factor for a source row drawn over another row: ratio of their
+#background levels, within 1 +- MAX_ROW_GAIN
+func _row_gain(dest_y: float, src_y: float) -> float:
+	var a = _level_at(dest_y)
+	var b = _level_at(src_y)
+	if a <= 0.0 or b <= 0.0:
+		return 1.0
+	return clamp(a / b, 1.0 - MAX_ROW_GAIN, 1.0 + MAX_ROW_GAIN)
+
+func _level_at(y: float) -> float:
+	if !_levels:
+		return -1.0
+	var i = int(clamp(floor(y - _levels_top), 0, _levels.size() - 1))
+	return _levels[i]
 
 #rect minus some rects: the remaining parts, as rects
 static func _subtract_rects(rect: Rect2, holes: Array) -> Array:
@@ -931,8 +1090,14 @@ func _draw_text(font: Font, pos: Vector2, line_text: String, color: Color, bold:
 	draw_string(draw_font, Vector2.ZERO, line_text, color)
 	if bold:
 		#same thickening as before: 5% of the size, at least 0.6 screen pixel
-		draw_string(draw_font, Vector2(max(0.6 / k, font.size * 0.05) / fx, 0), line_text, color)
+		#(times _bold_scale: thinner for the traits line)
+		draw_string(draw_font, Vector2(max(0.6 / k, font.size * 0.05) * _bold_scale / fx, 0), line_text, color)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+#UI 4-3-4b: the traits line (small bold italic) is thickened less: at the
+#card's size (1x) its Korean glyphs ran together with the full thickening
+const TRAITS_BOLD_SCALE := 0.6
+var _bold_scale := 1.0
 
 #a text drawn smaller than this part of its reference size uses a font of
 #its screen size (see _draw_text)

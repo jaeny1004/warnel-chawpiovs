@@ -14,6 +14,8 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
 - 2026-11-30 갱신(3): Iron Man 기본 덱 한국어화(I절). 활성 카드 면 105개, `card_data_ko.json` 105개 항목
 - 2026-11-30 갱신(4): Black Panther 기본 덱 한국어화(J절). 활성 카드 면 129개, `card_data_ko.json` 129개 항목
 - 2026-11-30 갱신(5): Captain Marvel 기본 덱 한국어화(K절). 활성 카드 면 151개, `card_data_ko.json` 151개 항목
+- 2026-12-09 갱신(UI 4-3-4b): 대량 한글화 전 번역 정책 최종 확정(0-7절). 이 문서·용어 검토서의 "검토 필요"·"미정" 중 0-7절에 있는 것은
+  모두 **사용자 확정(2026-12-09)** 입니다. 실제 데이터(`card_data_ko.json`, `translation.ko.csv`)는 이번에 바꾸지 않았습니다(UI 4-3-6에서 반영).
 
 ## 상태 표기
 
@@ -37,7 +39,7 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
 |---|---|---|---|
 | Aggression | **용맹** | 사용자 확정 | 빨간색. 특성 Attack(공격)과 다른 말 |
 | Justice | **정의** | 사용자 확정 | 노란색. 01062에서 사용 중 |
-| Leadership | **통솔** | 사용자 확정 | 파란색. 카드 유형 Leader(미정)와 구분 |
+| Leadership | **통솔** | 사용자 확정 | 파란색. 카드 유형 Leader(리더, 2026-12-09 사용자 확정)와 구분 |
 | Protection | **수호** | 사용자 확정 | 초록색. 특성 Defense(방어), 특성 Defender(수호자), prevent(방지)와 구분 |
 | Basic | **기본** | 사용자 확정 | 회색. Standard(표준)와 구분 |
 
@@ -77,13 +79,19 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
 | Technique (특성) | **과학** | 사용자 확정 | Skill(기술), Scientist(제안: 과학자)와 구분 |
 | Morlock, Phoenix Force 등 카드·고유명사 참조 | **영어 유지** | 사용자 확정 | UI 문구 포함 |
 
+#### 추가 사용자 확정 (2026-12-08)
+
+| 영어 | 한국어 | 상태 | 비고 |
+|---|---|---|---|
+| Guard (키워드) | **경호** | 사용자 확정 | 성향 Protection(수호)과 구분. 기존 카드 데이터·UI·전투 문구의 "호위"(01101 등)는 전체 한글화 단계에서 "경호"로 통일(이번에는 데이터 수정 안 함) |
+
 ### 0-4. 서식
 
 | 규칙 | 상태 |
 |---|---|
 | 플레이버 인용 출처는 원문과 같은 서식을 쓴다(원문은 `"…" —Name`, 대시 뒤 공백 없음) | 사용자 확정 |
 | 일반 특성 참조(`[[Tech]]` 등)에는 원문에 없는 굵은 글씨를 넣지 않는다 | 사용자 확정 |
-| 조우 카드(악당, 하수인, 배신, 부착물, 음모, 의무) 제목은 영어 유지 | 사용자 확정(기존 정책) |
+| 조우 카드(악당, 하수인, 배신, 부착물, 음모, 의무) 제목은 영어 유지 | 사용자 확정(기존 정책). 2026-12-09 범위 확정: 0-7절 F |
 
 ### 0-5. 팀·조직·단체 이름 영어 유지 원칙 (2026-11-30 사용자 확정)
 
@@ -111,7 +119,7 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
   Excalibur, Midnight Sun, Nova Corps, Tracksuit, Daily Bugle
 - 모두 원문 표시명 그대로(단수·복수, 구두점 포함) 씁니다. CSV 상태: 사용자 확정.
 
-**팀 이름일 수도 있어 추가 검토가 필요한 것** (미확정, 임의로 확정하지 않음):
+**팀 이름일 수도 있어 추가 검토가 필요했던 것** — 2026-12-09 사용자 확정: **10개 모두 영어 유지**(0-7절 D):
 
 | 특성 | 판단이 갈리는 이유 |
 |---|---|
@@ -148,6 +156,145 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
    영어 플레이버가 그대로 보입니다. 이런 카드는 플레이버를 번역하는 것을 권장합니다.
 8. 01027 Focused Rage: 인쇄된 플레이버가 원본 데이터에 없는 경우이며, 필수 수정 대상이 아닙니다. 이미 넣은 번역 플레이버는 3번에 따라 유지합니다.
 
+### 0-7. 대량 한글화 전 최종 확정 (2026-12-09 사용자 확정, UI 4-3-4b)
+
+사용자가 [LOCALIZATION_TERM_REVIEW.md](../LOCALIZATION_TERM_REVIEW.md)의 권장안을 승인한 결과입니다. 공식 한국어판 용어와 대조한 것은 아니며,
+이 프로젝트의 번역 기준입니다. 실제 데이터 반영은 UI 4-3-6(UI 키), UI 4-3-5(카드 데이터)에서 합니다.
+이 절과 다른 절이 다르면 이 절을 따릅니다.
+
+#### A. 기존 확정 유지 (다시 검토하지 않음)
+
+| 영어 | 한국어 | 쓰지 않는 말 |
+|---|---|---|
+| Hero / Villain | 히어로 / 악당 | 영웅(카드 유형으로), 빌런 |
+| Alter-Ego | 일상 | 얼터에고, 얼터 에고 |
+| Hero Form / Alter-Ego Form | 히어로 형태 / 일상 형태 | |
+| Hero Action / Alter-Ego Action | 히어로 행동 / 일상 행동 | |
+| Hero Response / Alter-Ego Response | 히어로 반응 / 일상 반응 | |
+| Hero Interrupt / Alter-Ego Interrupt | 히어로 난입 / 일상 난입 | |
+| Response / Interrupt | 반응 / 난입 | 대응, 끼어들기 |
+| Forced Response / Forced Interrupt | 강제 반응 / 강제 난입 | |
+| Guard | 경호 | 호위 |
+| Side Scheme | 부가 음모 | 사이드 음모 |
+| Protection (성향) | 수호 | 보호 |
+| Overkill / Excess Damage | 압도 / 초과 피해 | 서로 다른 개념: 한 말로 묶지 않음 |
+| Quickstrike / Surge | 속공 / 쇄도 | |
+
+그 밖에 0-1~0-6절, A-1절의 확정 용어도 그대로입니다.
+
+#### B. 새로 확정한 규칙 용어
+
+| 영어 | 한국어 | 비고 |
+|---|---|---|
+| Action | 행동 | 능력 유형 |
+| Resource (능력) | 자원 | |
+| Hero Resource | 히어로 자원 | |
+| When Defeated | 격파 시 | When Revealed(공개 시)와 같은 형식 |
+| Setup | 게임 준비 | UI 설정과 혼동 방지 |
+| Contents | 구성 | 주요 음모 하단 |
+| Boost | 부스트 | |
+| Special | 특수 | |
+| Toughness (키워드) / tough (상태 카드) | 강인 / 강인함 | 구분 유지 |
+| Retaliate X | 보복 X | |
+| Uses (X counters) | 사용 (해당 카운터 X개) | 예: 사용 (자원 카운터 3개) |
+| Give to the X player. | X 플레이어에게 줍니다. | 의무 카드 |
+| Hazard / Acceleration / Crisis | 위험 / 가속 / 위기 | 음모 아이콘 |
+| Event / Support / Upgrade | 이벤트 / 지원 / 강화 | 카드 유형 |
+| Ally | 동료 | 카드 유형. friendly(아군)와 구분 |
+| Hit Points | 체력 | |
+| Power (THW·ATK 등을 묶어 부를 때) | 능력치 | |
+| Player Side Scheme | 플레이어 부가 음모 | 카드 유형 |
+| Environment | 환경 | 카드 유형 |
+| Leader | 리더 | 카드 유형. 성향 Leadership(통솔)과 구분 |
+| Evidence - Means / Motive / Opportunity | 증거 - 수단 / 증거 - 동기 / 증거 - 기회 | 카드 유형 |
+
+#### C. 새로 확정한 키워드
+
+| 영어 | 한국어 | 영어 | 한국어 |
+|---|---|---|---|
+| Victory X | 승점 X | Team-Up | 팀업 |
+| Permanent | 영구 | Patrol | 순찰 |
+| Hinder X | 방해 X | Incite X | 선동 X |
+| Villainous | 악랄함 | Requirement | 요구 조건 |
+| Aerial | 공중 | Peril | 위험천만 |
+| Steady | 불굴 | Linked | 연결 |
+| Stalwart | 확고함 | Piercing | 관통 |
+| Teamwork | 팀워크 | Ranged | 원거리 |
+| Restricted | 제한 | | |
+
+Steady(불굴)와 Stalwart(확고함)는 서로 다른 키워드라 구분합니다. Peril(위험천만)은 음모 아이콘 Hazard(위험)와 다른 말입니다.
+
+#### D. 이름 정책
+
+- **영어 유지:** 캐릭터, 인물, 부제(본명), 종족, 지명, 고유 아이템, 조직 이름.
+  예: Asgard, Genosha, Limbo, Titan, Badoon, Inhuman, Skrull, Kree, Chitauri, Celestial, Neyaphem, Leviatron, Sentinel, Adaptoid,
+  Infinity Stone, Phoenix.
+- **예외:** Hero for Hire → 용병 히어로, Milano Mod → Milano 개조, 그리고 0-3·0-5절의 기존 예외.
+- **팀 이름 특성 10개 영어 유지:** Guardian, Champion, Web-Warrior, Horsemen, Elder, Infinite, Inheritor, Space Knight, Guild, Posse.
+  0-5절의 31개도 그대로입니다.
+- 같은 이름은 카드 제목, 특성, 본문, UI에서 같은 표기를 씁니다.
+
+#### E. 일반 특성 번역
+
+| 영어 | 한국어 | 영어 | 한국어 | 영어 | 한국어 |
+|---|---|---|---|---|---|
+| Mutant | 뮤턴트 | Enhanced | 증강 | Shapeshifter | 변신 능력자 |
+| Vehicle | 탈것 | Prelate | 고위 사제 | Biomorph | 생체 변형 |
+| Mystic | 신비술사 | Board Member | 이사회 임원 | Cyberpath | 사이버패스 |
+| Preparation | 대비 | Finished | 완료 | Setting | 배경 |
+| Underling | 부하 | Mutate | 변이체 | High / Low | 높음 / 낮음 |
+| Captive | 포로 | Completed | 달성 | Psi-Energy | 사이 에너지 |
+| Cartoon | 카툰 | Overseer | 감독관 | Unmasked | 정체 노출 |
+| Creature | 생물 | Influenced | 영향받음 | Confident | 자신만만 |
+| Temporal | 시간 | Shapeshift | 변신 | Dance | 춤 |
+| Desperate | 필사적 | Quiet | 고요 | Restrained | 억제됨 |
+| Ringing | 울림 | Scoundrel | 불한당 | Standard Mode Only | 표준 모드 전용 |
+| Unleashed | 해방됨 | | | | |
+
+용어 검토서 §4의 나머지 권장도 이 절의 원칙과 맞는 범위에서 승인입니다(종족·지명·고유 아이템은 D의 영어 유지).
+
+#### F. 카드 제목
+
+| 제목 | 유형 |
+|---|---|
+| **한국어** | 이벤트, 강화, 지원, 자원, 플레이어 부가 음모 |
+| **영어 유지** | 히어로, 일상, 동료, 악당, 하수인, 배신, 부착물, 주요 음모, 부가 음모, 의무, 환경, 리더, 증거 |
+| **숙적(Nemesis) 카드** | 위의 조우 카드 정책을 따름(유형 기준) |
+
+- 같은 카드의 이름은 카드 이미지, 다른 카드 본문의 참조, 덱 편집기, 덱 선택, 컬렉션, 전투 기록, 검색에서 같아야 합니다.
+- 카드 ID와 규칙 데이터(영어 이름)는 바꾸지 않습니다. 한국어 이름은 `card_data_ko.json`의 `Name`에만 둡니다.
+- 재판(재수록) 카드는 원본과 영어 이름·부제·유형이 같으면 UI에서 원본의 한국어 이름을 씁니다(F절, `KoreanCardOverlay.korean_name_source_id()`).
+
+#### G. 문장 기준
+
+- may / must / then / instead / each / up to / choose / reveal / discard의 뜻을 보존합니다.
+  (예: may → "~할 수 있습니다", up to X → "최대 X", instead → "대신")
+- 비용과 효과(→ 앞뒤), 선택과 강제, 조건과 결과를 구분해서 옮깁니다.
+- 원문의 강조(굵게·기울임), 아이콘, 문단 구분, 능력 유형, 숫자를 유지합니다.
+- 플레이버는 그 카드에 **실제로 인쇄된** 문구를 따릅니다. 재판이 다른 플레이버를 인쇄했으면 원본 번역을 쓰지 않습니다(45018, F절).
+
+#### H. 문맥 확인이 필요한 것 (확정하지 않음)
+
+| 항목 | 확인한 사실 | 남은 판단 |
+|---|---|---|
+| 특성 `New` (49033 Surge, 49034 Anole, 49035 Bling!, 49036 Indra) | 네 장 모두 특성이 `New. X-Men.`이고 본문은 `Linked (New Recruits)`. New X-Men 계열 학생들 | 팀 이름(New X-Men)의 일부로 보고 **영어 유지**할지, "신입" 같은 일반어로 옮길지 사용자 결정 필요. 결정 전에는 번역하지 않음 |
+| 특성 Enhanced, Finished, Cyberpath, Unmasked, Desperate, Ringing, Unleashed, High | 번역은 확정(E). 이 특성이 붙은 카드는 로컬 카드 데이터(`Sets/`)에 없음 | 해당 팩 카드가 들어오면 실제 문맥에서 번역이 맞는지 확인 |
+| UI 키 `Expert (only interruptions)` | 코드 확인(`Announcer.gd`): expert 단계는 스택 알림 창을 모두 끄고, 엔진이 플레이어에게 **반응·난입 사용 기회를 묻는 창**만 남김. 카드 키워드 Interrupt(난입)만 뜻하는 것이 아님 | 승인된 "숙련 (난입만)"은 반응 기회도 포함한다는 점이 드러나지 않음. 대안 예: "숙련 (사용 기회만)", "숙련 (선택 요청만)". UI 4-3-6 반영 전에 사용자 확인 필요 |
+| 01091 "어벤저스 맨션", UI `1 Damage on Avengers Tower` "어벤저스 타워" | D절 22번 미해결 항목 | 장소(지명) 영어 유지 원칙과 지원 카드 제목 한국어 정책이 충돌. 개별 결정 필요 |
+| 21130 Mind Stone 플레이버 | 인쇄된 플레이버가 카드 데이터에 없음 | 번역 시 이미지에서 읽어 한국어 항목에 넣을지 결정(넣지 않으면 영어 플레이버는 가려지고 한국어 플레이버는 그리지 않음) |
+
+#### I. UI 키 정정 (UI 4-3-6에서 반영, 이번에는 기록만)
+
+| UI 키 | 현재 | 확정 |
+|---|---|---|
+| `Villain Phase` | 빌런 페이즈 | 악당 페이즈 |
+| `Villain: When Revealed` | 빌런 – 공개 시 효과 | 악당 – 공개 시 효과 |
+| `Alter Ego` | 얼터 에고 | 일상 |
+| `Search heroes (name, alter ego)` | 히어로 검색 (이름, 얼터 에고) | 히어로 검색 (이름, 일상 이름) |
+| `Ally cards played` | 사용한 아군 카드 | 사용한 동료 카드 |
+| `Player Side Scheme` | 플레이어 사이드 음모 | 플레이어 부가 음모 |
+| `Expert (only interruptions)` | 숙련 (끼어들기만) | 숙련 (난입만) — H의 확인 결과를 보고 최종 결정 |
+
 ## A. 능력 유형·규칙 키워드
 
 ### A-1. 확정 번역
@@ -182,32 +329,34 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
 | Surge | 쇄도 | 키워드 | 확정 | 01104, 01165, 01168 |
 | Overkill | 압도 | 키워드 | 확정 | 01099 |
 
-### A-2. 기존 데이터에서 확인한 능력·키워드 (확정 지침에 없는 것)
+### A-2. 기존 데이터에서 확인한 능력·키워드 (2026-12-09 모두 사용자 확정, 0-7절 B)
 
 | 영어 | 현재 한국어 | 분류 | 상태 | 사용 예 (카드 ID) |
 |---|---|---|---|---|
-| Action | 행동 | 능력 유형 | 검토 필요 | 01010a, 01064, 01086, 01091, 01092 |
-| Resource (능력) | 자원 | 능력 유형 | 검토 필요 | 01001b |
-| Hero Resource | 히어로 자원 | 능력 유형 | 검토 필요 | 01008 |
-| When Defeated | 격파 시 | 능력 유형 | 검토 필요 | 01166 |
-| Setup | 게임 준비 | 능력 유형 | 검토 필요 | 01040b, 01097a |
-| Contents | 구성 | 주요 음모 문구 | 검토 필요 | 01097a |
-| Boost | 부스트 | 능력 유형 | 검토 필요 | 01168 |
-| Special | 특수 | 능력 유형 | 검토 필요 | `CardTemplate.gd` 능력 이름 표에만 있음 |
-| Guard | 호위 | 키워드 | 검토 필요 | 01101 |
-| Toughness | 강인 | 키워드 | 검토 필요 | 01096, 01102 |
-| tough status card | 강인함 상태 카드 | 상태 카드 | 검토 필요 | 01096, 01105. 키워드 Toughness(강인)와 구분해서 씀 |
-| Retaliate X | 보복 X | 키워드 | 검토 필요 | 01040a |
-| Uses (X counters) | 사용 (… 카운터 X개) | 키워드 | 검토 필요 | 01008, 01064 |
-| Give to the X player. | X 플레이어에게 줍니다. | 의무 카드 문구 | 검토 필요 | 01165 |
-| Hazard / Acceleration / Crisis Icon | 위험 아이콘 / 가속 아이콘 / 위기 아이콘 | 음모 아이콘 | 검토 필요 | 01107 / 01109 / 01108 |
+| Action | 행동 | 능력 유형 | 사용자 확정(2026-12-09) | 01010a, 01064, 01086, 01091, 01092 |
+| Resource (능력) | 자원 | 능력 유형 | 사용자 확정(2026-12-09) | 01001b |
+| Hero Resource | 히어로 자원 | 능력 유형 | 사용자 확정(2026-12-09) | 01008 |
+| When Defeated | 격파 시 | 능력 유형 | 사용자 확정(2026-12-09) | 01166 |
+| Setup | 게임 준비 | 능력 유형 | 사용자 확정(2026-12-09) | 01040b, 01097a |
+| Contents | 구성 | 주요 음모 문구 | 사용자 확정(2026-12-09) | 01097a |
+| Boost | 부스트 | 능력 유형 | 사용자 확정(2026-12-09) | 01168 |
+| Special | 특수 | 능력 유형 | 사용자 확정(2026-12-09) | `CardTemplate.gd` 능력 이름 표에만 있음 |
+| Guard | **경호** (현재 데이터 01101은 "호위" — 전체 한글화 단계에서 경호로 통일 예정) | 키워드 | 사용자 확정(2026-12-08) | 01101 |
+| Toughness | 강인 | 키워드 | 사용자 확정(2026-12-09) | 01096, 01102 |
+| tough status card | 강인함 상태 카드 | 상태 카드 | 사용자 확정(2026-12-09) | 01096, 01105. 키워드 Toughness(강인)와 구분해서 씀 |
+| Retaliate X | 보복 X | 키워드 | 사용자 확정(2026-12-09) | 01040a |
+| Uses (X counters) | 사용 (해당 카운터 X개) | 키워드 | 사용자 확정(2026-12-09) | 01008, 01064 |
+| Give to the X player. | X 플레이어에게 줍니다. | 의무 카드 문구 | 사용자 확정(2026-12-09) | 01165 |
+| Hazard / Acceleration / Crisis Icon | 위험 아이콘 / 가속 아이콘 / 위기 아이콘 | 음모 아이콘 | 사용자 확정(2026-12-09) | 01107 / 01109 / 01108 |
 
 `CardTemplate.gd`의 한국어 능력 이름 표는 카드 데이터의 굵은 능력 이름과 정확히 같아야 합니다(능력 텍스트를 따로 보여주는 패널이 이 이름으로 한국어 텍스트를 찾음).
 능력 유형 번역을 바꿀 때는 `card_data_ko.json`과 이 표를 함께 바꿉니다.
 
 ### A-3. 아직 번역하지 않은 주요 키워드 (기본 게임 원문 등장 면 수)
 
-모두 **미정**입니다. 해당 카드를 처음 번역하는 작업 단위에서 정하고, 이 표에 추가합니다.
+2026-12-09 모두 **사용자 확정**(0-7절 C): Victory X 승점 X, Permanent 영구, Hinder X 방해 X, Villainous 악랄함, Aerial 공중,
+Steady 불굴, Stalwart 확고함, Teamwork 팀워크, Restricted 제한, Team-Up 팀업, Patrol 순찰, Incite X 선동 X, Requirement 요구 조건,
+Peril 위험천만, Linked 연결, Piercing 관통, Ranged 원거리. 아래 표의 등장 면 수는 참고용입니다.
 
 | 영어 | 등장 면 | 비고 |
 |---|---|---|
@@ -249,19 +398,19 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
 
 | 영어 | 한국어 | 상태 |
 |---|---|---|
-| Ally | 동료 | 검토 필요 |
-| Event | 이벤트 | 검토 필요 |
-| Support | 지원 | 검토 필요 |
-| Upgrade | 강화 | 검토 필요 |
-| Resource | 자원 | 검토 필요 |
+| Ally | 동료 | 사용자 확정(2026-12-09) |
+| Event | 이벤트 | 사용자 확정(2026-12-09) |
+| Support | 지원 | 사용자 확정(2026-12-09) |
+| Upgrade | 강화 | 사용자 확정(2026-12-09) |
+| Resource | 자원 | 사용자 확정(2026-12-09) |
 | Hero / Alter-Ego | 히어로 / 일상 | 확정 |
 | Villain / Minion | 악당 / 하수인 | 확정 |
 | Main Scheme / Side Scheme | 주요 음모 / 부가 음모 | 확정 |
 | Treachery / Attachment / Obligation | 배신 / 부착물 / 의무 | 확정 |
-| Environment | (없음) | 미정 — 제안: 환경 |
-| Player Side Scheme | (없음) | 미정 — 제안: 플레이어 부가 음모 |
-| Leader | (없음) | 미정 |
-| Evidence - Means / Motive / Opportunity | (없음) | 미정 — 제안: 증거 - 수단 / 동기 / 기회 |
+| Environment | 환경 (CSV에 아직 없음) | 사용자 확정(2026-12-09) |
+| Player Side Scheme | 플레이어 부가 음모 (CSV 현재값 "플레이어 사이드 음모" — UI 4-3-6에서 수정) | 사용자 확정(2026-12-09) |
+| Leader | 리더 (CSV에 아직 없음) | 사용자 확정(2026-12-09) |
+| Evidence - Means / Motive / Opportunity | 증거 - 수단 / 증거 - 동기 / 증거 - 기회 (CSV에 아직 없음) | 사용자 확정(2026-12-09) |
 
 ### C-2. 일반 규칙 용어 (카드 데이터에서 사용 중)
 
@@ -358,19 +507,19 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
 
 ## F. 재판 카드 번역 정책
 
-- 재판 카드는 원본 데이터의 `duplicate_of_code`로 원본 카드를 가리킵니다. 기본 게임에 293장이 있습니다.
-- 현재 오버레이와 검사기는 **정확한 카드 ID로만** 번역을 찾습니다. 그래서 재판 카드도 `card_data_ko.json`에 따로 항목이 있어야 하고,
-  `ENABLED_CARDS`에도 따로 넣어야 합니다.
-- 번역 재사용 조건: 원본과 재판의 영어 `name`, `subname`, `text`, `flavor`, `traits`, `type_code`가 모두 같을 때만 원본 번역을 그대로 복사합니다.
-- 예외:
-  - 위 항목 중 하나라도 다르면 따로 번역합니다(에라타, 플레이버 차이, 특성 차이 등).
-  - 원본 번역이 아직 확정되지 않았으면 재판도 같이 보류합니다.
-  - 이미지(프레임, 인쇄 상태)는 카드마다 다를 수 있으므로, 번역을 복사하더라도 재판 카드 자체를 검사기와 비교 이미지로 확인한 뒤에 활성화합니다.
-- 자동화는 아직 구현하지 않았습니다. 설계 아이디어:
-  1. 조사 스크립트로 재판 쌍의 영어 필드를 비교해 "복사 가능 / 따로 번역" 목록을 만든다(번역 파일은 바꾸지 않음).
-  2. 채택한다면 `KoreanCardOverlay.korean_data()`와 검사기가 번역 없는 ID에 대해 `duplicate_of_code`의 원본 번역을 쓰게 하는 방식,
-     또는 작업 단위 끝에 복사 항목을 생성하는 방식 중 하나를 고른다. 전자는 데이터 중복이 없고, 후자는 카드별로 예외를 두기 쉽다.
-  3. 어느 방식이든 활성화(`ENABLED_CARDS`)는 자동으로 하지 않고, 검사기 PASS 후 카드 ID를 직접 추가한다.
+- 재판 카드는 원본 데이터의 `duplicate_of_code`로 원본 카드를 가리킵니다.
+- **구현됨(UI 4-3-4, 4-3-4b):** 한국어 항목이 없는 재판 카드는 원본과 영어 `shortname`, `subname`, `type_code`, `text`, `flavor`, `traits`가
+  모두 같을 때 원본의 한국어 항목을 씁니다(`KoreanCardOverlay.korean_source_id()`, 복사본을 만들지 않음).
+- **인쇄 차이(UI 4-3-4b):** 카드 데이터에는 같게 들어 있지만 실제 인쇄가 다른 경우가 있습니다(45018은 Wolverine 플레이버를 인쇄했지만
+  데이터는 원본 01070의 Carol Danvers 플레이버). 이런 차이는 [`Lang/card_print_differences.json`](../../Lang/card_print_differences.json)에
+  기록합니다. `differs`에 필드가 있는 카드는 원본 번역을 쓰지 않으며, 자기 한국어 항목(그 인쇄의 플레이버 포함)이 생길 때까지
+  생성·승인 대상이 아닙니다. 확인하지 않은 사실은 이 파일에 "unverified"로 적고, 문구를 추측해서 넣지 않습니다.
+- 이름·본문·특성은 내용이 같을 때만 재사용합니다. 플레이버는 인쇄마다 다를 수 있으므로 인쇄 기준입니다.
+  그림, 레이아웃, 카드 ID, 생성 이미지, 표시 승인은 카드마다 따로입니다(재판도 자기 이미지를 검수해 승인).
+- **UI 이름:** 한국어 UI(덱 편집기, 검색, 덱 선택, 컬렉션, 카드 상세)는 `WCUtils.get_translated_property()`를 거칩니다.
+  한국어 항목이 없는 재판은 영어 이름·부제·유형이 원본과 같으면 원본의 한국어 이름을 씁니다(`korean_name_source_id()`:
+  플레이버 차이는 이름에 영향 없음). 이름 외의 속성은 위의 전체 비교(`korean_source_id()`)를 따릅니다. 다른 언어는 바뀌지 않습니다.
+- 원본 번역이 아직 확정되지 않았으면 재판도 같이 보류합니다.
 
 ## G. 작업 운영 원칙
 

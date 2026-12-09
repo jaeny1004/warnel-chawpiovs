@@ -147,7 +147,10 @@ func _refresh_korean_overlay():
 	#true once a card was in text mode, even after its image arrives)
 	var shows_card_image = art.texture and \
 			(art.texture == color_texture or art.texture == grayscale_texture)
+	#never over a pre-generated Korean image (its Korean text is already
+	#in the picture: LocalizedCardImages.gd)
 	var wanted = shows_card_image and card_owner \
+			and !cfc.LocalizedCardImages.is_generated_path(art_filename) \
 			and KoreanCardOverlay.is_enabled_for(card_owner.canonical_id)
 	#card duplicates (get_duplicate(): no scripts) carry a copy of the node
 	#without its script: drop it. Removed nodes leave the tree right away,
@@ -247,6 +250,10 @@ func set_card_art(filename) -> void:
 		return
 	art_filename = filename		
 	var texture = cfc.get_external_texture(art_filename)
+	#a damaged pre-generated Korean image: the English image was loaded
+	#instead (WCUtils.load_img()), shown with the live overlay
+	if cfc.localized_images.is_bad(art_filename):
+		art_filename = cfc.localized_images.source_for(art_filename)
 	if texture:
 		_enable_texture(texture)
 	else:

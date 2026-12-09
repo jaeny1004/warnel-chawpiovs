@@ -74,10 +74,12 @@ func check_card(card_id: String, extra_korean := {}) -> Dictionary:
 	if extra_korean.has(card_id):
 		ko_data = _converted(extra_korean[card_id])
 		row["korean_data"] = "temporary"
-	elif cfc.card_translations.get(OVERLAY_LOCALE, {}).has(card_id):
-		#the same text as the overlay draws (see KoreanCardOverlay.korean_data())
+	elif OverlayScript.has_korean_data(card_id):
+		#the same text as the overlay draws (see KoreanCardOverlay.korean_data():
+		#a reprint can use its original's entry)
 		ko_data = OverlayScript.korean_data(card_id)
-		row["korean_data"] = "yes"
+		var source = OverlayScript.korean_source_id(card_id)
+		row["korean_data"] = "yes" if source == card_id else "reprint of " + source
 	else:
 		row["korean_data"] = "no"
 	var rollout = Layout.should_apply(card_id, type_code, !ko_data.empty())
