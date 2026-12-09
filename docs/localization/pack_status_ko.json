@@ -1,0 +1,86 @@
+{
+	"format": 1,
+	"updated": "2026-12-09",
+	"packs": {
+		"core": {
+			"stage": "approved",
+			"task": "UI 4-3-5a + 후속 보완 + UI 4-3-5b + UI 4-3-5 실제 적용",
+			"faces": 210,
+			"translation": {
+				"기존 유지": 135,
+				"기존 수정": 16,
+				"신규": 59
+			},
+			"checker": {
+				"PASS": 210
+			},
+			"generation": {
+				"GENERATED": 210
+			},
+			"approval": {
+				"APPROVED": 210,
+				"new_approved": 59,
+				"legacy_migrated": 151,
+				"ENABLED_CARDS": 0,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-09"
+			},
+			"visual_issues": [
+				{
+					"card_id": "01116a",
+					"note": "허용 범위(사용자 판단): 플레이버 생략 후 본문 13pt 10줄. 덮개는 영어 본문 영역 크기라 그림 일부를 가림"
+				},
+				{
+					"card_id": "01117a",
+					"note": "허용 범위(사용자 판단): 플레이버 생략 후 14pt 6줄. 덮개가 두건 인물 일부를 가림(영어 본문 영역)"
+				},
+				{
+					"card_id": "01137a",
+					"note": "허용 범위(사용자 판단): 플레이버 생략 후 14pt. 덮개가 그림 일부를 가림(영어 본문 영역)"
+				},
+				{
+					"card_id": "01138a",
+					"note": "허용 범위(사용자 판단): 플레이버 생략 후 14pt 5줄. 아래쪽 덮개는 영어 본문을 가리기 위한 빈 영역"
+				},
+				{
+					"card_id": "01139a",
+					"note": "허용 범위(사용자 판단): 플레이버 생략 후 14pt 5줄. 아래쪽 덮개는 영어 본문을 가리기 위한 빈 영역"
+				}
+			],
+			"unresolved": [],
+			"materials": "_ui_reference/localization/core/final_fixes/INDEX.md",
+			"next": [
+				"사용자 실제 플레이 확인",
+				"다른 팩: PACK_WORKFLOW_ko.md 순서대로 (승인 전 단계)"
+			],
+			"updated": "2026-12-09",
+			"flavor_omitted": {
+				"01116a": "주요 음모 본문 덮개가 원본 그림을 가리고 본문 글자가 작아짐: 규칙 본문 가독성 우선 (UI 4-3-5a 후속, 사용자 정책)",
+				"01117a": "주요 음모 본문 덮개가 원본 그림을 가리고 본문 글자가 작아짐: 규칙 본문 가독성 우선 (UI 4-3-5a 후속, 사용자 정책)",
+				"01137a": "주요 음모 본문 덮개가 원본 그림을 가리고 본문 글자가 작아짐: 규칙 본문 가독성 우선 (UI 4-3-5a 후속, 사용자 정책)",
+				"01138a": "주요 음모 본문 덮개가 원본 그림을 가리고 본문 글자가 작아짐: 규칙 본문 가독성 우선 (UI 4-3-5a 후속, 사용자 정책)",
+				"01139a": "주요 음모 본문 덮개가 원본 그림을 가리고 본문 글자가 작아짐: 규칙 본문 가독성 우선 (UI 4-3-5a 후속, 사용자 정책)"
+			},
+			"reported_not_fixed": [
+				"01136: 인쇄·데이터는 조우 덱을 섞지만 효과 스크립트는 섞지 않음 (엔진, 수정하지 않음)"
+			],
+			"apply_procedure": "docs/localization/APPLY_TO_REAL_PROFILE_ko.md",
+			"real_profile_applied": false,
+			"renderer_version": 4,
+			"real_profile": {
+				"applied": "2026-12-09",
+				"images": 210,
+				"manifest": "core only (210), source_mtime = real profile English images",
+				"backup": "_ui_reference/backups/ui_435_apply/"
+			}
+		}
+	},
+	"stages": [
+		"not_started",
+		"translating",
+		"translated",
+		"generated",
+		"generated_reviewed_not_approved",
+		"approved"
+	]
+}

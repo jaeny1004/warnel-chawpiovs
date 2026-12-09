@@ -641,7 +641,30 @@ func get_display_name(force_canonical = false):
 func get_duplicate(refresh_variables = true):
 	var duplicate = .get_duplicate(refresh_variables)
 	duplicate._hide_spinbox()
+	#(this card drawn bigger on the board, AbilityAlert: never its copy)
+	duplicate.get_node("Control").rect_scale = Vector2(1, 1)
+	_end_dupe_texture_transition(duplicate)
 	return _duplicate
+
+#a copy made while this card's picture changes (CardFront._transition_texture,
+#e.g. an identity that changed form) carries the old picture (Art2) shown over
+#the new one, and never ends the change: the copy isn't processed, and it is
+#kept (cached) for the next windows (UI 4-3-5: the defender choice showed
+#Peter Parker for Spider-Man). The copy shows the new picture at once
+#(display only: Art already has it)
+func _end_dupe_texture_transition(dupe) -> void:
+	var container = dupe.get_node_or_null("Control/Front")
+	if !container or !container.get_child_count():
+		return
+	var front = container.get_child(0)
+	var old_art = front.get_node_or_null("Art2")
+	if old_art and old_art.visible:
+		old_art.visible = false
+	var art = front.get_node_or_null("Art")
+	if art and art.modulate != Color(1,1,1):
+		art.modulate = Color(1,1,1)
+	if "shader_active" in front:
+		front.shader_active = false
 
 #reloads content of the card from a nw card_id
 #this function reloads all properties

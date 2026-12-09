@@ -13,6 +13,9 @@
 #       [--korean-check-timeout=<s>]       give up after this many seconds (default 300)
 #       [--korean-check-quit]              quit when done (also after an error or
 #                                          the timeout)
+#       [--require-test-profile]           refuse to run (exit code 2) unless user://
+#                                          is an isolated test profile (marker file
+#                                          user://wc_content_test_profile.txt)
 # Output: korean_card_check.csv (one line per card, sorted, no date: the same
 # input gives the same file), korean_card_check_summary.json and
 # korean_card_check_progress.log.
@@ -46,8 +49,17 @@ func _log(text: String) -> void:
 		f.store_string(PoolStringArray(_log_lines).join("\n") + "\n")
 		f.close()
 
+const TEST_PROFILE_MARKER := "user://wc_content_test_profile.txt"
+
 func _ready():
 	_start_ms = OS.get_ticks_msec()
+	if ("--require-test-profile" in OS.get_cmdline_args()) and !File.new().file_exists(TEST_PROFILE_MARKER):
+		#nothing written, not even the progress log
+		print("[korean check] ERROR: --require-test-profile: %s is not an isolated test profile (no %s); nothing done"
+				% [OS.get_user_data_dir(), TEST_PROFILE_MARKER.get_file()])
+		_done = true
+		get_tree().quit(2)
+		return
 	_out_dir = _arg("korean-check-out", "user://korean_card_check")
 	#watchdog: a timer node, independent of the steps below, so the run
 	#always ends even if a step never completes

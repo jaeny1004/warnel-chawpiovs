@@ -30,6 +30,11 @@
 #                         be GENERATED and current). Written to
 #                         res://Lang/card_review_ko.json, or with
 #                         --approve-to=user to user://Lang/ (this profile only)
+#   --migrate-legacy      with --approve: also record the hashes of cards of
+#                         ENABLED_CARDS (LEGACY, status MIGRATED), so they can
+#                         later be removed from ENABLED_CARDS and stay approved
+#                         for these inputs only. --review shows, for LEGACY
+#                         cards, their state without ENABLED_CARDS
 # Output:
 #   --out=<folder>        default user://Localized/ko (the folder the game
 #                         reads; another folder is never used by the game).
@@ -37,6 +42,11 @@
 #   --scale=1|2           1: the English image's size (default), 2: twice
 #   --timeout=<s>         give up after this many seconds (default 1800)
 #   --exit-when-done      quit at the end (also after an error / timeout)
+#   --require-test-profile  refuse to run (exit code 2) unless user:// is an
+#                         isolated test profile (it holds the marker file
+#                         user://wc_content_test_profile.txt, see
+#                         Test/content/ContentTestRunner.gd). Tool runs use it so
+#                         a wrong APPDATA never writes into a player's profile
 # The game language is set to Korean for this run only (not saved).
 extends Node
 
@@ -69,8 +79,16 @@ func _log(text: String) -> void:
 	print(line)
 	_log_lines.append(line)
 
+const TEST_PROFILE_MARKER := "user://wc_content_test_profile.txt"
+
 func _ready():
 	_start_ms = OS.get_ticks_msec()
+	if _flag("require-test-profile") and !File.new().file_exists(TEST_PROFILE_MARKER):
+		_log("ERROR: --require-test-profile: %s is not an isolated test profile (no %s); nothing done"
+				% [OS.get_user_data_dir(), TEST_PROFILE_MARKER.get_file()])
+		_done = true
+		get_tree().quit(2)
+		return
 	_root = _arg("out", Generator.Images.root_for("ko"))
 	#(never into the game's files, the English images or user files; no
 	#log written there either)
@@ -136,7 +154,7 @@ func _run():
 			reviewed.append(r)
 			rcounts[r["status"]] = rcounts.get(r["status"], 0) + 1
 			if r["status"] != "LEGACY" or ids.size() <= 40:
-				_log("%s %s %s" % [id, r["status"], r["reason"]])
+				_log("%s %s %s%s" % [id, r["status"], r["reason"], (" | without ENABLED_CARDS: " + r["without_legacy"]) if r.has("without_legacy") else ""])
 		_log("done: " + str(rcounts))
 		_finish(true, {"mode": "review", "results": reviewed, "counts": rcounts})
 		return
@@ -152,7 +170,7 @@ func _run():
 		return
 	if _flag("approve"):
 		var target = "user://" if _arg("approve-to", "res") == "user" else "res://"
-		var approved = _generator.approve_cards(ids, target)
+		var approved = _generator.approve_cards(ids, target, _flag("migrate-legacy"))
 		var acounts = {}
 		for r in approved:
 			acounts[r["status"]] = acounts.get(r["status"], 0) + 1

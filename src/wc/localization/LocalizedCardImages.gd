@@ -30,7 +30,9 @@ const MANIFEST_FORMAT := 1
 #3 (UI 4-3-4b): background rows away from the text, row brightness matched,
 #thinner traits line, templates of environment / player side scheme /
 #leader / evidence
-const RENDERER_VERSION := 3
+#4 (UI 4-3-5b): text box covers kept on the box's paper (never over a
+#slanted / rounded frame: KoreanCardLayout._paper_spans)
+const RENDERER_VERSION := 4
 const LAYOUT_SCRIPT := "res://src/wc/KoreanCardLayout.gd"
 const OVERLAY_SCRIPT := "res://src/wc/KoreanCardOverlay.gd"
 #English card data fields the overlay reads (KoreanCardOverlay.compute_plan(),

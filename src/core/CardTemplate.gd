@@ -2109,7 +2109,7 @@ func set_focus(requestedFocus: bool, colour := CFConst.FOCUS_HOVER_COLOUR) -> vo
 	# We also recheck that main exists, as sometimes GUT messes it up
 	if not state in [CardState.PREVIEW, CardState.DECKBUILDER_GRID]\
 			and cfc.game_settings.focus_style\
-			and cfc.NMAP.has("main"):
+			and cfc.NMAP.has("main") and is_instance_valid(cfc.NMAP.main):
 		if requestedFocus:
 			var show_preview := true
 			if cfc.curr_scale < 0.8\
@@ -3348,7 +3348,7 @@ func copy_tokens_to(to_card, details:= {}):
 
 # Ensures proper cleanup when a card is queue_free() for any reason
 func _on_tree_exiting():	
-	if cfc.NMAP.has("main"):
+	if cfc.NMAP.has("main") and is_instance_valid(cfc.NMAP.main):
 		cfc.NMAP.main.unfocus(self)
 	if is_instance_valid(_placement_slot):
 		_placement_slot.remove_occupying_card(self)

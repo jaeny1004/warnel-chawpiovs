@@ -266,6 +266,13 @@ func _get_texts(card_data: Dictionary, ko_data: Dictionary) -> Dictionary:
 		"type": "",
 		"traits": "",
 	}
+	#UI 4-3-5a: the flavor left out of the card image only (user policy:
+	#rules > readability > design > flavor; card_flavor_omitted holds the
+	#reason). The English flavor is still hidden; the Korean flavor stays
+	#for the other texts (e.g. a main scheme's flavor is the scenario
+	#description)
+	if ko_data.get("card_flavor_omitted", ""):
+		result["flavor"] = ""
 	var type_name = card_data.get("type_name", "")
 	if type_name and TranslationServer.translate(type_name) != type_name:
 		result["type"] = TranslationServer.translate(type_name)
@@ -392,6 +399,13 @@ func compute_plan(card_data: Dictionary, ko_data: Dictionary, texture: Texture, 
 		#ones as the card data (the printed card), and the image the rule
 		#lines of the data, else the text box stays in English
 		var english_tags = _boost_tags(str(card_data.get("real_text", "")), true)
+		#UI 4-3-5a: a card whose image is the print of another card
+		#(Lang/card_print_differences.json printed_text_of: 01144, the
+		#Android Efficiency entry without boost, has the 01144a print) is
+		#checked against that card's text
+		var printed_as = str(print_differences(card_id).get("printed_text_of", ""))
+		if printed_as and cfc.get_card_by_id(printed_as):
+			english_tags = _boost_tags(str(cfc.get_card_by_id(printed_as).get("real_text", "")), true)
 		var korean_tags = _boost_tags(texts["ability"], false)
 		if english_tags != korean_tags:
 			box_ok = false
@@ -726,12 +740,14 @@ func _draw() -> void:
 		var bounds: Vector2 = plan.get("cover_bounds", Vector2(-INF, INF))
 		_levels = box.get("row_levels", [])
 		_levels_top = box.get("levels_top", 0.0)
+		_spans = box.get("paper_spans", [])
 		_draw_cover(texture, plan["box_cover"], box["source_rows"], holes, mirror, bounds)
 		if plan.has("box_cover2"):
 			_draw_cover(texture, plan["box_cover2"], box["source_rows"], holes, mirror, bounds)
 		for cover in plan.get("extra_covers", []):
 			_draw_cover(texture, cover, box["source_rows"], holes, mirror, bounds)
 		_levels = []
+		_spans = []
 
 	#2. Korean texts
 	if plan["title_ok"]:
@@ -860,10 +876,40 @@ func _cover_rows(texture: Texture, dest: Rect2, source_rows: Vector2, keep_out: 
 			if mirror and int(floor(t / src_height)) % 2 == 1:
 				src_y = source_rows.y - offset - h
 			var g = _row_gain(y + h / 2.0, src_y + h / 2.0)
-			draw_texture_rect_region(texture,
-				_to_local_rect(_card_rect(Rect2(piece.position.x, y, piece.size.x, h))),
-				_to_texture_rect(_card_rect(Rect2(piece.position.x, src_y, piece.size.x, h)), texture), Color(g, g, g, alpha))
+			#UI 4-3-5b: only on the paper of both rows (see _paper_columns)
+			var columns = _paper_columns(piece.position.x, piece.end.x, y + h / 2.0, src_y + h / 2.0)
+			if columns.y > columns.x:
+				draw_texture_rect_region(texture,
+						_to_local_rect(_card_rect(Rect2(columns.x, y, columns.y - columns.x, h))),
+						_to_texture_rect(_card_rect(Rect2(columns.x, src_y, columns.y - columns.x, h)), texture), Color(g, g, g, alpha))
+				#paper (or text to hide) here, but not in the source row (its
+				#frame or shading there): the source row's last paper column,
+				#stretched (never a piece of frame, the text still hidden)
+				var dest_cols = _paper_columns(piece.position.x, piece.end.x, y + h / 2.0, y + h / 2.0)
+				for side in [[dest_cols.x, columns.x, columns.x], [columns.y, dest_cols.y, columns.y - 1]]:
+					if side[1] > side[0]:
+						draw_texture_rect_region(texture,
+								_to_local_rect(_card_rect(Rect2(side[0], y, side[1] - side[0], h))),
+								_to_texture_rect(_card_rect(Rect2(side[2], src_y, 1, h)), texture), Color(g, g, g, alpha))
 			y += h
+
+#UI 4-3-5b: the text box's paper spans while its covers are drawn
+#(KoreanCardLayout._paper_spans, from _levels_top; [] : the whole cover).
+#A cover row is drawn on the columns that are paper both where it is drawn
+#and in the source row repeated there: never over the frame, never a piece
+#of frame brought in from the source row (slanted or rounded frames)
+var _spans := []
+func _paper_columns(x0: float, x1: float, dest_y: float, src_y: float) -> Vector2:
+	if !_spans:
+		return Vector2(x0, x1)
+	for row_y in [dest_y, src_y]:
+		var i = int(floor(row_y - _levels_top))
+		if i < 0 or i >= _spans.size():
+			continue
+		var span: Vector2 = _spans[i]
+		x0 = max(x0, span.x)
+		x1 = min(x1, span.y + 1)
+	return Vector2(x0, x1)
 
 #the text box's row levels while its covers are drawn ([] : no scaling)
 var _levels := []
@@ -1178,6 +1224,7 @@ func _line_width(y: float, line_height: float, left: float, right: float, keep_o
 #[b], [i], resource icons ([mental]...) and shape icons ([per_hero]) are
 #handled, other tags dropped (compute_plan() refuses texts with unknown
 #icon tags: see _unsupported_tags())
+const NO_BREAK_SPACE := "\u00a0"
 func _parse_runs(bbcode: String) -> Array:
 	#the card text cleanup (CFControlExtended.cleanup_bb_code) turns "→" into "-->"
 	bbcode = bbcode.replace("-->", "→")
@@ -1218,6 +1265,12 @@ func _parse_runs(bbcode: String) -> Array:
 				result.append({"text": current, "bold": bold, "italic": italic})
 				current = ""
 			result.append({"text": c, "bold": bold, "italic": italic})
+		elif c == NO_BREAK_SPACE:
+			#UI 4-3-5a: a no-break space (U+00A0 in the Korean data, e.g.
+			#[[Black Panther]] on 01043a-d) keeps its words on one line: the
+			#run isn't split there, and is drawn as a normal space (the
+			#font's no-break space has no width)
+			current += " "
 		else:
 			current += c
 		i += 1

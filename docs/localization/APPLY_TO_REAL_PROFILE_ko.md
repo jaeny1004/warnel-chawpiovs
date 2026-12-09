@@ -1,0 +1,100 @@
+# 한국어 카드 이미지 실제 프로필 적용 절차 (기본 세트 기준)
+
+UI 4-3-5a 후속(2026-12-09)에서 작성한 절차입니다. **UI 4-3-5(2026-12-09)에서 기본 세트 210면을 실제 프로필에 적용했습니다** (아래 "적용 기록").
+실제 프로필 = `%APPDATA%\Godot\app_userdata\WC\` (게임이 쓰는 `user://`).
+격리 프로필 = 작업용 `APPDATA`를 바꾼 프로필(`wc_content_test_profile.txt` 표시 파일이 있는 곳).
+
+## 게임이 한국어 생성 이미지를 쓰는 조건
+
+`LocalizedCardImages.display_filename()` 기준. 세 가지가 모두 맞아야 생성 이미지가 보입니다.
+1. 표시 승인: `KoreanCardLayout.ENABLED_CARDS`(LEGACY) 또는 승인 목록
+   (`res://Lang/card_review_ko.json`, 이 PC에서만 쓰려면 `user://Lang/card_review_ko.json`)의 기록이 현재 입력 해시와 같음
+2. `user://Localized/ko/cards/<팩>/<ID>.png`와 `manifest.json`이 있고 현재 입력(번역, 용어, 레이아웃, 렌더러, 영어 원본 이미지, 배율)과 같음
+3. 게임 언어가 한국어
+
+하나라도 맞지 않으면 영어 원본 이미지가 쓰이고, 승인된 카드는 실시간 오버레이가 그 위에 그려집니다. 승인되지 않은 카드는 영어 그대로입니다.
+
+## 0. 적용 전 준비
+
+1. Godot 에디터와 게임을 닫습니다(실제 프로필에 쓰는 프로세스가 없어야 함).
+2. 실제 프로필 백업: `%APPDATA%\Godot\app_userdata\WC\Localized\` 폴더 전체와 `Lang\` 폴더(있다면)를 복사해 둡니다.
+3. 저장소 상태 확인: `Lang/card_data_ko.json`, `Lang/translation.ko.*`, `src/wc/KoreanCardLayout.gd`, `Lang/card_print_differences.json`이
+   검수한 버전과 같은지(`git diff`). 입력 해시는 이 파일들로 계산됩니다.
+
+## 1. 이미지 설치 — 두 방법 중 하나
+
+**A. 실제 프로필에서 다시 생성 (권장).** 실제 프로필의 영어 원본 이미지로 해시가 계산되므로 가장 안전합니다.
+```
+Godot_v3.5.3-stable_win64.exe --path <프로젝트> res://src/wc/debug/CardImageGenerate.tscn --pack=core --scale=1 --exit-when-done
+```
+- `--require-test-profile`는 **붙이지 않습니다**(실제 프로필에는 표시 파일이 없음).
+- 출력: `user://Localized/ko/cards/core/*.png`, `manifest.json`. 영어 원본 이미지(`user://Sets/images/`)는 읽기만 합니다.
+- 결과에 FAILED / SKIPPED가 있으면 그 카드는 영어로 남습니다(정상 동작).
+
+**B. 격리 프로필의 결과 복사.** 격리 프로필 `Localized/ko/cards/core/`와 `Localized/ko/manifest.json`을 실제 프로필 같은 위치로 복사.
+manifest에는 다른 팩 항목도 있을 수 있으므로, 실제 프로필에 이미 manifest가 있으면 A를 쓰십시오.
+- **주의(UI 4-3-5에서 확인):** 게임은 영어 원본의 md5뿐 아니라 **크기와 수정 시각(mtime)**도 manifest와 비교합니다
+  (`LocalizedCardImages._validate`). 두 프로필의 영어 원본은 내용(md5)이 같아도 복사 시각이 달라 mtime이 다르므로, 그대로 복사하면
+  게임은 생성 이미지를 쓰지 않습니다(영어 + 실시간 오버레이). 복사할 때는 manifest의 그 팩 항목만 남기고
+  `source_mtime`을 실제 프로필 영어 원본의 시각으로 바꿉니다(md5·크기가 같은지 먼저 확인).
+
+## 2. 입력 해시 확인
+
+```
+... CardImageGenerate.tscn --pack=core --verify --exit-when-done
+```
+- 모두 `OK`여야 합니다. `SOURCE_CHANGED`는 실제 프로필의 영어 원본 이미지가 검수 때와 다르다는 뜻 → 그 카드는 다시 생성하고 다시 검수합니다.
+- `--review`로 각 카드의 상태(LEGACY / READY_FOR_REVIEW / APPROVED / REVIEW_NEEDED)와 현재 `input_hash`를 봅니다.
+  검수 자료의 `review_status.csv`(`_ui_reference/localization/core/final_fixes/`)의 `input_hash`와 같으면 검수한 이미지와 같은 입력입니다.
+
+## 3. 신규 카드 표시 승인
+
+사용자가 검수를 마친 카드만, ID를 명시해서 승인합니다(자동 일괄 승인 금지).
+```
+... CardImageGenerate.tscn --card=<검수한 ID 목록> --approve --exit-when-done
+```
+- 기본 `--approve-to=res`: 저장소 `Lang/card_review_ko.json`에 기록(커밋 대상, 모든 PC에 적용).
+  이 PC에서만 시험하려면 `--approve-to=user`.
+- 승인은 `GENERATED`이고 `--verify`가 OK인 카드만 기록됩니다.
+
+## 4. 기존 LEGACY 카드의 해시 기반 승인 이전
+
+`ENABLED_CARDS`의 151면은 해시 없이 승인된 상태입니다. 이전 순서:
+1. `--review`: LEGACY 카드의 `without_legacy`가 `NOT_APPROVED (no hashes recorded ...)`인지 확인
+2. 사용자 육안 검수
+3. `--card=<검수한 ID> --approve --migrate-legacy` → 결과 `MIGRATED`
+4. `--review`: `without_legacy: APPROVED`
+5. (사용자 결정 후) 그 카드들을 `KoreanCardLayout.ENABLED_CARDS`에서 제거 → `--review`에서 `APPROVED`
+
+## 5. 확인
+
+게임을 한국어로 실행해 카드 몇 장(신규 1, LEGACY 1, 승인 안 된 카드 1)을 확대해 봅니다.
+승인 카드는 한국어 생성 이미지, 승인 안 된 카드는 영어여야 합니다.
+
+## 6. 문제 발생 시 복구
+
+| 증상 | 복구 |
+|---|---|
+| 특정 카드 이미지가 이상함 | `--card=<ID> --unapprove` (LEGACY 카드는 `ENABLED_CARDS`에서 빼야 영어로 돌아감) → 영어 원본 표시 |
+| 전체를 영어로 되돌리기 | 실제 프로필 `Localized\ko\` 폴더를 백업 위치로 옮김(삭제 대신 이동) → 승인 카드는 실시간 오버레이, 나머지는 영어 |
+| 승인 기록 되돌리기 | `Lang/card_review_ko.json`을 이전 버전으로 (`git diff`로 확인 후) |
+| 번역·레이아웃을 고친 뒤 | 해시가 바뀐 카드는 자동으로 REVIEW_NEEDED → 영어 원본 표시. 다시 생성·검수·승인 |
+| 0단계 상태로 완전 복구 | 백업해 둔 `Localized\`, `Lang\` 폴더를 되돌림 |
+
+영어 원본 이미지(`user://Sets/images/`), 카드 데이터, 게임 규칙, 저장 파일은 이 절차에서 쓰지 않으므로 복구 대상이 아닙니다.
+
+## 적용 기록 (UI 4-3-5, 2026-12-09)
+
+- 사용자 승인: 카드 번역과 현재(렌더러 4) 이미지 품질 승인.
+- 승인 근거 대조: 사용자 검수 시점(렌더러 3, `final_fixes/review_status_final.csv`)과 현재 입력의 부분 해시 비교 —
+  번역·카드 데이터·용어 해시는 210면 모두 같음. 다른 것은 렌더러(`assets`, 210면)와 의무 카드 템플릿(`layout`, 01155·01160·01165·01170·01175)뿐이며
+  둘 다 UI 4-3-5b 수정 내용. 영어 원본 md5 210면 동일.
+- 승인: `--card=<210면> --approve --migrate-legacy --approve-to=res` → APPROVED 59, MIGRATED 151 (`Lang/card_review_ko.json` 210건).
+  `--review`: LEGACY 151 without_legacy APPROVED → `KoreanCardLayout.ENABLED_CARDS` 비움 → `--review` APPROVED 210, `--verify` OK 210.
+- 설치: B 방식. 사용자가 에디터에서 실행한 게임이 실제 프로필을 쓰고 있어 실제 프로필에서 Godot를 실행하지 않음.
+  실제 프로필에 `Localized/ko/cards/core/*.png` 210장과 기본 세트 항목만 담은 `manifest.json` 설치(위 mtime 주의대로 `source_mtime` 조정).
+  격리 프로필을 같은 mtime·manifest로 맞춰 `--verify` OK 210, 게임 표시 경로 210면 모두 생성 이미지·오버레이 없음 확인.
+- 백업: `_ui_reference/backups/ui_435_apply/` (실제 프로필 설정·진행·덱·저장, 승인 파일, `KoreanCardLayout.gd` 이전 본).
+- 되돌리기: 실제 프로필 `Localized\ko\`를 다른 곳으로 옮기면 실시간 오버레이(승인 카드)로 돌아감. 승인까지 되돌리려면 백업의
+  `card_review_ko.json`과 `KoreanCardLayout.gd`의 `ENABLED_CARDS`를 되돌림.
+- 적용 중 실행 중이던 게임은 적용 전 코드·승인 목록을 메모리에 가지고 있으므로, **게임을 다시 시작해야** 생성 이미지가 쓰입니다.

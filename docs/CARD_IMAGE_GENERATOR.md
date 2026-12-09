@@ -48,8 +48,10 @@ C:/Godot/Godot_v3.5.3-stable_win64.exe --path . --resolution 800x600 \
 | `--scale=1\|2` | 1: 영어 원본과 같은 크기(기본, 기본 세트 300×419), 2: 두 배(600×838). 크기는 원본 이미지에서 계산 |
 | `--timeout=<초>` | 제한 시간(기본 1800) |
 | `--approve` | 생성하지 않고 **표시 승인**: 선택한 카드 중 GENERATED이고 `--verify`가 OK인 카드만 승인 목록에 기록(§7) |
-| `--unapprove` | 생성하지 않고 선택한 카드의 승인을 승인 목록에서 지움(UI 4-3-4b). `ENABLED_CARDS` 카드는 지울 수 없음(LEGACY로 표시) |
-| `--review` | 생성하지 않고 검수 상태 보고(UI 4-3-4b): LEGACY / APPROVED / REVIEW_NEEDED(+ 바뀐 입력) / READY_FOR_REVIEW / NOT_READY(+ 사유), 승인된 `input_hash`와 현재 `input_hash` |
+| `--unapprove` | 생성하지 않고 선택한 카드의 승인을 승인 목록에서 지움(UI 4-3-4b). `ENABLED_CARDS` 카드는 `ENABLED_CARDS`에서 빠지지 않음(LEGACY로 표시). 단, `--migrate-legacy`로 남긴 해시 기록은 지움(UI 4-3-5a) |
+| `--migrate-legacy` | `--approve`와 함께: `ENABLED_CARDS`(LEGACY) 카드도 검수 후 해시 승인을 기록(결과 MIGRATED). `ENABLED_CARDS`에 있는 동안은 그대로 LEGACY로 표시되고, 나중에 목록에서 빼면 기록된 입력에 대해서만 승인 상태 유지(UI 4-3-5a) |
+| `--review` | 생성하지 않고 검수 상태 보고(UI 4-3-4b): LEGACY / APPROVED / REVIEW_NEEDED(+ 바뀐 입력) / READY_FOR_REVIEW / NOT_READY(+ 사유), 승인된 `input_hash`와 현재 `input_hash`. LEGACY 카드는 `without_legacy`(목록에서 뺐을 때의 상태: APPROVED / REVIEW_NEEDED / NOT_APPROVED)도 보고(UI 4-3-5a) |
+| `--require-test-profile` | `user://wc_content_test_profile.txt` 표시 파일이 없으면 아무것도 생성·검사하지 않고 종료 코드 2(UI 4-3-5a). `KoreanCardCheck.tscn`도 같은 옵션을 받음. **한계:** 자동 로드(설정·진행도)가 장면보다 먼저 `settings.json`, `progress.json`을 쓰므로, 실제 보호는 실행 전에 `APPDATA`가 격리 프로필인지 확인하는 래퍼에서 해야 함 |
 | `--approve-to=res\|user` | 승인 목록 위치(`--approve`, `--unapprove`). `res`(기본): 저장소 `Lang/card_review_ko.json`(커밋 대상), `user`: `user://Lang/card_review_ko.json`(이 PC에서만) |
 | `--exit-when-done` | 끝나면 종료(오류·시간 초과 포함). Godot 자체의 `--quit`는 쓰지 않음 |
 
@@ -162,7 +164,8 @@ user://Localized/ko/
 - 비용: 카드당 한 번 입력 해시와 영어 원본 md5를 계산하고 캐시합니다(Engine 메타 `korean_approval_states`, 언어 변경·승인 목록 재로드 시 비움).
   이미지 분석은 하지 않습니다. 승인 목록에 없는 카드와 `ENABLED_CARDS`는 이 계산을 하지 않습니다.
 - `user://Lang/card_review_ko.json`이 있으면 저장소 파일 대신 그것을 씁니다(키 전체 교체). 시험은 이 방식으로 격리 프로필에서만 했습니다.
-- 저장소의 `Lang/card_review_ko.json`은 비어 있습니다(`{"format": 1, "approved": {}}`). 이번 단계에서도 승인한 카드는 없습니다.
+- 저장소의 `Lang/card_review_ko.json`: UI 4-3-5(2026-12-09)에서 기본 세트 210면 승인(신규 59 + LEGACY 이전 151). `ENABLED_CARDS`는 비웠습니다
+  (`const ENABLED_CARDS := []`, 이전 목록은 `_ui_reference/backups/ui_435_apply/repo/KoreanCardLayout.gd`). 적용 기록은 `docs/localization/APPLY_TO_REAL_PROFILE_ko.md`.
 
 ## 8. 재수록(reprint) 카드
 
@@ -183,4 +186,57 @@ user://Localized/ko/
 | 1 | UI 4-3-3 최초 |
 | 3 | UI 4-3-4b: 배경 행을 글자에서 떼어 고르고(희미한 흔적이 있는 행 피함, keep_out은 행을 자르기만), 행마다 밝기를 맞춤(±0.12), 특성 줄의 가짜 굵기를 줄임(0.6), 덮개를 희미한 글자 가장자리까지 넓힘. 새 템플릿: 환경, 플레이어 부가 음모, 리더, 증거(수단·동기·기회). trors 부착물 판형 변형("cracked") |
 | 2 | 텍스트 상자 덮개를 영어 글자 영역 ± 3단위로 좁히고 가장자리 4단위를 흐리게(`KoreanCardOverlay._tighten_covers`). 01168 등에서 테두리 무늬가 밝은 사각형으로 복사되던 문제 수정. 버전이 올라 기존 이미지는 모두 STALE [assets] |
+| 4 | UI 4-3-5b: 텍스트 상자 덮개를 상자 종이 위에만 그림(`KoreanCardLayout._paper_spans`, `KoreanCardOverlay._paper_columns`). 아래 참고 |
 
+## LEGACY(`ENABLED_CARDS`) 승인 이전 절차 (UI 4-3-5a)
+
+`ENABLED_CARDS`의 카드는 입력 해시 없이 승인된 상태라, 번역·레이아웃이 바뀌어도 다시 검수하라는 신호가 없습니다.
+목록을 없애기 전에 각 카드에 해시 승인을 남기는 절차입니다. **사용자 검수 후에만** 진행합니다.
+
+1. `--card=<목록> --review`: LEGACY 카드의 `without_legacy`가 `NOT_APPROVED (no hashes recorded ...)`인지 확인
+2. 생성 이미지를 육안 검수(`_ui_reference/localization/<팩>/`)
+3. `--card=<검수한 카드> --approve --migrate-legacy` (저장소 기록은 `--approve-to=res`, 기본값) → MIGRATED
+4. `--review`: `without_legacy: APPROVED` 확인
+5. 그 카드들을 `KoreanCardLayout.ENABLED_CARDS`에서 제거 → `--review`에서 APPROVED
+
+격리 프로필(`--approve-to=user`)에서 확인한 동작 (2026-12-09):
+- 같은 입력으로 다시 생성(`--force`)해도 APPROVED / without_legacy APPROVED 유지
+- 번역을 바꾸면 승인 카드는 REVIEW_NEEDED [translation, terms], LEGACY 카드는 without_legacy REVIEW_NEEDED [translation, terms]
+- 번역을 되돌리면 다시 APPROVED
+- 게임 표시: LEGACY·APPROVED는 한국어 이미지, 승인 없는 카드는 영어 원본
+- `--unapprove`로 이전 기록 삭제 → without_legacy NOT_APPROVED
+
+## 카드별 예외와 데이터 표시 (UI 4-3-5a 후속)
+
+`KoreanCardLayout.CARD_OVERRIDES`의 `text_box`는 템플릿의 `text_box`를 **통째로 바꿉니다**(템플릿 값을 복사한 뒤 한 항목을 더함).
+이번에 추가한 항목(지정한 카드에만 적용, 기본값은 이전 동작과 같음 — 다른 팩 조우 카드 2188면 회귀 검사에서 판정·측정 변화 0):
+
+| 항목 | 뜻 | 사용 카드 |
+|---|---|---|
+| `faint_reach` | 글자 옆 연한 표시(마침표, 괄호)를 같은 줄로 보는 거리(기본 `FAINT_REACH` 6) | 01043a (")" 9칸 떨어짐) |
+| `cover_extra_bottom_rows` | 마지막 줄 아래로 더 가리는 행 수 | 01039 (p의 꼬리), 01043a (내림 글자 끝) |
+| `source_rows` | 덮개로 반복할 배경 행(카드 좌표)을 직접 지정 | 01046 (자동 선택 행에 윗줄 꼬리가 섞여 세로 점선) |
+
+한국어 데이터·표시 관련:
+- `card_data_ko.json`의 `"card_flavor_omitted": "<사유>"`: 카드 이미지에서만 플레이버를 그리지 않음(영어 플레이버는 가림). `flavor`는 다른 화면용으로 남김.
+- 본문의 줄바꿈 없는 공백(U+00A0): 그 자리에서 줄을 바꾸지 않고 보통 공백으로 그림(`KoreanCardOverlay._parse_runs`).
+  **주의:** 렌더러 버전(`RENDERER_VERSION`)은 올리지 않았으므로, 이 처리 전에 만든 이미지는 자동으로 다시 만들어지지 않습니다.
+  U+00A0을 쓰는 카드는 01043a~d뿐이며 격리 프로필에서는 `--force`로 다시 만들었습니다. 실제 프로필에는 이 이미지가 아직 없으므로 처음 생성 시 반영됩니다.
+- `Lang/card_print_differences.json`의 `printed_text_of`: 카드 이미지가 다른 카드의 인쇄본일 때(01144 → 01144a) 부스트·구분선 검사를 그 카드의 영어 본문과 비교.
+
+## 덮개가 틀을 덮지 않게 (UI 4-3-5b)
+
+증상: 크게 보는 화면(전투 오른쪽 확대, 카드 확대)에서 본문 상자 가장자리가 계단·줄무늬·흰 사각형으로 깨져 보임. 카드 크기(손패)에서는 거의 안 보임. 생성 이미지와 실시간 오버레이 모두 같은 원인.
+
+원인: 덮개(영어 글자를 가리는 배경 행 반복)가 템플릿 상자 범위까지 그려져, 기울거나 둥근 틀·상단 테두리·아이콘 옆 모서리 위에도 배경 행이 복사됨(01006, 01164, 01177 등). 의무 카드는 배신 템플릿을 써서 상자 위 테두리부터 글자를 배치하고 그 테두리를 덮음.
+
+수정:
+- 행마다 "종이" 구간을 구함: 상자 양쪽 끝에서 안쪽으로, 상자 배경색(덮개 원본 행의 평균 색 × 행 밝기)과 채널마다 0.25 이내인 픽셀이 3개 이어지는 곳. 7행 중앙값으로 매끄럽게.
+- 영어 글자는 항상 가림: 덮개 묶음 안의 종이가 아닌 회색 픽셀(글자와 가장자리)과, 묶음 옆 7단위 안의 글자만큼 어두운 픽셀은 구간에 넣고 ±2 여유. 덮개 묶음도 그 글자까지 넓힘(ink_columns 왼쪽에서 시작하는 글자: 01006, 01026, 01050 아이콘).
+- 덮개는 그리는 행과 원본 행이 모두 종이인 칸에만 그림. 그리는 행은 종이(또는 가릴 글자)인데 원본 행이 틀인 칸은 원본 행의 마지막 종이 칸을 늘려 채움.
+- 밝은 글자(어두운 상자) 템플릿은 적용 안 함. 카드별로 끄려면 `no_paper_spans`.
+- 의무 카드 템플릿 `OBLIGATION_TEMPLATE` 추가(상자 x 19~276, y 248~391).
+
+검증: 덮개가 바꾼 원본 틀 색 픽셀 8161 → 2826(77장 → 63장, 남은 것은 대부분 영어 글자가 틀에 붙은 곳), 이전 이미지가 가리던 글자색 픽셀이 다시 드러난 곳은 의무 카드(바뀐 상자 위치)와 01157 왼쪽 틀선뿐. 검사기 기본 세트 PASS 210, 다른 팩 2398면 중 바뀐 것은 의무 카드 72면(PARTIAL→PASS 17, PASS→PARTIAL 1: 50059 "가릴 배경 행 없음", 영어 유지).
+
+주의: 레이아웃 코드만 바뀌면 입력 해시가 바뀌지 않음(템플릿 데이터만 해시). 렌더러 버전을 4로 올렸으므로 기존 이미지는 모두 다시 생성 대상.

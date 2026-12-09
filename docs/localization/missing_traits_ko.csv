@@ -2,7 +2,7 @@
 TRAIT_X_MEN,X-Men,없음,X-Men,사용자 확정,88,88,32001a (Colossus),"사용자 확정(2026-11-30): 팀명 영어 원문 유지. 기존 UI ""Ready an X-MEN Character"" → ""X-MEN 캐릭터""와 일치"
 TRAIT_PSIONIC,Psionic,없음,사이오닉,제안,79,86,32019 (Professor X),"기존 UI ""Shuffle Psionic Card"" → ""사이오닉 카드 섞기""와 일치"
 TRAIT_TACTIC,Tactic,전술,전술,제안,69,69,01043a (Wakanda Forever!),"2026-11-30 Black Panther 작업에서 translation.ko.csv에 추가(값: ""전술"")"
-TRAIT_ASGARD,Asgard,없음,아스가르드,검토 필요,40,46,06001a (Thor),지명. 기존 지명 특성은 음차(와칸다)
+TRAIT_ASGARD,Asgard,없음,아스가르드,검토 필요,40,46,06001a (Thor),지명. 기존 지명 특성은 음차(와칸다, 0-8절 확정 예외)
 TRAIT_MUTANT,Mutant,없음,뮤턴트,검토 필요,31,39,32001b (Piotr Rasputin),"""돌연변이""와 선택 필요"
 TRAIT_VEHICLE,Vehicle,없음,탈것,검토 필요,37,37,02019 (Goblin Glider),"글라이더·우주선·차량 포함. ""차량""과 선택 필요"
 TRAIT_GUARDIAN,Guardian,없음,가디언,검토 필요,36,36,16001a (Groot),"Guardians of the Galaxy. TRAIT_DEFENDER가 이미 ""수호자"", Protection 성향이 ""수호""(사용자 확정)이므로 ""수호"" 계열 사용 금지"
@@ -33,7 +33,7 @@ TRAIT_ARTIFACT,Artifact,없음,유물,제안,11,12,09009 (Cloak of Levitation),
 TRAIT_ASSASSIN,Assassin,암살자,암살자,제안,11,12,01157 (Killmonger),"2026-11-30 Black Panther 작업에서 translation.ko.csv에 추가(값: ""암살자"")"
 TRAIT_BADOON,Badoon,없음,바둔,검토 필요,12,12,16058 (Drang),종족명
 TRAIT_ICE,Ice,없음,얼음,제안,11,11,04081 (Snowy Hillside),
-TRAIT_KREE,Kree,크리,크리,검토 필요,10,11,01177 (Yon-Rogg),"종족명 / 2026-11-30 Captain Marvel 작업에서 translation.ko.csv에 추가(값: ""크리"")"
+TRAIT_KREE,Kree,Kree,Kree,검토 필요,10,11,01177 (Yon-Rogg),"종족명 / 2026-11-30 Captain Marvel 작업에서 translation.ko.csv에 추가(값: ""크리"") / 2026-12-09 UI 4-3-5a에서 ""Kree""로 변경"
 TRAIT_AIM,A.I.M,없음,A.I.M.,사용자 확정,10,10,50072 (A.I.M. Commando),"사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지(카드 인쇄 표기 ""A.I.M.""). 특성 줄의 마침표 중복은 오버레이가 막음(KoreanCardOverlay._get_texts)"
 TRAIT_CREATURE,Creature,없음,생물,검토 필요,10,10,16137 (Starshark),"""괴수"", ""생명체""와 선택 필요"
 TRAIT_TECHNIQUE,Technique,없음,과학,사용자 확정,10,10,16094 (Cutthroat Ambition),"사용자 확정(2026-11-30): Skill(기술)과 구분. 기존 UI ""Lose Technique"" → ""기술 카드 2장 버리기""는 ""과학""으로 수정 필요. SCIENTIST 제안(과학자)과 구분"
@@ -49,11 +49,11 @@ TRAIT_MILANO_MOD,Milano Mod,없음,밀라노 개조,검토 필요,8,8,16162 (Arm
 TRAIT_MISSION,Mission,없음,임무,제안,8,8,32065b (Protect the Senator),
 TRAIT_OUTLAW,Outlaw,없음,무법자,제안,8,8,16001b (Groot),
 TRAIT_PRELATE,Prelate,없음,고위 사제,검토 필요,8,8,45059 (Unus),AoA prelates 세트(overseer 카드의 뒷면)와 관련
-TRAIT_CYBORG,Cyborg,없음,사이보그,제안,6,7,01184 (M.O.D.O.K.),
+TRAIT_CYBORG,Cyborg,사이보그,사이보그,제안,6,7,01184 (M.O.D.O.K.),2026-12-09 UI 4-3-5a에서 translation.ko.csv에 추가
 TRAIT_ELDER,Elder,없음,엘더,검토 필요,5,7,16070 (Collector),Elders of the Universe
 TRAIT_INFINITY_STONE,Infinity Stone,없음,인피니티 스톤,검토 필요,7,7,16149 (Power Stone),
 TRAIT_MAGGIA,Maggia,없음,Maggia,사용자 확정,7,7,60086 (Hammerhead),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 매기아
-TRAIT_MASTERS_OF_EVIL,Masters of Evil,없음,Masters of Evil,사용자 확정,7,7,01113 (Klaw),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 마스터즈 오브 이블
+TRAIT_MASTERS_OF_EVIL,Masters of Evil,Masters of Evil,Masters of Evil,사용자 확정,7,7,01113 (Klaw),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 마스터즈 오브 이블
 TRAIT_POSSE,Posse,없음,일당,검토 필요,7,7,40037a (Domino),
 TRAIT_BOARD_MEMBER,Board Member,없음,이사회 임원,검토 필요,3,6,50181a (Chief Medical Officer),Zemo 시나리오 evidence 본문의 BOARD MEMBER와 같은 표기를 사용할 것
 TRAIT_FINISHED,Finished,없음,완료,검토 필요,6,6,45166b (Liberate the Seattle Core),COMPLETED와 구분 필요
@@ -137,7 +137,7 @@ TRAIT_CONFIDENT,Confident,없음,자신만만,검토 필요,1,1,40105a (Hope's C
 TRAIT_DANCE,Dance,없음,춤,검토 필요,1,1,60031 (Dance with the Devil),
 TRAIT_DESPERATE,Desperate,없음,필사적,검토 필요,1,1,40105b (Hope's Captor),상태 특성
 TRAIT_DIMENSION,Dimension,없음,차원,제안,1,1,45032 (Limbo),
-TRAIT_DRONE,Drone,없음,드론,제안,1,1,01143 (Advanced Ultron Drone),
+TRAIT_DRONE,Drone,드론,드론,제안,1,1,01143 (Advanced Ultron Drone),2026-12-09 UI 4-3-5a에서 translation.ko.csv에 추가
 TRAIT_EXCALIBUR,Excalibur,없음,Excalibur,사용자 확정,1,1,41012 (Captain Britain),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 엑스칼리버
 TRAIT_EXPERT_MODE_ONLY,Expert Mode Only,없음,전문가 모드 전용,제안,1,1,27174b (Public Outcry),"01097a 본문의 ""전문가 모드""와 일치"
 TRAIT_GHOST,Ghost,없음,유령,제안,1,1,16135 (Psionic Ghost),

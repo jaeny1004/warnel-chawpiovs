@@ -408,6 +408,13 @@ func unfocus_all() -> void:
 # Overridable function for games to extend preprocessing of dupe card
 # before adding it to the scene
 func _extra_dupe_preparation(dupe_focus: Card, card: Card) -> void:
+	#(a card drawn bigger on the board, AbilityAlert: the copy is shown at
+	#its own size, duplicate() copies the scale)
+	dupe_focus.get_node("Control").rect_scale = Vector2(1, 1)
+	#(a card whose picture is changing, e.g. an identity that changed form:
+	#the copy shows the new picture, never the old one left over it)
+	if card.has_method("_end_dupe_texture_transition"):
+		card._end_dupe_texture_transition(dupe_focus)
 	dupe_focus.canonical_name = card.canonical_name
 	dupe_focus.canonical_id = card.canonical_id
 	dupe_focus.properties = card.properties.duplicate()

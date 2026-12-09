@@ -7,6 +7,17 @@ extends "res://Test/content/MenuTests.gd"
 #   shots_player  a player (developer tools off: WC_PROGRESSION_DEV=0)
 #   shots_dev     the developer tools (allow all, developer menu)
 #   shots_ingame  a battle: board, game menu, settings, developer menu
+#   shots_interrupt the cards of an interrupt window drawn bigger (UI 4-3-5,
+#                 AbilityAlert): a battle loaded with the state of
+#                 Test/test_1p_encounter_stampede_vs_spider_sense_backflip.json,
+#                 its windows (one card, two cards, none), hover, pass, use,
+#                 AUTO ON and OFF, logged (EMPH lines) and shot
+#   shots_defender the defender choice window after the identity changed
+#                 form (UI 4-3-5): its copy of the identity (picture, ids,
+#                 transition state) logged (DEF lines) and shot, rounds 1-3
+#   shots_cards   card pictures (UI 4-3-5b): the closeup of a few cards in a
+#                 battle (focus viewer), the card zoom of the deck editor and
+#                 the collection's card details, in the current language
 # WC_SHOTS_SET=complex: only the complex screens (for 1280x720).
 #
 # Each shot is written to <WC_CONTENT_SHOTS>/<folder>/<id>[_1280].png and
@@ -23,7 +34,7 @@ const CardZoom = preload("res://src/wc/content/CardZoom.gd")
 
 const FOLDERS := ["01_main_menu", "02_hero_selection", "03_deck_selection", "04_villain_selection",
 	"05_deck_management", "06_deck_editor", "07_collection", "08_settings", "09_developer",
-	"10_multiplayer", "11_ingame", "12_dialogs"]
+	"10_multiplayer", "11_ingame", "12_dialogs", "13_card_pictures", "14_interrupt", "15_defender"]
 
 var manifest := []
 var complex_only = OS.get_environment("WC_SHOTS_SET") == "complex"
@@ -38,6 +49,12 @@ func _extra_mode(m):
 			yield(_tour_dev(), "completed")
 		"shots_ingame":
 			yield(_tour_ingame(), "completed")
+		"shots_cards":
+			yield(_tour_cards(), "completed")
+		"shots_interrupt":
+			yield(_tour_interrupt(), "completed")
+		"shots_defender":
+			yield(_tour_defender(), "completed")
 		_:
 			_log("unknown shots mode " + m)
 			yield(_frames(1), "completed")
@@ -484,6 +501,522 @@ func _tour_ingame():
 	o.close_me()
 	_set_dev(true)
 	yield(_wait(0.4), "completed")
+
+# ------------------------------------------------------------ card pictures (UI 4-3-5b)
+
+#hero, alter-ego, event, resource, ally, support, upgrade, and the cards
+#whose text box frame is slanted / rounded / crossed (UI 4-3-5b): 01006,
+#01026, 01045, obligation 01170, minion 01177, treacheries 01144c, 01164
+const CARD_SHOT_IDS := ["01001a", "01001b", "01085", "01088", "01090", "01004", "01009", "01024", "01092",
+		"01006", "01026", "01045", "01170", "01177", "01144c", "01164",
+		"01094", "01097a", "01107", "01101", "01098", "01140"]
+
+#the closeup (focus viewer) of cards of the battle: hero, hand cards of
+#several types, villain, main scheme
+func _tour_cards():
+	#the deck editor and the collection first (as reached from the menus),
+	#then a battle
+	#deck editor card zoom
+	var deck = cfc.get_deck_data_for_hero("01001a")[0]
+	gameData.editor_deck_data = deck
+	yield(_goto("res://src/wc/deckbuilder/DeckEdit.tscn", 4.0), "completed")
+	var de = _scene()
+	for id in CARD_SHOT_IDS:
+		CardZoom.open(de, id)
+		yield(shot("13_card_pictures", "zoom_editor_" + id, {"screen": "덱 편집기 카드 확대 " + id, "entry": "카드 클릭",
+			"files": "src/wc/content/CardZoom.gd", "state": "UI 4-3-5b 검증", "notes": "", "wait": 1.0}), "completed")
+		var z = _scene().get_node_or_null("CardZoom")
+		if z:
+			z.queue_free()
+		yield(_frames(2), "completed")
+	#collection card details
+	gameData.is_multiplayer_game = true
+	yield(_goto("res://src/wc/menus/CollectionMenu.tscn", 2.0), "completed")
+	var menu = _scene()
+	menu.show_tab("cards")
+	yield(_frames(2), "completed")
+	for id in ["01085", "01088", "01004", "01006"]:
+		menu._show_details(id)
+		yield(shot("13_card_pictures", "collection_" + id, {"screen": "컬렉션 카드 상세 " + id, "entry": "컬렉션 > 카드",
+			"files": "src/wc/menus/CollectionMenu.gd", "state": "UI 4-3-5b 검증", "notes": "", "wait": 1.0}), "completed")
+	gameData.is_multiplayer_game = false
+	yield(_launch_battle(), "completed")
+	var main = cfc.NMAP.main
+	var shown = {}
+	var cards = []
+	for c in get_tree().get_nodes_in_group("cards"):
+		if is_instance_valid(c) and c.is_inside_tree() and c.is_faceup and !c.get("is_duplicate_of"):
+			cards.append(c)
+	var wanted_types = ["hero", "alter_ego", "event", "resource", "upgrade", "support", "ally", "villain", "main_scheme"]
+	for t in wanted_types:
+		for c in cards:
+			var id = c.canonical_id
+			if shown.has(id) or c.get_property("type_code") != t:
+				continue
+			shown[id] = true
+			#as a mouse over the card does (the idle states unfocus every frame)
+			var prev = c.state
+			c.set_state(Card.CardState.FOCUSED_IN_HAND if prev == Card.CardState.IN_HAND else Card.CardState.FOCUSED_ON_BOARD)
+			yield(shot("13_card_pictures", "focus_%s_%s" % [t, id], {"screen": "전투 카드 확대 (focus viewer) " + id, "entry": "카드에 마우스",
+				"files": "src/core/ViewportCardFocus.gd", "state": "UI 4-3-5b 검증", "notes": t, "wait": 1.2}), "completed")
+			if is_instance_valid(c):
+				c.set_state(prev)
+				main.unfocus(c)
+			break
+	yield(_wait(0.5), "completed")
+	#the player turn after the mulligan (kept hand): hand cards hovered
+	#one after another, then again (the closeup copy is reused), the
+	#identity changing form (texture transition) and hovered right after
+	for w in get_tree().get_nodes_in_group("selection_windows") + _find_selection_windows(get_tree().root):
+		if is_instance_valid(w) and w.has_method("_on_cancel_pressed"):
+			w._on_cancel_pressed()
+	yield(_wait(3.0), "completed")
+	var hand = []
+	for c in get_tree().get_nodes_in_group("cards"):
+		if is_instance_valid(c) and c.is_inside_tree() and c.state == Card.CardState.IN_HAND:
+			hand.append(c)
+	var order = []
+	for i in min(4, hand.size()):
+		order.append(hand[i])
+	if hand.size() > 1:
+		order += [hand[0], hand[1]]
+	var n = 0
+	for c in order:
+		n += 1
+		yield(_hover_shot(c, "turn_%02d_hand_%s" % [n, c.canonical_id], 0.15), "completed")
+	var hero = null
+	for c in get_tree().get_nodes_in_group("cards"):
+		if is_instance_valid(c) and c.get_property("type_code") in ["hero", "alter_ego"] and !c.get("is_duplicate_of"):
+			hero = c
+	if hero:
+		yield(_hover_shot(hero, "turn_10_identity_%s" % hero.canonical_id, 0.6), "completed")
+		hero.change_form(true)
+		yield(_hover_shot(hero, "turn_11_identity_flip_%s" % hero.canonical_id, 0.2), "completed")
+		yield(_wait(1.5), "completed")
+		yield(_hover_shot(hero, "turn_12_identity_after_%s" % hero.canonical_id, 0.6), "completed")
+		if hand:
+			yield(_hover_shot(hand[0], "turn_13_hand_after_flip_%s" % hand[0].canonical_id, 0.3), "completed")
+
+# ------------------------------------------------------------ interrupt window (UI 4-3-5)
+
+const INTERRUPT_TEST := "res://Test/test_1p_encounter_stampede_vs_spider_sense_backflip.json"
+
+func _alert():
+	return get_tree().root.find_node("AbilityAlert", true, false)
+
+#every card drawn bigger or with a "!", and the copies (never bigger)
+func _emph_log(tag: String) -> void:
+	var alert = _alert()
+	var shown = alert._shown if alert else {}
+	var big = 0
+	for c in get_tree().get_nodes_in_group("cards"):
+		if !is_instance_valid(c):
+			continue
+		var ctl = c.get_node("Control")
+		var f = ctl.rect_scale.x
+		if f != 1.0:
+			big += 1
+		if shown.has(c) or f != 1.0 or (alert and alert._emphasis.has(c)):
+			var shape = c.get_node("CollisionShape2D")
+			_log("EMPH %s %s state=%d kind=%s control=%.3f card_scale=%.3f total=%.3f z=%d pos=%s area=%s@%s" % [tag, c.canonical_id, c.state,
+					shown.get(c, "-"), f, c.scale.x, f * c.scale.x, c.z_index, c.position, shape.shape.extents if shape.shape else "", shape.position])
+	var dupes = 0
+	for n in _all_nodes(get_tree().root):
+		if n.get("is_duplicate_of") and n.has_node("Control") and n.get_node("Control").rect_scale.x != 1.0:
+			dupes += 1
+	_log("EMPH %s summary: bigger=%d shown=%d copies_bigger=%d" % [tag, big, shown.size(), dupes])
+
+func _all_nodes(node: Node) -> Array:
+	var out = [node]
+	for c in node.get_children():
+		out += _all_nodes(c)
+	return out
+
+func _hand_layout() -> Dictionary:
+	var out = {}
+	for c in get_tree().get_nodes_in_group("cards"):
+		if is_instance_valid(c) and c.state in [Card.CardState.IN_HAND, Card.CardState.ON_PLAY_BOARD] and !c.get("is_duplicate_of"):
+			out[c] = [c.position, c.scale]
+	return out
+
+func _layout_diff(a: Dictionary, b: Dictionary) -> int:
+	var n = 0
+	for c in a:
+		if is_instance_valid(c) and b.has(c) and (!a[c][0].is_equal_approx(b[c][0]) or !a[c][1].is_equal_approx(b[c][1])):
+			n += 1
+	return n
+
+#until this player can answer (the test suite's wait_for_interrupt) and the
+#"!" are shown
+func _wait_window(timeout: float) -> bool:
+	#(a coroutine: always yields once, so that "completed" is emitted)
+	yield(_frames(1), "completed")
+	var t0 = OS.get_ticks_msec()
+	while OS.get_ticks_msec() - t0 < timeout * 1000:
+		var alert = _alert()
+		if is_instance_valid(gameData.theStack) and gameData.theStack.is_player_allowed_to_pass() and alert and alert.has_chances():
+			return true
+		#(a reveal held until a click with AUTO OFF: clicked, as the player does)
+		var spot = get_tree().root.find_node("RevealSpotlight", true, false)
+		if spot and spot.waiting_for_click() and spot.get("_shown_time") != null and spot._shown_time >= spot.READ_DELAY + 0.3:
+			for pressed in [true, false]:
+				var ev = InputEventMouseButton.new()
+				ev.button_index = BUTTON_LEFT
+				ev.pressed = pressed
+				spot.take_click(ev)
+			_log("EMPH spotlight clicked (AUTO OFF)")
+		#(an information popup with OK, AUTO OFF: OK pressed, as the player does)
+		for n in _all_nodes(get_tree().root):
+			var script = n.get_script()
+			if script and script.resource_path.ends_with("StackEventDisplay.gd") and n.is_visible_in_tree() 					and n.get("ok_button_initialized") and is_instance_valid(n.ok_button) and n.ok_button.visible:
+				n._on_OKButton_pressed()
+				_log("EMPH info popup OK pressed (AUTO OFF)")
+		yield(_frames(1), "completed")
+	return false
+
+func _card_named(id: String):
+	for c in get_tree().get_nodes_in_group("cards"):
+		if is_instance_valid(c) and c.canonical_id == id and !c.get("is_duplicate_of"):
+			return c
+	return null
+
+#the growth, frame by frame, of a card entering the window
+func _growth_log(tag: String, c) -> void:
+	var alert = _alert()
+	var line = ""
+	var t0 = OS.get_ticks_msec()
+	for i in 20:
+		if alert and is_instance_valid(c):
+			line += "%d:%.3f " % [OS.get_ticks_msec() - t0, alert.emphasis_of(c)]
+		yield(_frames(1), "completed")
+	_log("EMPH %s growth %s" % [tag, line])
+
+func _ishot(id: String, notes: String, wait := 0.3):
+	yield(shot("14_interrupt", id, {"screen": "난입 가능 카드 확대 " + id, "entry": "전투: 난입 기회",
+		"files": "src/wc/board/AbilityAlert.gd", "state": "UI 4-3-5 검증", "notes": notes, "wait": wait}), "completed")
+
+func _pass_window() -> void:
+	gameData.phaseContainer.heroesStatus[0].heroPhase_action()
+
+func _tour_interrupt():
+	yield(_launch_battle(), "completed")
+	var f = File.new()
+	f.open(INTERRUPT_TEST, File.READ)
+	var init = parse_json(f.get_as_text())["init"]
+	f.close()
+	var layer = get_tree().root.find_node("NotificationLayer", true, false)
+	for auto in ["auto", "detailed"]:
+		var label = "auto_on" if auto == "auto" else "auto_off"
+		#AUTO ON: two Backflips (two cards at once) and a card without an
+		#interrupt in the hand (AUTO OFF: the scenario's hand; there the
+		#boost reveal waits for a click before the third window)
+		cfc.set_setting("announce_style", auto)
+		for w in _find_selection_windows(get_tree().root):
+			if is_instance_valid(w) and w.has_method("_on_cancel_pressed"):
+				w._on_cancel_pressed()
+		var state = init.duplicate(true)
+		if auto == "auto":
+			state["board"]["hand1"] = [{"card": "backflip"}, {"card": "backflip"}, {"card": "enhanced spider-sense"}, {"card": "swinging web kick"}]
+		gameData.load_gamedata(state)
+		yield(_wait(3.0), "completed")
+		#window 1: one card (Enhanced Spider-Sense, the treachery revealed)
+		var ok = yield(_wait_window(25.0), "completed")
+		_log("EMPH %s window1 open=%s" % [label, ok])
+		if !ok:
+			_emph_log(label + "_w1_timeout")
+			yield(_ishot(label + "_w1_timeout", "창이 열리지 않음"), "completed")
+			continue
+		var alert = _alert()
+		var first = alert._grow_targets.keys()[0] if alert._grow_targets else null
+		var layout0 = _hand_layout()
+		yield(_growth_log(label + "_w1", first), "completed")
+		yield(_wait(0.3), "completed")
+		_emph_log(label + "_w1_one")
+		_log("EMPH %s_w1 layout_moved=%d" % [label, _layout_diff(layout0, _hand_layout())])
+		yield(_ishot(label + "_01_one_card", "한 장"), "completed")
+		#hovered: never bigger than max(1.2, hover), then back
+		if is_instance_valid(first):
+			var prev = first.state
+			first.set_state(Card.CardState.FOCUSED_IN_HAND if prev == Card.CardState.IN_HAND else Card.CardState.FOCUSED_ON_BOARD)
+			var peak = 0.0
+			for i in 40:
+				yield(_frames(1), "completed")
+				if is_instance_valid(first):
+					peak = max(peak, first.get_node("Control").rect_scale.x * first.scale.x)
+			_log("EMPH %s_w1 hover peak_total=%.3f" % [label, peak])
+			_emph_log(label + "_w1_hover")
+			yield(_ishot(label + "_02_hover", "hover 중 (확대 중첩 없음, 오른쪽 확대 크기)"), "completed")
+			if is_instance_valid(first):
+				first.set_state(prev)
+				cfc.NMAP.main.unfocus(first)
+			yield(_wait(0.5), "completed")
+			_emph_log(label + "_w1_unhover")
+		#pass (skip the chance): back to its size
+		_pass_window()
+		yield(_wait(0.4), "completed")
+		_emph_log(label + "_w1_passed")
+		#window 2: the villain's attack, two cards (Spider-Man, Backflip)
+		ok = yield(_wait_window(25.0), "completed")
+		_log("EMPH %s window2 open=%s" % [label, ok])
+		if ok:
+			yield(_wait(0.4), "completed")
+			_emph_log(label + "_w2_two")
+			yield(_ishot(label + "_03_two_cards", "두 장 동시 (히어로 + 손패)"), "completed")
+			#use the hero's interrupt
+			var hero = null
+			for c in _alert()._grow_targets:
+				if is_instance_valid(c) and c.get_property("type_code") == "hero":
+					hero = c
+			if hero:
+				hero.attempt_to_play(true)
+				yield(_wait(0.6), "completed")
+				_emph_log(label + "_w2_used")
+				yield(_ishot(label + "_04_after_use", "히어로 능력 사용 직후"), "completed")
+			#(the defence choice: undefended)
+			yield(_wait(1.0), "completed")
+			for w in _find_selection_windows(get_tree().root):
+				if is_instance_valid(w) and w.visible and w.has_method("_on_cancel_pressed"):
+					_emph_log(label + "_w2_window_open")
+					w._on_cancel_pressed()
+		#window 3: Backflip alone
+		ok = yield(_wait_window(25.0), "completed")
+		_log("EMPH %s window3 open=%s" % [label, ok])
+		if !ok:
+			var spot = get_tree().root.find_node("RevealSpotlight", true, false)
+			var wins = []
+			for w in _find_selection_windows(get_tree().root):
+				if is_instance_valid(w) and w.visible:
+					wins.append(w.name)
+			_log("EMPH %s w3 state: pass_allowed=%s optional=%s spotlight=%s waiting_click=%s windows=%s modal=%s step=%s" % [label,
+					gameData.theStack.is_player_allowed_to_pass(), gameData.theStack.is_optional_interrupt_mode(),
+					spot.is_showing() if spot else "-", spot.waiting_for_click() if spot else "-", wins, cfc.get_modal_menu(), gameData.phaseContainer.current_step])
+			yield(_ishot(label + "_w3_timeout", "창이 열리지 않음"), "completed")
+		if ok:
+			yield(_wait(0.4), "completed")
+			_emph_log(label + "_w3_one")
+			yield(_ishot(label + "_05_backflip", "백플립 (AUTO OFF: 두 장 동시, 난입 없는 카드는 그대로)"), "completed")
+			var backflip = null
+			for c in _alert()._grow_targets:
+				backflip = c
+			#a hover on one of them, then on a card that can't interrupt
+			if is_instance_valid(backflip):
+				var prev = backflip.state
+				backflip.set_state(Card.CardState.FOCUSED_IN_HAND)
+				yield(_wait(0.5), "completed")
+				_emph_log(label + "_w3_hover")
+				yield(_ishot(label + "_05b_hover", "확대된 카드 hover"), "completed")
+				if is_instance_valid(backflip):
+					backflip.set_state(prev)
+					cfc.NMAP.main.unfocus(backflip)
+				yield(_wait(0.5), "completed")
+			if is_instance_valid(backflip):
+				backflip.attempt_to_play(true)
+			yield(_wait(1.5), "completed")
+			_emph_log(label + "_w3_played")
+			yield(_ishot(label + "_06_after_play", "백플립 사용 후 (카드 이동)"), "completed")
+		yield(_wait(3.0), "completed")
+		_emph_log(label + "_end")
+	#the battle left by the game menu (as the player does)
+	cfc.NMAP.board.show_options_menu()
+	yield(_wait(0.5), "completed")
+	_game_options().on_button_pressed("MainMenuButton")
+	yield(_wait(3.0), "completed")
+	_log("EMPH main_menu alert=%s" % [_alert() != null])
+
+# ------------------------------------------------------------ defender choice (UI 4-3-5)
+
+func _front_info(card) -> String:
+	if !is_instance_valid(card) or !card.card_front:
+		return "-"
+	var f = card.card_front
+	var art = f.get_node_or_null("Art")
+	var art2 = f.get_node_or_null("Art2")
+	var progress = art2.material.get_shader_param("progress") if art2 and art2.material else -1
+	return "id=%s file=%s art_tex=%s art2_visible=%s art2_tex=%s shader_active=%s progress=%.2f material=%s processing=%s" % [card.canonical_id,
+			str(f.get("art_filename")).get_file(), art.texture.get_instance_id() if art and art.texture else 0,
+			art2.visible if art2 else "-", art2.texture.get_instance_id() if art2 and art2.texture else 0,
+			f.get("shader_active"), progress, art2.material.get_instance_id() if art2 and art2.material else 0, f.is_processing()]
+
+#a window that isn't the defender choice: the hand discard (end of the
+#player phase) gets its first card, the others are cancelled
+func _answer_other_window(tag: String, w) -> void:
+	var map = w.get("_card_dupe_map")
+	_log("DEF %s other window: %s cards=%s" % [tag, w.get("window_title"), map.size() if map else 0])
+	w.set_meta("seen_by_test", true)
+	if "discard" in str(w.get("window_title")).to_lower() and map:
+		var first = map.keys()[0]
+		var result = w.select_cards_by_name([first.canonical_name])
+		if !result.get("window_closed", false) and w.has_method("_on_ok_pressed"):
+			w._on_ok_pressed()
+		return
+	if w.has_method("_on_cancel_pressed"):
+		w._on_cancel_pressed()
+
+func _find_visible_selection():
+	for w in _find_selection_windows(get_tree().root):
+		if is_instance_valid(w) and w.visible:
+			return w
+	return null
+
+#(the game's identity of hero 1: the card in play, not the other form set aside)
+func _identity():
+	return gameData.get_identity_card(1)
+
+#information popups with OK (AUTO OFF): OK, as the player does
+func _press_info_ok() -> void:
+	for n in _all_nodes(get_tree().root):
+		var script = n.get_script()
+		if script and script.resource_path.ends_with("StackEventDisplay.gd") and n.is_visible_in_tree() 				and n.get("ok_button_initialized") and is_instance_valid(n.ok_button) and n.ok_button.visible:
+			n._on_OKButton_pressed()
+
+#until a window shows the identity (the defender choice); other windows are
+#logged and closed (cancel), as a player answering no
+func _wait_defender(tag: String, timeout: float):
+	yield(_frames(1), "completed")
+	var t0 = OS.get_ticks_msec()
+	var hero = _identity()
+	while OS.get_ticks_msec() - t0 < timeout * 1000:
+		for w in _find_selection_windows(get_tree().root):
+			if !is_instance_valid(w) or !w.visible or w.get_meta("seen_by_test", false):
+				continue
+			var map = w.get("_card_dupe_map")
+			if map and hero and map.has(hero):
+				return w
+			_answer_other_window(tag, w)
+		_press_info_ok()
+		#an interrupt the player may use (Spider-Sense): not used
+		if gameData.phaseContainer.current_step != CFConst.PHASE_STEP.PLAYER_TURN 				and gameData.theStack.is_player_allowed_to_pass() and !_find_visible_selection():
+			_pass_window()
+		yield(_frames(1), "completed")
+	return null
+
+func _defender_round(tag: String):
+	var hero = _identity()
+	_log("DEF %s before end turn: hero %s" % [tag, _front_info(hero)])
+	_pass_window()
+	var w = yield(_wait_defender(tag, 60.0), "completed")
+	if !w:
+		_log("DEF %s no defender window" % tag)
+		yield(_ishot_def(tag + "_no_window"), "completed")
+		return
+	hero = _identity()
+	var dupe = w._card_dupe_map.get(hero)
+	_log("DEF %s window '%s' hero:  %s" % [tag, w.get("window_title"), _front_info(hero)])
+	_log("DEF %s window '%s' copy:  %s same_as_cached=%s" % [tag, w.get("window_title"), _front_info(dupe), dupe == hero.get("_duplicate")])
+	yield(_wait(1.0), "completed")
+	_log("DEF %s 1s later copy:  %s" % [tag, _front_info(dupe)])
+	yield(_ishot_def(tag + "_defender_window"), "completed")
+	w.set_meta("seen_by_test", true)
+	w._on_cancel_pressed()
+	#to the next player turn
+	var t0 = OS.get_ticks_msec()
+	while OS.get_ticks_msec() - t0 < 60000:
+		for w2 in _find_selection_windows(get_tree().root):
+			if is_instance_valid(w2) and w2.visible and !w2.get_meta("seen_by_test", false):
+				_answer_other_window(tag + "_later", w2)
+		if gameData.phaseContainer.current_step == CFConst.PHASE_STEP.PLAYER_TURN and gameData.theStack.is_player_allowed_to_pass():
+			break
+		_press_info_ok()
+		yield(_wait(0.3), "completed")
+	yield(_wait(2.0), "completed")
+
+func _ishot_def(id: String):
+	yield(shot("15_defender", id, {"screen": "방어자 선택 " + id, "entry": "전투: 악당 공격",
+		"files": "src/core/SelectionWindow.gd", "state": "UI 4-3-5 조사", "notes": "", "wait": 0.5}), "completed")
+
+func _tour_defender():
+	cfc.set_setting("announce_style", "auto")
+	yield(_launch_battle(), "completed")
+	#the mulligan: kept
+	for w in _find_selection_windows(get_tree().root):
+		if is_instance_valid(w) and w.has_method("_on_cancel_pressed"):
+			w._on_cancel_pressed()
+	yield(_wait(3.0), "completed")
+	var hero = _identity()
+	_log("DEF start: %s" % _front_info(hero))
+	#round 1: Peter Parker -> Spider-Man in the turn (voluntary), the turn
+	#ended a few seconds later; the villain attacks
+	if hero.get_property("type_code") == "alter_ego":
+		hero.change_form(true)
+	_log("DEF r1 changed form: %s" % _front_info(_identity()))
+	#the copy a window takes while the picture changes (the window shows it
+	#in a grid: added to the tree as there); then let go, as a closed window
+	var early = hero.get_duplicate()
+	var holder = Control.new()
+	add_child(holder)
+	holder.add_child(early)
+	yield(_frames(2), "completed")
+	_log("DEF r1 copy during the change: copy %s / hero %s" % [_front_info(early), _front_info(hero)])
+	yield(_wait(2.0), "completed")
+	_log("DEF r1 copy 2s later: copy %s / hero %s" % [_front_info(early), _front_info(hero)])
+	#(the test's copy, made outside a window, is not left for the windows)
+	holder.queue_free()
+	hero._duplicate = null
+	#a window's copy taken while the picture changes: the change started
+	#again, the copy asked for by a real window code path at once
+	hero.change_form(false)
+	yield(_frames(1), "completed")
+	hero.change_form(false)
+	yield(_frames(1), "completed")
+	_log("DEF r1 changed again: %s" % _front_info(hero))
+	#a selection window of the game (the one the defender choice uses)
+	#opened now, while the picture changes
+	var ws = cfc.ov_utils.select_card([hero], {"selection_count": 1, "selection_type": "equal",
+			"selection_optional": true, "selection_show_cards_with_zero_value": true}, cfc.NMAP.board)
+	yield(_frames(3), "completed")
+	var win = _find_visible_selection()
+	if win and win._card_dupe_map.has(hero):
+		_log("DEF r1 window during the change: copy %s / hero %s" % [_front_info(win._card_dupe_map[hero]), _front_info(hero)])
+		yield(_ishot_def("r1_window_during_change"), "completed")
+		_log("DEF r1 window later: copy %s / hero %s" % [_front_info(win._card_dupe_map[hero]), _front_info(hero)])
+		win.set_meta("seen_by_test", true)
+		win._on_cancel_pressed()
+	else:
+		_log("DEF r1 window during the change: not opened")
+	if ws is GDScriptFunctionState and ws.is_valid():
+		yield(ws, "completed")
+	yield(_wait(2.0), "completed")
+	yield(_wait(3.0), "completed")
+	_log("DEF r1 3s after: %s" % _front_info(_identity()))
+	yield(_defender_round("r1"), "completed")
+	#round 2: same form
+	yield(_defender_round("r2"), "completed")
+	#round 3: changed twice (not voluntary: no limit) and the turn ended at
+	#once (the picture still changing)
+	hero = _identity()
+	hero.change_form(false)
+	yield(_wait(0.5), "completed")
+	hero.change_form(false)
+	_log("DEF r3 changed form x2: %s" % _front_info(_identity()))
+	yield(_defender_round("r3"), "completed")
+	#round 4: same form
+	yield(_defender_round("r4"), "completed")
+	cfc.NMAP.board.show_options_menu()
+	yield(_wait(0.5), "completed")
+	_game_options().on_button_pressed("MainMenuButton")
+	yield(_wait(3.0), "completed")
+
+func _find_selection_windows(node: Node) -> Array:
+	var found = []
+	for c in node.get_children():
+		if c is SelectionWindow:
+			found.append(c)
+		found += _find_selection_windows(c)
+	return found
+
+#a card hovered (as the mouse does) and the screen shot after `wait` seconds
+func _hover_shot(c, id: String, wait: float):
+	if !is_instance_valid(c):
+		yield(_frames(1), "completed")
+		return
+	var prev = c.state
+	c.set_state(Card.CardState.FOCUSED_IN_HAND if prev == Card.CardState.IN_HAND else Card.CardState.FOCUSED_ON_BOARD)
+	yield(shot("13_card_pictures", id, {"screen": "전투 카드 확대 " + id, "entry": "카드에 마우스",
+		"files": "src/core/ViewportCardFocus.gd", "state": "UI 4-3-5b 검증", "notes": "", "wait": wait}), "completed")
+	if is_instance_valid(c):
+		c.set_state(prev)
+		cfc.NMAP.main.unfocus(c)
+	yield(_frames(2), "completed")
 
 # ------------------------------------------------------------ index and contact sheets
 

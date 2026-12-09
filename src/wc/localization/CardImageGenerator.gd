@@ -454,7 +454,11 @@ func verify_card(card_id: String) -> Dictionary:
 # are the same (LocalizedCardImages.approval_state())
 #
 #{card_id, status (APPROVED / ALREADY_APPROVED / NOT_APPROVED), reason}
-func approve_cards(ids: Array, target_root: String) -> Array:
+#migrate_legacy (UI 4-3-5a): the cards of ENABLED_CARDS (LEGACY) get a
+#hash approval too, after review, like any other card (status MIGRATED).
+#ENABLED_CARDS still decides while they are in it; the record makes them
+#stay approved (for these inputs only) once removed from it
+func approve_cards(ids: Array, target_root: String, migrate_legacy := false) -> Array:
 	var path = target_root + Layout.APPROVAL_FILE
 	var data = _read_approvals(path)
 	var results = []
@@ -462,9 +466,13 @@ func approve_cards(ids: Array, target_root: String) -> Array:
 		var e = _manifest["cards"].get(id, {})
 		var r = {"card_id": id}
 		var state = Images.approval_state(id)
-		if state["status"] == Images.APPROVAL_LEGACY:
+		var legacy = state["status"] == Images.APPROVAL_LEGACY
+		if legacy and !migrate_legacy:
 			r["status"] = "ALREADY_APPROVED"
-			r["reason"] = "in ENABLED_CARDS (legacy approval)"
+			r["reason"] = "in ENABLED_CARDS (legacy approval; --migrate-legacy records its hashes)"
+		elif legacy and data["approved"].has(id) and data["approved"][id].get("input_hash", "") == e.get("input_hash", "") 				and Images.approval_changes(id, data["approved"][id], Images.input_hashes(id), Images._file_md5(cfc.get_img_filename(id)), int(e.get("scale", 1))).empty():
+			r["status"] = "ALREADY_APPROVED"
+			r["reason"] = "in ENABLED_CARDS, hashes already recorded for these inputs"
 		elif state["status"] == Images.APPROVAL_OK and data["approved"].has(id) and data["approved"][id].get("input_hash", "") == e.get("input_hash", ""):
 			r["status"] = "ALREADY_APPROVED"
 			r["reason"] = "approved for these inputs"
@@ -479,12 +487,12 @@ func approve_cards(ids: Array, target_root: String) -> Array:
 					"source_md5": e.get("source_md5", ""), "scale": int(e.get("scale", 1)),
 					"renderer_version": int(e.get("renderer_version", Images.RENDERER_VERSION)),
 					"at": _now(), "image": e.get("output", "")}
-			r["status"] = "APPROVED"
-			r["reason"] = ""
+			r["status"] = "MIGRATED" if legacy else "APPROVED"
+			r["reason"] = "hashes recorded; ENABLED_CARDS still decides until the card is removed from it" if legacy else ""
 		results.append(r)
 	if !_write_approvals(path, data):
 		for r in results:
-			if r["status"] == "APPROVED":
+			if r["status"] in ["APPROVED", "MIGRATED"]:
 				r["status"] = "NOT_APPROVED"
 				r["reason"] = "can't write " + path
 	return results
@@ -497,7 +505,11 @@ func unapprove_cards(ids: Array, target_root: String) -> Array:
 	var data = _read_approvals(path)
 	var results = []
 	for id in ids:
-		if id in Layout.ENABLED_CARDS:
+		if id in Layout.ENABLED_CARDS and data["approved"].has(id):
+			#a record of --migrate-legacy: removed; ENABLED_CARDS still applies
+			data["approved"].erase(id)
+			results.append({"card_id": id, "status": "UNAPPROVED", "reason": "migration record removed; still in ENABLED_CARDS (KoreanCardLayout.gd)"})
+		elif id in Layout.ENABLED_CARDS:
 			results.append({"card_id": id, "status": "LEGACY", "reason": "in ENABLED_CARDS (KoreanCardLayout.gd), not in the approval file"})
 		elif data["approved"].has(id):
 			data["approved"].erase(id)
@@ -527,6 +539,13 @@ func review_card(card_id: String) -> Dictionary:
 	if state["status"] == Images.APPROVAL_LEGACY:
 		r["status"] = "LEGACY"
 		r["reason"] = "ENABLED_CARDS; image " + verify_card(card_id)["status"]
+		#UI 4-3-5a: the state the card would have without ENABLED_CARDS
+		#(LEGACY migration): from its record in the approval file, if any
+		if typeof(approval) == TYPE_DICTIONARY and approval:
+			var changed = Images.approval_changes(card_id, approval, Images.input_hashes(card_id), Images._file_md5(cfc.get_img_filename(card_id)), int(e.get("scale", 1)))
+			r["without_legacy"] = "REVIEW_NEEDED " + str(changed) if changed else "APPROVED"
+		else:
+			r["without_legacy"] = "NOT_APPROVED (no hashes recorded: --approve --migrate-legacy after review)"
 	elif state["status"] == Images.APPROVAL_OK:
 		r["status"] = "APPROVED"
 		r["reason"] = "image " + verify_card(card_id)["status"]

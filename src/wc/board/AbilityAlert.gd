@@ -25,6 +25,18 @@
 # (interrupting_hero_id); a card that isn't shown here (another field, a
 # hidden hand) gets nothing, and the icons follow the cards on the screen.
 #
+# The cards with a chance to use in the stack's optional window (the "!" of
+# get_allowed_interrupting_cards() below, interrupt or response) are also
+# drawn bigger (UI 4-3-5): EMPHASIS_SCALE, growing and shrinking back over
+# EMPHASIS_TIME, drawn over their neighbours. Display only: the card's
+# Control (its picture, health, tokens, icons) is scaled around its centre;
+# the card itself (its place in the hand or on the board, its scale, its
+# click area) doesn't change, so nothing is laid out again and no click is
+# taken from a neighbour. Hovered, the card is never bigger than the larger of
+# the two (EMPHASIS_SCALE, the hover's own growth). A response choosing its
+# target (_response_choice: already used, its arrow drawn from the card) gets
+# its "!" but isn't drawn bigger.
+#
 # Created by the NotificationLayer.
 #(no class_name: loaded with preload(), keeps project.godot unchanged)
 extends Node2D
@@ -47,6 +59,13 @@ const SPIKE_JITTER := [1.0, 0.86, 1.1, 0.92, 1.04, 0.84, 1.12, 0.9, 1.0, 0.88, 1
 const FORCED_TIME := 0.7
 const FORCED_GROW := 0.6
 
+#UI 4-3-5: the cards of the optional window drawn bigger (see above)
+const EMPHASIS_SCALE := 1.20
+#seconds to grow from 1 to EMPHASIS_SCALE (and back)
+const EMPHASIS_TIME := 0.18
+#drawn this much over the cards around (z_index, over the card's own)
+const EMPHASIS_Z := 5
+
 const KIND_INTERRUPT := "interrupt"
 const KIND_RESPONSE := "response"
 
@@ -56,9 +75,16 @@ var _shown := {}
 #[{card, time}] forced abilities firing
 var _forced := []
 var _stack_hooked = null
+#the cards of the optional window shown now (drawn bigger), and every card
+#drawn bigger or going back: {card: {factor, rest, z_base, z_set}}
+var _grow_targets := {}
+var _emphasis := {}
 
 func _init():
 	name = "AbilityAlert"
+	#after the cards' own state machines (their _process sets their z_index
+	#every frame): the emphasis is put on top of what they set
+	process_priority = 900
 	#windows pause the game: it must still see them open (and hide its
 	#icons), not keep its last picture
 	pause_mode = Node.PAUSE_MODE_PROCESS
@@ -67,6 +93,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_hook_stack()
 	_shown = _usable_now()
+	_update_emphasis(delta)
 	for f in _forced.duplicate():
 		f["time"] += delta
 		if f["time"] >= FORCED_TIME or !is_instance_valid(f["card"]):
@@ -78,6 +105,7 @@ func _process(delta: float) -> void:
 #
 func _usable_now() -> Dictionary:
 	var out = {}
+	_grow_targets = {}
 	if !gameData.is_game_started() or !is_instance_valid(gameData.theStack):
 		return out
 	var stack = gameData.theStack
@@ -104,6 +132,7 @@ func _usable_now() -> Dictionary:
 		var kind = ability_kind(card)
 		if kind:
 			out[card] = kind
+			_grow_targets[card] = true
 	return out
 
 #a response the engine offers as its own choice (UI 3-9): a triggered
@@ -168,6 +197,80 @@ static func ability_kind(card) -> String:
 	return KIND_INTERRUPT
 
 #
+# the cards of the window drawn bigger (UI 4-3-5)
+#
+#(the card's resting states: in hand, on the board, moved aside; hovered)
+const _REST_STATES := [0, 3, 4, 7]
+const _HOVER_STATES := [1, 8]
+
+func _update_emphasis(delta: float) -> void:
+	for card in _grow_targets:
+		if !_emphasis.has(card):
+			_emphasis[card] = {"factor": 1.0, "rest": null, "z_base": 0, "z_set": null}
+	var rate = (EMPHASIS_SCALE - 1.0) / max(EMPHASIS_TIME, 0.001)
+	for card in _emphasis.keys():
+		if !is_instance_valid(card):
+			_emphasis.erase(card)
+			continue
+		var e = _emphasis[card]
+		var control = card.get_node_or_null("Control")
+		if !control:
+			_emphasis.erase(card)
+			continue
+		var state = card.get("state")
+		if state in _REST_STATES:
+			e["rest"] = card.scale
+		var wanted = 1.0
+		if _grow_targets.has(card):
+			if state in _REST_STATES:
+				wanted = EMPHASIS_SCALE
+			elif state in _HOVER_STATES:
+				#hovered: the hover's own growth counts (the hand's is 1.15)
+				var grown = CFConst.HAND_FOCUS_SCALE if state == 1 else 1.0
+				if e["rest"] and e["rest"].x > 0.0:
+					grown = card.scale.x / e["rest"].x
+				wanted = max(1.0, EMPHASIS_SCALE / max(grown, 0.001))
+		var factor = move_toward(e["factor"], wanted, rate * delta)
+		if state in _HOVER_STATES:
+			factor = min(factor, wanted)
+		e["factor"] = factor
+		#(always set from 1, never multiplied: no 1.2, 1.44...)
+		control.rect_scale = Vector2(factor, factor)
+		if factor > 1.0 and state in _REST_STATES:
+			#(the card's state machine sets its z_index every frame; where it
+			#doesn't, the value set here is recognised and not raised again)
+			if e["z_set"] == null or card.z_index != e["z_set"]:
+				e["z_base"] = card.z_index
+			e["z_set"] = e["z_base"] + EMPHASIS_Z
+			card.z_index = e["z_set"]
+		else:
+			_restore_z(card, e)
+		if factor <= 1.0 and !_grow_targets.has(card):
+			control.rect_scale = Vector2(1, 1)
+			_emphasis.erase(card)
+
+func _restore_z(card, e: Dictionary) -> void:
+	if e["z_set"] != null and card.z_index == e["z_set"]:
+		card.z_index = e["z_base"]
+	e["z_set"] = null
+
+#this card's display growth now (1: none)
+func emphasis_of(card) -> float:
+	return _emphasis[card]["factor"] if _emphasis.has(card) else 1.0
+
+#(the board left, the battle over: every card back to its size)
+func _exit_tree() -> void:
+	for card in _emphasis:
+		if !is_instance_valid(card):
+			continue
+		var control = card.get_node_or_null("Control")
+		if control:
+			control.rect_scale = Vector2(1, 1)
+		_restore_z(card, _emphasis[card])
+	_emphasis.clear()
+	_grow_targets.clear()
+
+#
 # forced abilities firing
 #
 func _hook_stack() -> void:
@@ -204,7 +307,10 @@ static func _corner(card) -> Array:
 		return []
 	var xform = card.get_global_transform_with_canvas()
 	var size = control.rect_size
-	var corner = xform.xform(Vector2(size.x, 0))
+	#(the card drawn bigger, around its centre: the "!" stays on its corner,
+	#at its usual size)
+	var pivot = control.rect_pivot_offset
+	var corner = xform.xform(pivot + (Vector2(size.x, 0) - pivot) * control.rect_scale)
 	var width = (xform.xform(Vector2(size.x, 0)) - xform.xform(Vector2())).length()
 	return [corner, width]
 

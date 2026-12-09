@@ -103,10 +103,10 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
   예: Skill → 기술, Technique → 과학(사용자 확정), Tactic → 전술(제안 상태 유지).
 - 개별 예외: `Hero for Hire` → **용병 히어로** (사용자 확정).
 - 다음은 이 원칙의 대상이 아니며, 각자의 기존 정책을 따릅니다. 팀·조직 이름이라는 이유로 일괄 변경하지 않습니다.
-  - 지명: Asgard, Wakanda, Genosha 등
+  - 지명: Asgard, Wakanda, Genosha 등 (Wakanda는 예외로 "와칸다": 0-8절)
   - 종족: Kree, Skrull, Inhuman 등
   - 일반 직업·역할: Mercenary, Assassin, Overseer 등
-  - 카드 제목: 예를 들어 01091 "어벤저스 맨션"은 카드 제목 정책에 따름
+  - 카드 제목: 예를 들어 01091 "Avengers 맨션"은 카드 제목 정책에 따름 (UI 4-3-5a: 팀 이름 Avengers는 영어, "맨션"만 번역)
 - 새로 나오는 팀·조직 이름은 이 원칙에 해당하는지 하나씩 확인한 뒤 CSV에 "사용자 확정" 또는 "검토 필요"로 기록합니다.
 - **특성 번역값의 마침표:** 특성 번역값에는 원문 표기를 그대로 넣습니다(`S.H.I.E.L.D.`, `A.I.M.`).
   오버레이는 특성마다 뒤에 "."를 붙이지만, 이미 마침표로 끝나는 값에는 붙이지 않습니다(`KoreanCardOverlay._get_texts()`, 2026-11-30 수정).
@@ -155,6 +155,24 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
 7. 예외: 효과 텍스트가 없고 플레이버만 있는 카드(예: 01094 Rhino I)는 플레이버를 생략하면 본문 상자를 처리하지 않아
    영어 플레이버가 그대로 보입니다. 이런 카드는 플레이버를 번역하는 것을 권장합니다.
 8. 01027 Focused Rage: 인쇄된 플레이버가 원본 데이터에 없는 경우이며, 필수 수정 대상이 아닙니다. 이미 넣은 번역 플레이버는 3번에 따라 유지합니다.
+
+### 0-8. 기본 세트 최종 보완 결정 (2026-12-09 사용자 확정, UI 4-3-5a 후속)
+
+1. **Wakanda → 와칸다, Wakanda Forever! → 와칸다 포에버!** 고유 지명 영어 유지 원칙의 예외입니다.
+   카드 제목, 특성(`TRAIT_WAKANDA`), 효과 본문, 플레이버, UI 목록 등 한국어 표시 전체에 적용합니다.
+   영어 원본 데이터와 카드 ID는 바꾸지 않습니다. (Kree, Avengers 맨션 등 다른 고유명사는 L절 그대로)
+2. **Black Panther**는 영어 원문 유지. 줄바꿈으로 "Black"과 "Panther"가 갈라지지 않도록, 본문 `[[Black Panther]]`의
+   공백은 줄바꿈 없는 공백(U+00A0)으로 씁니다(01043a~d). 오버레이는 이 공백에서 줄을 바꾸지 않고 보통 공백으로 그립니다.
+3. **플레이버 생략 허용 (모든 카드, 사용자 추가 승인 불필요):** 플레이버가 규칙 본문 글자 크기 감소, 잘림·겹침,
+   불필요하게 넓은 덮개, 일러스트 손상, 가독성 저하를 일으키면 생략할 수 있습니다.
+   - 우선순위: **규칙 정확성 > 가독성 > 원본 디자인 보존 > 플레이버**
+   - 생략은 카드 이미지에서만: `card_data_ko.json` 항목에 `"card_flavor_omitted": "<사유>"`를 넣고 `flavor`는 남겨 둡니다
+     (주요 음모 플레이버는 시나리오 설명 등 다른 화면에서 쓰임). 영어 원본 데이터는 지우지 않습니다.
+   - 생략한 카드 ID와 사유는 이 항목과 `docs/localization/pack_status_ko.json`(`flavor_omitted`)에 기록합니다.
+   - 실제 규칙·효과를 설명하는 문장(구성, 게임 준비, 공개 시 효과 등)은 플레이버가 아니므로 생략하지 않습니다.
+4. **01043a~d 와칸다 포에버! 괄호 설명 생략 (이 카드에 한정한 사용자 지정 예외):**
+   "(Resolving each ability is a step in this sequence.)"의 한국어 "(각 능력의 처리는 이 시퀀스의 한 스텝입니다.)"를
+   한국어 카드 본문에서 뺍니다. 실제 효과 처리 순서와 엔진 동작은 바꾸지 않습니다. 01046~01049의 "시퀀스의 마지막 스텝" 문구는 그대로입니다.
 
 ### 0-7. 대량 한글화 전 최종 확정 (2026-12-09 사용자 확정, UI 4-3-4b)
 
@@ -280,7 +298,7 @@ Steady(불굴)와 Stalwart(확고함)는 서로 다른 키워드라 구분합니
 | 특성 `New` (49033 Surge, 49034 Anole, 49035 Bling!, 49036 Indra) | 네 장 모두 특성이 `New. X-Men.`이고 본문은 `Linked (New Recruits)`. New X-Men 계열 학생들 | 팀 이름(New X-Men)의 일부로 보고 **영어 유지**할지, "신입" 같은 일반어로 옮길지 사용자 결정 필요. 결정 전에는 번역하지 않음 |
 | 특성 Enhanced, Finished, Cyberpath, Unmasked, Desperate, Ringing, Unleashed, High | 번역은 확정(E). 이 특성이 붙은 카드는 로컬 카드 데이터(`Sets/`)에 없음 | 해당 팩 카드가 들어오면 실제 문맥에서 번역이 맞는지 확인 |
 | UI 키 `Expert (only interruptions)` | 코드 확인(`Announcer.gd`): expert 단계는 스택 알림 창을 모두 끄고, 엔진이 플레이어에게 **반응·난입 사용 기회를 묻는 창**만 남김. 카드 키워드 Interrupt(난입)만 뜻하는 것이 아님 | 승인된 "숙련 (난입만)"은 반응 기회도 포함한다는 점이 드러나지 않음. 대안 예: "숙련 (사용 기회만)", "숙련 (선택 요청만)". UI 4-3-6 반영 전에 사용자 확인 필요 |
-| 01091 "어벤저스 맨션", UI `1 Damage on Avengers Tower` "어벤저스 타워" | D절 22번 미해결 항목 | 장소(지명) 영어 유지 원칙과 지원 카드 제목 한국어 정책이 충돌. 개별 결정 필요 |
+| 01091 "어벤저스 맨션", UI `1 Damage on Avengers Tower` "어벤저스 타워" | D절 22번 미해결 항목 | **UI 4-3-5a에서 처리:** "Avengers 맨션", "Avengers 타워에 피해 1" (L절) |
 | 21130 Mind Stone 플레이버 | 인쇄된 플레이버가 카드 데이터에 없음 | 번역 시 이미지에서 읽어 한국어 항목에 넣을지 결정(넣지 않으면 영어 플레이버는 가려지고 한국어 플레이버는 그리지 않음) |
 
 #### I. UI 키 정정 (UI 4-3-6에서 반영, 이번에는 기록만)
@@ -384,7 +402,7 @@ Peril 위험천만, Linked 연결, Piercing 관통, Ranged 원거리. 아래 표
 - 인물 이름 뒤의 조사는 영어 이름의 발음에 맞춥니다: Black Cat**을**, Daredevil**이**, Aunt May**를**, Spider-Man**이**, Rhino**가**.
 - 카드의 한국어 `Name`이 영어 이름(또는 부제를 뺀 이름)과 같으면, 오버레이는 인쇄된 원래 제목을 그대로 둡니다(`KoreanCardOverlay.compute_plan()`).
   인물 카드는 `Name`에 영어 이름을 그대로 넣습니다.
-- 인물 이름이 아닌 일반 카드 제목은 한국어로 번역합니다. 예: 01004 강화된 거미 감각, 01063 심문실, 01091 어벤저스 맨션.
+- 인물 이름이 아닌 일반 카드 제목은 한국어로 번역합니다. 예: 01004 강화된 거미 감각, 01063 심문실, 01091 Avengers 맨션.
 - 조우 카드(악당, 하수인, 배신, 부착물, 음모, 의무)의 제목은 템플릿 정책상 인쇄된 영어를 그대로 둡니다.
   본문에서 다른 카드를 가리킬 때도 영어 카드 이름을 씁니다. 예: 01099 "Charge를 버립니다", 01165 "Eviction Notice를".
 - 인물 이름 특성(예: Black Panther)도 영어로 둡니다. 01040b 본문 `[[Black Panther]]`가 기준입니다.
@@ -482,7 +500,7 @@ Peril 위험천만, Linked 연결, Piercing 관통, Ranged 원거리. 아래 표
 | 19 | Hydra (UI) | Hydra | 해결 | csv `Hydra Attack` ("Hydra의 공격") |
 | 20 | Avenger (특성) | Avenger | 해결 | csv `TRAIT_AVENGER` ("어벤저" → "Avenger") |
 | 21 | 팀 이름 UI 문구 | Black Order, Marauder (23개 확정에 포함) | 해결 | csv `Black Order Attack`, `Each Marauder Minion Activates`, `Fetch Marauder`, `Put Marauder in play` |
-| 22 | 팀 이름이 들어간 카드 제목·장소 이름 | 카드 제목 정책 / 고유명사 참조 정책으로 따로 판단 | **미해결(검토 필요)** | 카드 01091 제목·본문 "어벤저스 맨션" / csv `1 Damage on Avengers Tower` "어벤저스 타워" |
+| 22 | 팀 이름이 들어간 카드 제목·장소 이름 | 카드 제목 정책 / 고유명사 참조 정책으로 따로 판단 | **처리(UI 4-3-5a, L절)** | 카드 01091 제목·본문 "Avengers 맨션" / csv `1 Damage on Avengers Tower` "Avengers 타워에 피해 1" |
 
 인물 이름을 한글로 번역한 카드 데이터는 없습니다. 능력 유형은 모든 카드가 A-1의 확정 표기를 따릅니다(`card_data_ko.json`과 `CardTemplate.gd`가 일치).
 
@@ -495,7 +513,7 @@ Peril 위험천만, Linked 연결, Piercing 관통, Ranged 원거리. 아래 표
 - 현재 `translation.ko.csv`에 있는 특성 28개:
   - 사용자 확정 5개(파일도 확정 표기): 기술(Skill), 용병 히어로(Hero for Hire), S.H.I.E.L.D.(S.H.I.E.L.D.), Hydra(Hydra), Avenger(Avenger)
   - 검토 필요 23개: 공중(Aerial), 공격(Attack), 초능력(Superpower), 방어(Defense), 저지(Thwart), 스파이(Spy),
-    장소(Location), 아이템(Item), 테크(Tech), 천재(Genius), 군인(Soldier), 감마(Gamma), 변호사(Attorney), 와칸다(Wakanda, 지명), 왕(King),
+    장소(Location), 아이템(Item), 테크(Tech), 천재(Genius), 군인(Soldier), 감마(Gamma), 변호사(Attorney), 와칸다(Wakanda, 지명 — 0-8절 예외), 왕(King),
     난폭자(Brute), 범죄자(Criminal), 갑옷(Armor), 무기(Weapon), 정예(Elite), 페르소나(Persona), 상태(Condition), 수호자(Defender)
 - 미번역 특성: 기본 게임 **171개, 1202면**. 전체 목록과 제안은 [missing_traits_ko.csv](missing_traits_ko.csv)에 있습니다.
   - 상태별 개수: 사용자 확정 29개(팀·조직 28개 + 과학), 제안 80개, 검토 필요 61개, 정책상 영어 유지 1개(Black Panther)
@@ -622,7 +640,7 @@ She-Hulk 기본 덱부터 모든 영웅·시나리오 한국어화에 적용합�
 CSV의 상태 열(제안 / 정책상 영어 유지)은 바꾸지 않았고 "현재 한국어 번역" 열과 비고만 갱신했습니다.
 
 검토가 필요한 명칭 (임의로 확정하지 않음):
-- **Wakanda / 와칸다:** 지명이라 기존 표기(특성 "와칸다", 01040a·01156 플레이버)를 따름. "와칸다 포에버!"는 카드 제목이라 한국어 음차
+- **Wakanda / 와칸다:** "와칸다"(0-8절 사용자 확정 예외). UI 4-3-5a에서 한때 "Wakanda"로 바꿨다가 사용자 결정으로 되돌림
 - **The Golden City / 황금 도시:** Wakanda의 수도를 가리키는 고유명사이지만 장소 카드 제목이라 한국어로 번역. 영어 유지 여부 검토 필요
 - **Vibranium / 비브라늄:** 물질 이름. 일반 카드 제목 정책으로 음차
 - **Bashenga, Power Man:** 플레이버 속 인물 이름이라 영어 유지
@@ -657,13 +675,13 @@ CSV의 상태 열(제안 / 정책상 영어 유지)은 바꾸지 않았고 "현�
 | Give to the Carol Danvers player. | Carol Danvers 플레이어에게 줍니다. | 01175 | 기존 의무 카드와 같은 형식 |
 | 카드 제목 | 위기 차단, 광자 폭발, 에너지 흡수, Alpha Flight 스테이션, Captain Marvel의 헬멧, 우주 비행, 에너지 채널, 준비 태세, 선두 지휘, 지원 요청, 통솔의 힘, 트리스켈리온, 사기 고양 | | 인물 카드(Spider-Woman, Hawkeye, Maria Hill, Vision)는 영어. 조우 카드는 영어 |
 
-특성 (`translation.ko.csv`에 추가한 2개): Kree → 크리(종족, CSV 상태 "검토 필요" 그대로), Android → 안드로이드(CSV 상태 "제안" 그대로).
+특성 (`translation.ko.csv`에 추가한 2개): Kree → 크리(종족, CSV 상태 "검토 필요" 그대로; UI 4-3-5a에서 "Kree"로 변경, L절), Android → 안드로이드(CSV 상태 "제안" 그대로).
 
 검토가 필요한 명칭 (임의로 확정하지 않음):
 - **Alpha Flight 스테이션:** Alpha Flight는 팀 이름이라 0-5절에 따라 영어, "Station"만 번역("Stark 타워"와 같은 방식)
 - **트리스켈리온 (The Triskelion):** S.H.I.E.L.D. 본부 건물의 고유명사. 장소 카드 제목이라 음차(용어집에 선례 없음)
 - **Captain Marvel의 헬멧:** 인물 이름 + 일반 명사
-- **크리 (Kree):** 종족 이름이라 0-5절 대상이 아님. 특성과 플레이버(01176, 01179) 모두 "크리"로 통일
+- **Kree:** ~~크리~~ → UI 4-3-5a에서 영어 "Kree"로 변경(L절). 특성과 플레이버(01176, 01179) 모두
 - **사기 고양 (Inspired), 선두 지휘 (Lead from the Front), 준비 태세 (Get Ready), 지원 요청 (Make the Call):** 의역한 카드 제목
 
 인쇄된 카드와 원본 데이터가 다른 곳 (인쇄 기준):
@@ -679,3 +697,77 @@ CSV의 상태 열(제안 / 정책상 영어 유지)은 바꾸지 않았고 "현�
 카드 표시 방식 보완 (2026-11-30):
 - 이벤트 카드: 오른쪽 아래 히어로 아이콘(Captain Marvel의 가는 별 무늬, x 256+, y 363+)이 본문으로 잡혀 PARTIAL이 되던 문제 → `keep_out` 추가.
   그 결과 기존 01023, 01025는 아이콘 옆 줄이 좁아져 14pt 6줄로 다시 배치됨(잘림 없음, 비교 이미지로 확인)
+
+## L. 기본 세트 전체 번역 (UI 4-3-5a, 2026-12-09)
+
+기본 세트(core) 210면 전체가 `card_data_ko.json`에 들어 있습니다 (기존 151면 + 신규 59면).
+
+### 변경한 기존 용어 (작업 지시서 §4 권장값 반영)
+
+| 원문 | 이전 | 현재 | 위치 |
+|---|---|---|---|
+| Wakanda (지명·특성) | 와칸다 | ~~Wakanda~~ → **와칸다** (UI 4-3-5a 후속, 0-8절 사용자 확정) | 특성 `TRAIT_WAKANDA`, 01040a·01156·01042·01045 플레이버, 01043a~d 제목 "와칸다 포에버!", 01046~01049 본문 |
+| Kree (종족·특성) | 크리 | Kree | 특성 `TRAIT_KREE`, 01176·01179 플레이버 |
+| Avengers Mansion | 어벤저스 맨션 | Avengers 맨션 | 01091 제목·본문 |
+| Avengers Tower (UI) | 어벤저스 타워 | Avengers 타워 | UI `1 Damage on Avengers Tower` → "Avengers 타워에 피해 1" |
+| Guard | 호위 (01101 한 곳) | 경호 | 01101 (확정 용어로 통일) |
+
+### 새로 쓴 용어 (신규 59면)
+
+| 원문 | 번역 | 상태 | 비고 |
+|---|---|---|---|
+| first player | 첫 번째 플레이어 | 제안 | |
+| base scheme / attack / hit points | 기본 음모 수치 / 기본 공격 수치 / 기본 체력 | 제안 | Ultron Drones 환경 카드 |
+| Drone (특성) | 드론 | 제안 | CSV `TRAIT_DRONE` |
+| Cyborg (특성) | 사이보그 | 제안 | CSV `TRAIT_CYBORG` |
+| Masters of Evil (특성) | Masters of Evil | 팀 이름(0-5절) | CSV `TRAIT_MASTERS_OF_EVIL` |
+| Environment (카드 유형) | 환경 | 제안 | CSV `Environment` |
+| first step of the villain phase | 악당 페이즈 첫 번째 스텝 | 제안 | sequence/step 기존 음차 따름 |
+| facedown ... as a [[Drone]] minion | 뒷면으로, ... 교전 중인 [[드론]] 하수인으로 게임에 들입니다 | 제안 | |
+
+### 기록만 (이번에 바꾸지 않음)
+- 특성 `New` (New X-Men): 팀 이름의 일부로 보고 **영어 "New" 유지** 권장. 해당 팩 작업 때 CSV에 반영.
+- UI `Expert (only interruptions)`: UI 4-3-6에서 "숙련 (반응·난입 확인만)" 검토. 현재 CSV 값 "숙련 (끼어들기만)"은 그대로.
+
+### 인쇄된 카드와 데이터가 다른 곳 (번역은 인쇄 기준, 데이터는 수정하지 않음)
+- 01137a 데이터 "Advanced" 오타 / 01117a·01139b 마침표 누락 / 01140 "it's owners" / 01152 "take" — 뜻에 영향 없음
+- 01136 (Ultron III): 인쇄 "Shuffle the encounter deck.", 데이터 "Then shuffle the encounter deck." — 뜻은 같음(번역 "조우 덱을 섞습니다."). **단, 게임 효과 스크립트(`Sets/SetScripts_core.json` "Ultron - 3" reveal, `deal_encounter` tutor)는 조우 덱을 섞지 않음** → 엔진 구현 누락, 수정하지 않고 보고(M절)
+- 01144a~c: 데이터 "the deck", 인쇄 "your deck" → 인쇄 기준 "당신의 덱"
+- 01193: 인쇄 플레이버 끝에 "!"
+- **01144:** 원인과 처리는 M절 (UI 4-3-5a 후속에서 해결: 이미지 인쇄본 기준으로 표시)
+- 02007·02008 (Risky Business, 다른 팩): 인쇄에 부스트 구분선이 있으나 데이터에 없음 (레이아웃 회귀 검사 중 발견)
+
+## M. 기본 세트 최종 보완 (UI 4-3-5a 후속, 2026-12-09)
+
+### 플레이버를 카드 이미지에서 생략한 카드 (0-8절 3번)
+
+| 카드 | 이름 | 사유 |
+|---|---|---|
+| 01116a | Underground Distribution (1A) | 주요 음모 본문 덮개가 원본 그림을 가리고 규칙 본문 글자가 작아짐(12.5 → 13pt, 11 → 10줄) |
+| 01117a | Secret Rendezvous (2A) | 같은 사유(10 → 6줄) |
+| 01137a | The Crimson Cowl (1A) | 같은 사유(12.5 → 14pt) |
+| 01138a | Assault on NORAD (2A) | 같은 사유(10 → 5줄) |
+| 01139a | Countdown to Oblivion (3A) | 같은 사유(8 → 5줄) |
+
+한국어 `flavor`는 데이터에 남아 있어 시나리오 설명(`ScenarioDeckData.get_description()`)에는 계속 한국어로 나옵니다.
+
+### 01144 Android Efficiency — 원인과 처리
+
+- **원인: 중복 카드 데이터(통합 항목) + 그 항목에 연결된 다른 인쇄본 이미지.** 01144는 MarvelCDB의 "Android Efficiency 전체" 항목
+  (`quantity` 3, 부스트 문구 없음, `boost_star` false, 스크립트 없음)이고, 실제 인쇄본 세 장은 01144a(에너지)·01144b(정신)·01144c(물리)로
+  따로 있습니다(각 `quantity` 1, 부스트 있음, 스크립트 있음). 01144의 이미지(`Sets/_cdb_patches.json` → wololo 01144.png)는 01144a 인쇄본이라
+  부스트 구분선이 있고, 생성기는 "데이터 0줄 / 이미지 1줄"로 맞지 않아 거부했습니다(생성기 판정은 정상).
+- **게임 영향 없음:** 조우 덱을 만들 때 `ScenarioDeckData.get_encounter_deck()`가 같은 `set_position`(14)의 01144를 01144a로 대체하고
+  (주석 "conflict e.g. android efficiency"), 01144b·01144c(15, 16)는 따로 들어갑니다 → 게임에는 01144a~c 한 장씩 3장. 01144는 덱에 들어가지 않습니다
+  (격리 프로필 확인: Ultron 세트 목록에는 01144 ×3과 01144a~c가 모두 있으나 덱 구성 단계에서 정리됨). 엔진·데이터는 바꾸지 않았습니다.
+- **표시만 수정:** `Lang/card_print_differences.json`에 01144 `printed_text_of: "01144a"`를 기록하고, 오버레이의 부스트·구분선 검사가 이 경우
+  01144a의 영어 본문과 비교하게 했습니다. 01144 한국어 본문은 01144a와 같게(에너지 부스트 포함) 넣었습니다 → 생성 성공, 이미지가 01144a와 같음.
+
+### 인쇄본과 게임 데이터·동작 비교
+
+| 카드 | 인쇄 / 데이터 | 게임 동작 (스크립트) | 처리 |
+|---|---|---|---|
+| 01136 Ultron (III) | 둘 다 조우 덱 섞기 있음 ("Then" 유무만 다름) | 공개 시 Ultron's Imperative를 찾아 공개만 하고 **섞지 않음** | 번역은 인쇄 기준. 엔진 수정 없음, 보고 |
+| 01144a~c | 데이터 "the deck", 인쇄 "your deck" | `deck_current_hero_target`(그 플레이어의 덱) → 인쇄와 같음 | 번역 "당신의 덱" 유지 |
+| 01137a / 01117a / 01139b / 01140 / 01152 | 오타·문장부호만 다름 | 영향 없음 | 없음 |
+| 01193 | 인쇄 플레이버 "!" | 영향 없음 | 없음 |

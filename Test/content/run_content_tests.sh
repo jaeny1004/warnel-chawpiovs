@@ -10,7 +10,7 @@
 #   unit | team | deck | collection | all (= these four)
 #   settings | settings_restart (right after settings: the same files)
 #   ingame (starts a battle) | deck_return (team selection <-> deck editor)
-#   shots_player | shots_dev | shots_ingame (WC_CONTENT_SHOTS needed)
+#   shots_player | shots_dev | shots_ingame | shots_cards | shots_interrupt | shots_defender (WC_CONTENT_SHOTS needed)
 #
 # Environment:
 #   GODOT               the Godot 3.5.x binary (default: godot)
@@ -114,7 +114,7 @@ modes=("$@")
 for m in "${modes[@]}"; do
 	case "$m" in
 		all) for a in unit team deck collection; do run_mode "$a" || status=1; done ;;
-		unit|team|deck|collection|settings|settings_restart|ingame|deck_return|shots_player|shots_dev|shots_ingame) run_mode "$m" || status=1 ;;
+		unit|team|deck|collection|settings|settings_restart|ingame|deck_return|shots_player|shots_dev|shots_ingame|shots_cards|shots_interrupt|shots_defender) run_mode "$m" || status=1 ;;
 		*) echo "unknown mode $m"; status=2 ;;
 	esac
 done

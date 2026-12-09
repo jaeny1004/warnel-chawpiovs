@@ -25,66 +25,12 @@ const MAX_ASPECT_DIFFERENCE := 0.02
 #- "allowlist": only the cards of ENABLED_CARDS (current, verified cards)
 #- "auto": every card with Korean data and a template (not enabled yet)
 const ROLLOUT_MODE := "allowlist"
-const ENABLED_CARDS := ["01005", "01003", "01060", "01061", "01087", "01084", "01091", "01008", "01002", "01092", "01007",
-		#core set identities (both sides): Spider-Man, Captain Marvel, She-Hulk,
-		#Iron Man, Black Panther
-		"01001a", "01001b", "01010a", "01010b", "01019a", "01019b", "01029a", "01029b", "01040a", "01040b",
-		#encounter cards: Rhino (I), Hydra Mercenary, The Break-In! (1A, 1B),
-		#Breakin' & Takin'
-		"01094", "01101", "01097b", "01097a", "01107",
-		#side schemes: Bomb Scare (text under the icon), Usurp The Throne
-		#(flavor only, nothing under the icon)
-		"01109", "01156",
-		#treacheries (Rhino): Hard to Keep Down (rules text and flavor),
-		#Stampede (two rules paragraphs, a boost icon, no flavor)
-		"01104", "01106",
-		#attachments (Rhino): Armored Rhino Suit (traits, two paragraphs),
-		#Enhanced Ivory Horn (resource icons, ATK badge, two boost icons)
-		"01098", "01100",
-		#boost star / rule line: Charge (attachment, star before an ability),
-		#Sweeping Swoop (treachery, boost ability under a rule line)
-		"01099", "01168",
-		#the rest of the Rhino scenario (Rhino, Standard, Bomb Scare sets):
-		#Rhino (II, III), Sandman, Shocker, Hydra Bomber, Crowd Control,
-		#"I'm Tough", Explosion, False Alarm, Advance, Assault, Caught Off
-		#Guard, Gang-Up, Shadow of the Past
-		"01095", "01096", "01102", "01103", "01110", "01108",
-		"01105", "01111", "01112", "01186", "01187", "01188", "01189", "01190",
-		#the rest of the Spider-Man starter deck (Spider-Man, Justice and basic
-		#cards): events, allies, supports, upgrades and resources
-		"01004", "01085", "01086", "01058", "01059", "01083", "01006", "01063", "01064",
-		"01009", "01065", "01093", "01062", "01088", "01089", "01090",
-		#Spider-Man's obligation (Eviction Notice) and the rest of his nemesis
-		#set: Highway Robbery, Vulture, The Vulture's Plans
-		"01165", "01166", "01167", "01169",
-		#She-Hulk starter deck (She-Hulk, Aggression cards), her obligation
-		#(Legal Work) and nemesis set (Personal Challenge, Titania,
-		#Genetically Enhanced, Titania's Fury)
-		"01020", "01021", "01022", "01023", "01024", "01025", "01026", "01027", "01028",
-		"01050", "01051", "01052", "01053", "01054", "01055", "01056", "01057",
-		"01160", "01161", "01162", "01163", "01164",
-		#Iron Man starter deck (Iron Man cards; the Aggression and basic
-		#cards are above), his obligation (Business Problems) and nemesis
-		#set (Imminent Overload, Whiplash, Electric Whip Attack,
-		#Electromagnetic Backlash)
-		"01030", "01031", "01032", "01033", "01034", "01035", "01036", "01037", "01038", "01039",
-		"01170", "01171", "01172", "01173", "01174",
-		#Black Panther starter deck (Black Panther and Protection cards; the
-		#basic cards are above), his obligation (Affairs of State) and nemesis
-		#set (Killmonger, Heart-Shaped Herb, Ritual Combat; Usurp The Throne
-		#is above)
-		"01041", "01042", "01043a", "01043b", "01043c", "01043d", "01044", "01045",
-		"01046", "01047", "01048", "01049",
-		"01075", "01076", "01077", "01078", "01079", "01080", "01081", "01082",
-		"01155", "01157", "01158", "01159",
-		#Captain Marvel starter deck (Captain Marvel and Leadership cards; the
-		#basic cards are above), her obligation (Family Emergency) and nemesis
-		#set (The Psyche-Magnitron, Yon-Rogg, Kree Manipulator, Yon-Rogg's
-		#Treason)
-		"01011", "01012", "01013", "01014", "01015", "01016", "01017", "01018",
-		"01066", "01067", "01068", "01069", "01070", "01071", "01072", "01073", "01074",
-		#(01176 The Psyche-Magnitron: see CARD_OVERRIDES)
-		"01175", "01176", "01177", "01178", "01179"]
+#UI 4-3-5 (2026-12-09): emptied. The 151 core faces listed here were reviewed
+#and their hashes recorded in Lang/card_review_ko.json (--approve
+#--migrate-legacy, all MIGRATED), so they stay approved only while their
+#inputs are those reviewed. The old list: _ui_reference/backups/ui_435_apply/
+#repo/KoreanCardLayout.gd. Never add IDs here (that skips the input check).
+const ENABLED_CARDS := []
 
 #printed parts that always stay in English, even with Korean data
 #(localization policy: character names and subnames are not translated).
@@ -150,8 +96,11 @@ const ENCOUNTER_TEMPLATE := {
 	#right corner (villains have none there: the keep_out area holds no text)
 	#The traits line is only 6-7 rows above the text (Hydra Mercenary, Rhino
 	#II): the first paragraph (the one line of traits) ends at a 4 rows gap
+	#UI 4-3-5a: boost abilities of minions are printed under a line, as on
+	#treacheries (Weapons Runner, Radioactive Man, Whirlwind, Tiger Shark,
+	#Melter: line x ~28-262, 87%+ of ink_columns): rule_lines
 	"text_box": {"region": Rect2(10, 248, 264, 142), "ink_columns": Vector2(14, 272), "ink": "dark",
-			"keep_out": [Rect2(224, 200, 50, 62)], "first_paragraph_gap_rows": 3},
+			"keep_out": [Rect2(224, 200, 50, 62)], "first_paragraph_gap_rows": 3, "rule_lines": true},
 	"type_style": TYPE_STYLE,
 	"traits_style": TRAITS_STYLE,
 	"ability_style": ENCOUNTER_ABILITY_STYLE,
@@ -182,6 +131,24 @@ const TREACHERY_TEMPLATE := {
 	#Boost abilities are printed under a line across the box (Sweeping Swoop:
 	#y 311, x 28 to the right border): rule_lines
 	"text_box": {"region": Rect2(16, 242, 258, 148), "ink_columns": Vector2(18, 272), "ink": "dark", "source_mirror": true,
+			"rule_lines": true},
+	"type_style": TYPE_STYLE,
+	"traits_style": TRAITS_STYLE,
+	"ability_style": ENCOUNTER_ABILITY_STYLE,
+	"flavor_style": ENCOUNTER_FLAVOR_STYLE,
+}
+
+#UI 4-3-5b: obligations (the hero's encounter card), measured on the five
+#core obligations (01155, 01160, 01165, 01170, 01175): the treachery layout
+#with the obligation frame's box. Its frame is a coloured band to y ~242
+#and a grey border (y 243-246; left x 13-17, right x 278-281): the paper is
+#x 18-277, y 247-393 (shaded towards its bottom). With the treachery box
+#(from y 242, x 16) the Korean text started on the grey border and that
+#border was covered (seen on the enlarged card)
+const OBLIGATION_TEMPLATE := {
+	"keep_english": ["name"],
+	"type_tag": {"region": Rect2(2, 42, 76, 12), "ink_rows": Vector2(43, 53), "ink": "light", "text_inside": true},
+	"text_box": {"region": Rect2(19, 248, 258, 144), "ink_columns": Vector2(20, 275), "ink": "dark", "source_mirror": true,
 			"rule_lines": true},
 	"type_style": TYPE_STYLE,
 	"traits_style": TRAITS_STYLE,
@@ -566,7 +533,7 @@ const TEMPLATES := {
 	#obligations (hero encounter cards), checked on Eviction Notice: the
 	#treachery frame (name, OBLIGATION tag under it, art, white text box
 	#from y 241, footer and boost icons from y 392)
-	"obligation": TREACHERY_TEMPLATE,
+	"obligation": OBLIGATION_TEMPLATE,
 	"attachment": ATTACHMENT_TEMPLATE,
 	"resource": RESOURCE_TEMPLATE,
 	#UI 4-3-4b
@@ -584,6 +551,49 @@ const CARD_OVERRIDES := {
 	#(5 rows) than its lines (6-8 rows): they are found as one paragraph
 	#above the scheme icon (see KoreanCardOverlay._plan_split_box)
 	"01176": {"printed_flavor_merged": true},
+	#UI 4-3-5a, Klaw's main schemes (Underground Distribution 1A / 1B, Secret
+	#Rendezvous 2A): flavor and rules paragraphs only 10-11 rows apart (lines
+	#of a paragraph: 5-6), under the template's 11 / 12 (Rhino): the whole
+	#text was one paragraph. Their text is also wider than Rhino's (to u ~231
+	#on 1A, ~226 on 2A, ~211 on 1B) and goes lower on 1B (last line v ~206):
+	#wider / taller regions, else English was left at the right edge
+	"01116a": {"text_box": {"region": Rect2(17, 80, 220, 178), "ink_columns": Vector2(19, 234), "ink": "dark", "paragraph_gap_rows": 9}},
+	"01116b": {"text_box": {"region": Rect2(17, 80, 196, 134), "ink_columns": Vector2(19, 211), "ink": "dark", "paragraph_gap_rows": 9}},
+	"01117a": {"text_box": {"region": Rect2(17, 80, 214, 178), "ink_columns": Vector2(19, 229), "ink": "dark", "paragraph_gap_rows": 9}},
+	#UI 4-3-5a, the other Klaw / Ultron main schemes: same frame as Rhino's
+	#but the text is printed wider (measured on the images, u = across the
+	#landscape card, v = down): the template's ink_columns (to u 185 / 205)
+	#left the ends of the English lines uncovered (found by visual review;
+	#the checker can't see text outside its columns)
+	"01117b": {"text_box": {"region": Rect2(17, 80, 200, 120), "ink_columns": Vector2(19, 214), "ink": "dark", "paragraph_gap_rows": 12}},
+	"01137a": {"text_box": {"region": Rect2(17, 80, 210, 182), "ink_columns": Vector2(19, 224), "ink": "dark", "paragraph_gap_rows": 11}},
+	"01137b": {"text_box": {"region": Rect2(17, 80, 200, 125), "ink_columns": Vector2(19, 213), "ink": "dark", "paragraph_gap_rows": 12}},
+	"01138a": {"text_box": {"region": Rect2(17, 80, 198, 182), "ink_columns": Vector2(19, 213), "ink": "dark", "paragraph_gap_rows": 11}},
+	#Assault on NORAD 2B: the rules text also goes down to v ~255, left of
+	#the threat box (u 210+, v 198+): taller region, the box kept out
+	"01138b": {"text_box": {"region": Rect2(17, 80, 200, 183), "ink_columns": Vector2(19, 214), "ink": "dark", "paragraph_gap_rows": 10,
+			"keep_out": [Rect2(208, 198, 50, 90)]}},
+	"01139a": {"text_box": {"region": Rect2(17, 80, 202, 182), "ink_columns": Vector2(19, 217), "ink": "dark", "paragraph_gap_rows": 11}},
+	"01139b": {"text_box": {"region": Rect2(17, 80, 202, 125), "ink_columns": Vector2(19, 217), "ink": "dark", "paragraph_gap_rows": 12}},
+	#UI 4-3-5a follow-up (user review), each the template's text box plus one
+	#setting measured on that card's English image:
+	#- 01039 Rocket Boots: the descender of the last line's "p" (u 51, v
+	#  352-355) is fainter than ink: it stayed as a dot under the text
+	"01039": {"text_box": {"region": Rect2(38, 254, 240, 132), "ink_columns": Vector2(48, 274), "ink": "dark",
+			"frame_components": true, "frame_scan_top": 356, "keep_out": [Rect2(254, 369, 24, 18)], "cover_extra_bottom_rows": 4}},
+	#- 01046 Energy Daggers: the background rows found between its two
+	#  paragraphs (v 342-352) start with the descenders of "step" and
+	#  "sequence" (u ~69, ~137, v 342-344): two dotted lines over the text.
+	#  v 346-352 are clean (measured)
+	"01046": {"text_box": {"region": Rect2(38, 254, 240, 132), "ink_columns": Vector2(48, 274), "ink": "dark",
+			"frame_components": true, "frame_scan_top": 356, "keep_out": [Rect2(254, 369, 24, 18)], "source_rows": Vector2(346, 352)}},
+	#- 01043a Wakanda Forever! (A): the light italic ")" ending its text
+	#  (u 267-270, v 322-333) is 9 columns from the last letter, out of
+	#  FAINT_REACH: it stayed at the right of the Korean text. The faint
+	#  tips of the last line's descenders (v 332-334) showed as specks once
+	#  the Korean text got shorter (no reminder text): 3 more rows hidden
+	"01043a": {"text_box": {"region": Rect2(22, 254, 268, 122), "ink_columns": Vector2(26, 286), "ink": "dark",
+			"frame_components": true, "frame_scan_top": 356, "keep_out": [Rect2(254, 362, 36, 14)], "faint_reach": 14, "cover_extra_bottom_rows": 3}},
 }
 
 static func is_enabled_card(card_id: String) -> bool:
@@ -1013,6 +1023,22 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 	for r in rules:
 		for y in range(int(r.position.y - y0), int(r.end.y - y0)):
 			ink_rows[y] = false
+	#UI 4-3-5a: ink rows touching a rule line, at most RULE_EDGE_MAX_ROWS
+	#and then a blank row, are the line's anti-aliased edge (Android
+	#Efficiency 144A / 144C: one faint row under RULE_MIN_FILL was taken for
+	#the first row of the boost text, so no paragraph was found under the
+	#line). Text lines are 6+ rows high: never taken for an edge
+	for r in rules:
+		for step in [-1, 1]:
+			var start = int(r.position.y - y0) - 1 if step < 0 else int(r.end.y - y0)
+			var edge = []
+			var y = start
+			while y >= 0 and y < ink_rows.size() and ink_rows[y] and edge.size() <= RULE_EDGE_MAX_ROWS:
+				edge.append(y)
+				y += step
+			if edge and edge.size() <= RULE_EDGE_MAX_ROWS and y >= 0 and y < ink_rows.size() and !ink_rows[y]:
+				for e in edge:
+					ink_rows[e] = false
 	var graphic_rows = spec.get("graphic_min_rows", 0)
 	var graphics = []
 	if graphic_rows > 0:
@@ -1076,7 +1102,15 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 			if touching:
 				return {"error": "text touches the frame or the art at (u %d, v %d)" % [touching.x, touching.y]}
 		result_clusters.append(rect)
-		cover_clusters.append(_faint_extent(image, k, rect, first_col, cols.y, spec["ink"], keep_out, frame))
+		cover_clusters.append(_faint_extent(image, k, rect, first_col, cols.y, spec["ink"], keep_out, frame, int(spec.get("faint_reach", FAINT_REACH))))
+	#UI 4-3-5a, one card only (CARD_OVERRIDES): rows under the last line
+	#hidden too (01039: the faint descender of its last line's "p" stayed
+	#as a dot under the Korean text)
+	var extra_bottom = int(spec.get("cover_extra_bottom_rows", 0))
+	if extra_bottom > 0 and result_clusters:
+		var last = result_clusters.size() - 1
+		result_clusters[last] = result_clusters[last].grow_individual(0, 0, 0, extra_bottom)
+		cover_clusters[last] = cover_clusters[last].grow_individual(0, 0, 0, extra_bottom)
 	#last text or picture row (the background rows are looked for under it)
 	var last_row = clusters.back().y if clusters else -1
 	for g in graphics:
@@ -1142,10 +1176,34 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		#faint-free rows: only when long enough not to be repeated too often
 		if best.y - best.x >= max(SOURCE_MIN_CLEAN_ROWS, spec.get("min_source_rows", 0)):
 			break
+	#UI 4-3-5a, one card only (CARD_OVERRIDES): source_rows (card rows) of
+	#the background repeated over the text, measured on that card (01046:
+	#the rows found between its paragraphs held the faint descenders of the
+	#line above, repeated as two dotted vertical lines)
+	if spec.has("source_rows"):
+		best = spec["source_rows"] - Vector2(y0, y0)
 	if !result_clusters and !graphics:
 		return {"error": "no text found"}
 	if best.y - best.x < 4:
 		return {"error": "no text-free rows to hide the text with"}
+	var row_levels = _row_levels(image, k, region, cols, spec["ink"], keep_out)
+	#UI 4-3-5b: the paper of each row, and the covers widened to all the
+	#text of their rows (see _paper_spans)
+	var paper_spans = []
+	if spec["ink"] == "dark" and !spec.get("no_paper_spans", false):
+		var paper = _paper_spans(image, k, region, left2, row_levels, cover_clusters,
+				_paper_colour(image, k, Vector2(y0 + best.x, y0 + best.y), cols, keep_out))
+		paper_spans = paper["spans"]
+		for ci in cover_clusters.size():
+			var c: Rect2 = cover_clusters[ci]
+			var x0 = c.position.x
+			var x1 = c.end.x
+			for y in range(int(c.position.y), int(c.end.y)):
+				var t: Vector2 = paper["text"][int(y - region.position.y)] if y >= region.position.y and y < region.end.y else Vector2(INF, -INF)
+				if t.y >= t.x:
+					x0 = min(x0, t.x)
+					x1 = max(x1, t.y + 1)
+			cover_clusters[ci] = Rect2(x0, c.position.y, x1 - x0, c.size.y)
 	return {
 		"clusters": result_clusters,
 		"cover_clusters": cover_clusters,
@@ -1165,9 +1223,136 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 		"frame": _frame_rects(frame),
 		"frame_parts": _frame_parts(frame),
 		#background brightness of each region row (see _row_levels)
-		"row_levels": _row_levels(image, k, region, cols, spec["ink"], keep_out),
+		"row_levels": row_levels,
 		"levels_top": y0,
+		#UI 4-3-5b: the paper of each region row (see _paper_spans)
+		"paper_spans": paper_spans,
 	}
+
+#UI 4-3-5b: the covers stay on the box's paper. Each region row: the first
+#and last column of its paper, from each side the first PAPER_RUN paper
+#columns in a row (scanned from the box's edges to its middle). The frame
+#of many boxes is slanted or rounded, or crosses the region (its top border,
+#a corner next to an icon): a cover drawn over it repeated the frame lines
+#of its source rows (a staircase, stripes, a white notch). Seen on the
+#enlarged card (closeup, card zoom), hardly at the card's size.
+#Vector2(first, last); Vector2(1, 0) (empty): no paper (a frame row)
+#Dark ink only. Paper: the colour of the box's own background (the mean of
+#the text-free source rows, made as light as the row: _row_levels), within
+#PAPER_MAX_DIFF on each channel (white, cream or pink boxes alike)
+#The English text is always hidden: a row's span always holds that row's
+#text (the pixels of a cover cluster that are not paper and not coloured:
+#ink and its anti-aliased edges; beside it, letter ink: TEXT_REACH), TEXT_GUARD
+#rows and columns around it.
+#Text close to the box's edge (01138b) was left partly visible without it.
+#"text": that text's first and last column on each row (the cover clusters
+#are widened to it: letters starting left of ink_columns, 01006, 01026)
+const PAPER_RUN := 3
+const SPAN_SMOOTH_ROWS := 7
+const PAPER_MAX_DIFF := 0.25
+const TEXT_MAX_SATURATION := 0.35
+const TEXT_GUARD := 2
+#beside each cluster (covers reach COVER_MARGIN + COVER_FEATHER past it):
+#pixels as dark as letter ink are text too
+const TEXT_REACH := 7
+const TEXT_REACH_INK := 0.45
+static func _paper_spans(image: Image, k: Vector2, region: Rect2, left: float, levels: Array, cover_clusters: Array, paper: Color) -> Dictionary:
+	var spans = []
+	var middle = int(region.position.x + region.size.x / 2.0)
+	var paper_lum = (paper.r + paper.g + paper.b) / 3.0
+	var expected = []
+	for i in int(region.size.y):
+		var level = levels[i] if i < levels.size() and levels[i] > 0 else paper_lum
+		var g = level / paper_lum if paper_lum > 0 else 1.0
+		expected.append(Color(paper.r * g, paper.g * g, paper.b * g))
+	for i in int(region.size.y):
+		var y = region.position.y + i
+		var first = -1
+		var run = 0
+		for x in range(int(left), middle + 1):
+			run = run + 1 if _is_paper(image, k, x, y, expected[i]) else 0
+			if run == PAPER_RUN:
+				first = x - PAPER_RUN + 1
+				break
+		var last = -1
+		run = 0
+		for x in range(int(region.end.x) - 1, middle - 1, -1):
+			run = run + 1 if _is_paper(image, k, x, y, expected[i]) else 0
+			if run == PAPER_RUN:
+				last = x + PAPER_RUN - 1
+				break
+		spans.append(Vector2(first, last) if first >= 0 and last >= 0 else Vector2(1, 0))
+	#the paper's edges smoothed (median of SPAN_SMOOTH_ROWS rows): the light
+	#rays of the hero boxes made them jump from row to row (a ragged edge)
+	var raw = spans.duplicate()
+	for i in raw.size():
+		if raw[i].y < raw[i].x:
+			continue
+		var xs = []
+		var ys = []
+		for j in range(max(0, i - SPAN_SMOOTH_ROWS / 2), min(raw.size(), i + SPAN_SMOOTH_ROWS / 2 + 1)):
+			if raw[j].y >= raw[j].x:
+				xs.append(raw[j].x)
+				ys.append(raw[j].y)
+		xs.sort()
+		ys.sort()
+		spans[i] = Vector2(xs[xs.size() / 2], ys[ys.size() / 2])
+	#the text of each row (see above)
+	var text = []
+	for i in spans.size():
+		text.append(Vector2(INF, -INF))
+	for c in cover_clusters:
+		for y in range(int(c.position.y), int(c.end.y)):
+			var i = int(y - region.position.y)
+			if i < 0 or i >= spans.size():
+				continue
+			for x in range(int(c.position.x) - TEXT_REACH, int(c.end.x) + TEXT_REACH):
+				if _is_paper(image, k, x, y, expected[i]):
+					continue
+				var px = image.get_pixel(int(x * k.x), int(y * k.y))
+				var top = max(px.r, max(px.g, px.b))
+				if top > 0.0 and (top - min(px.r, min(px.g, px.b))) / top > TEXT_MAX_SATURATION:
+					continue
+				#beside the cluster: letter ink only (an edge of a letter left
+				#out of the ink columns, 01006), never the grey frame border
+				var inside = x >= c.position.x and x < c.end.x
+				if !inside and (px.r + px.g + px.b) / 3.0 >= TEXT_REACH_INK:
+					continue
+				text[i] = Vector2(min(text[i].x, x), max(text[i].y, x))
+	for i in spans.size():
+		var t = Vector2(INF, -INF)
+		for j in range(max(0, i - TEXT_GUARD), min(spans.size(), i + TEXT_GUARD + 1)):
+			t = Vector2(min(t.x, text[j].x), max(t.y, text[j].y))
+		if t.y < t.x:
+			continue
+		var span: Vector2 = spans[i]
+		if span.y < span.x:
+			spans[i] = Vector2(t.x - TEXT_GUARD, t.y + TEXT_GUARD)
+		else:
+			spans[i] = Vector2(min(span.x, t.x - TEXT_GUARD), max(span.y, t.y + TEXT_GUARD))
+	return {"spans": spans, "text": text}
+
+static func _is_paper(image: Image, k: Vector2, x: int, y: float, expected: Color) -> bool:
+	var c = image.get_pixel(int(x * k.x), int(y * k.y))
+	return abs(c.r - expected.r) <= PAPER_MAX_DIFF and abs(c.g - expected.g) <= PAPER_MAX_DIFF 			and abs(c.b - expected.b) <= PAPER_MAX_DIFF
+
+#mean colour of the text-free source rows (the paper repeated by the covers)
+static func _paper_colour(image: Image, k: Vector2, rows: Vector2, cols: Vector2, keep_out: Array) -> Color:
+	var total = Color(0, 0, 0)
+	var n = 0
+	for y in range(int(rows.x), int(rows.y) + 1):
+		for x in range(int(cols.x), int(cols.y) + 1):
+			var skip = false
+			for r in keep_out:
+				if r.has_point(Vector2(x, y)):
+					skip = true
+					break
+			if skip:
+				continue
+			var c = image.get_pixel(int(x * k.x), int(y * k.y))
+			total = Color(total.r + c.r, total.g + c.g, total.b + c.b)
+			n += 1
+	return Color(total.r / n, total.g / n, total.b / n) if n else Color(1, 1, 1)
 
 #a cluster widened by the faint pixels right next to it (at most
 #FAINT_REACH units left and right of its ink, inside the scanned columns,
@@ -1175,14 +1360,16 @@ static func _analyze_text_box(image: Image, k: Vector2, spec: Dictionary) -> Dic
 const FAINT_REACH := 6
 #_border_components(connect_faint): longest gap of faint pixels bridged
 const FAINT_BRIDGE := 3
-static func _faint_extent(image: Image, k: Vector2, rect: Rect2, first_col: float, last_col: float, ink: String, keep_out: Array, frame: Dictionary) -> Rect2:
+#reach: how far (columns) from the ink a faint mark still belongs to the line
+#(FAINT_REACH; a card can ask for more: faint_reach in CARD_OVERRIDES)
+static func _faint_extent(image: Image, k: Vector2, rect: Rect2, first_col: float, last_col: float, ink: String, keep_out: Array, frame: Dictionary, reach_limit := FAINT_REACH) -> Rect2:
 	var x0 = rect.position.x
 	var x1 = rect.end.x - 1
 	for dir in [-1, 1]:
 		var edge = x0 if dir < 0 else x1
 		var x = edge + dir
 		var reach = edge
-		while abs(x - edge) <= FAINT_REACH and x >= first_col and x <= last_col:
+		while abs(x - edge) <= reach_limit and x >= first_col and x <= last_col:
 			for y in range(int(rect.position.y) - 1, int(rect.end.y) + 1):
 				if frame.has(Vector2(x, y)):
 					continue
@@ -1327,6 +1514,8 @@ static func _row_levels(image: Image, k: Vector2, region: Rect2, cols: Vector2, 
 #as Rect2 (first to last ink column, rows), top to bottom
 const RULE_MIN_FILL := 0.7
 const RULE_MAX_ROWS := 3
+#ink rows next to a rule line, at most this many, can be the line's edge
+const RULE_EDGE_MAX_ROWS := 2
 static func _find_rule_lines(image: Image, k: Vector2, spec: Dictionary) -> Array:
 	var region: Rect2 = spec["region"]
 	var cols = spec["ink_columns"]

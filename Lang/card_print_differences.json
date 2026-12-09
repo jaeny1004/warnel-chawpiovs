@@ -2,6 +2,17 @@
 	"format": 1,
 	"about": "UI 4-3-4b: printed differences between a reprint (duplicate_of_code) and its original that the card data doesn't show. Language independent facts read from the English images. A field listed in 'differs' keeps the reprint from using its original's Korean entry (KoreanCardOverlay.korean_source_id): it needs its own entry. Unverified facts are marked 'unverified'. Layout / generation notes are informative only.",
 	"cards": {
+		"01144": {
+			"original": "01144a",
+			"pack": "core",
+			"type_code": "treachery",
+			"about": "UI 4-3-5a: 01144 is MarvelCDB's entry for Android Efficiency as a whole (quantity 3, no boost text, no script). Its image (_cdb_patches.json, wololo 01144.png) is the print of 01144a (energy boost, one rule line). The game never puts 01144 in a deck: ScenarioDeckData.get_encounter_deck() keeps 01144a / 01144b / 01144c (same set_position) instead",
+			"printed_text_of": "01144a",
+			"reuse_translation": false,
+			"own_translation_needed": ["text (same as 01144a)"],
+			"verified": "visual, English images; card data; scripts, 2026-12-09",
+			"differs": []
+		},
 		"32022": {
 			"original": "01088",
 			"pack": "mut_gen",
