@@ -140,6 +140,44 @@ func _compute_columns():
 		_card_grid.columns =  min (_card_grid.columns, most_kids_per_parent )
 #	var _tmp =1
 
+# Display order only: the cards of a hand are shown in the order the hand
+# shows them (left to right = their index in the hand). Some scripts give
+# them in another order (e.g. paying a cost: "subject_index": "top" walks
+# the containers from the last card to the first, so the hand came reversed).
+# The hand cards keep the places they have among the other cards; cards of
+# piles, the board, or given by name keep their order. Nothing else changes
+# (the hand, the script's subjects, what can be selected).
+static func _in_hand_display_order(cards: Array) -> Array:
+	var slots_by_hand := {}
+	for i in cards.size():
+		var card = cards[i]
+		if typeof(card) != TYPE_OBJECT or !is_instance_valid(card):
+			continue
+		var parent = card.get_parent()
+		if parent is Hand:
+			if !slots_by_hand.has(parent):
+				slots_by_hand[parent] = []
+			slots_by_hand[parent].append(i)
+	if slots_by_hand.empty():
+		return cards
+	var result := cards.duplicate()
+	for hand in slots_by_hand:
+		var slots: Array = slots_by_hand[hand]
+		var hand_cards := []
+		for i in slots:
+			hand_cards.append([hand.get_card_index(cards[i]), i, cards[i]])
+		#by place in the hand; same place (not expected): previous order
+		hand_cards.sort_custom(HandOrderSorter, "before")
+		for n in slots.size():
+			result[slots[n]] = hand_cards[n][2]
+	return result
+
+class HandOrderSorter:
+	static func before(a: Array, b: Array) -> bool:
+		if a[0] != b[0]:
+			return a[0] < b[0]
+		return a[1] < b[1]
+
 # Populates the selection window with duplicates of the possible cards
 # Then displays them in a popup for the player to select them.
 func initiate_selection(_card_array: Array) -> void:
@@ -151,7 +189,8 @@ func initiate_selection(_card_array: Array) -> void:
 	for card in _card_array:
 		if (show_cards_with_zero_value or _assign_mode or get_count([card]) >= 1): #TODO better way for assign mode ?
 			card_array.append(card)
-	
+	card_array = _in_hand_display_order(card_array)
+
 	_compute_columns()
 		
 

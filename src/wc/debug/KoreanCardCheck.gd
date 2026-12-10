@@ -8,6 +8,10 @@
 #       [--korean-check-out=<folder>]      report folder (default: user://korean_card_check)
 #       [--korean-check-sets=core,...]     sets to check (default: core); every card
 #                                          with Korean data is checked too
+#       [--korean-check-cards=01002,...]   these cards too
+#       [--korean-check-only]              check only the chosen sets and cards (not
+#                                          every card with Korean data); a reprint is
+#                                          checked with its original's Korean data
 #       [--korean-check-extra=<file.json>] temporary Korean card data, same format as
 #                                          Lang/card_data_ko.json, used in memory only
 #       [--korean-check-timeout=<s>]       give up after this many seconds (default 300)
@@ -117,15 +121,23 @@ func _run():
 		else:
 			_log("WARNING: can't read " + extra_path)
 
+	var only = "--korean-check-only" in OS.get_cmdline_args()
+	var cards = _arg("korean-check-cards").split(",", false)
 	var ids = {}
 	for id in cfc.card_definitions:
 		if cfc.card_definitions[id].get("_set", "") in sets:
 			ids[id] = true
-	for id in cfc.card_translations.get("ko", {}):
-		ids[id] = true
-	for id in extra:
-		ids[id] = true
-	_log("checking %d cards (sets %s)" % [ids.size(), str(sets)])
+	for id in cards:
+		if cfc.card_definitions.has(id):
+			ids[id] = true
+		else:
+			_log("WARNING: unknown card " + id)
+	if !only:
+		for id in cfc.card_translations.get("ko", {}):
+			ids[id] = true
+		for id in extra:
+			ids[id] = true
+	_log("checking %d cards (sets %s%s%s)" % [ids.size(), str(sets), (", cards " + str(cards)) if cards else "", ", only these" if only else ""])
 
 	var checker = Checker.new()
 	var summary = checker.run(ids.keys(), _out_dir, extra, funcref(self, "_on_progress"))

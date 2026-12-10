@@ -98,3 +98,18 @@ manifest에는 다른 팩 항목도 있을 수 있으므로, 실제 프로필에
 - 되돌리기: 실제 프로필 `Localized\ko\`를 다른 곳으로 옮기면 실시간 오버레이(승인 카드)로 돌아감. 승인까지 되돌리려면 백업의
   `card_review_ko.json`과 `KoreanCardLayout.gd`의 `ENABLED_CARDS`를 되돌림.
 - 적용 중 실행 중이던 게임은 적용 전 코드·승인 목록을 메모리에 가지고 있으므로, **게임을 다시 시작해야** 생성 이미지가 쓰입니다.
+
+## 적용 기록 (UI 4-3-5c Batch 1, 2026-12-10)
+
+- 사용자 결정: Batch 1 번역·이미지 품질 승인. 제목 띠 영어 잔상 등 미관 문제는 허용(4-3-5d에서 일괄 수정), 영어 규칙 본문이 한국어와 겹치는 카드는 불허.
+- 용어 정리 후 입력이 바뀐 28면은 다시 검사·생성하고 육안 확인(`_ui_reference/localization/batch_01/terms_regen_sheet.png`).
+- 승인: 생성 661면 중 645면 `--card=<645면> --approve --approve-to=res` → APPROVED 645 (`Lang/card_review_ko.json` 210 → 855건, 기본 세트 210건 그대로).
+  보류 16면: 사용자 지정 8면(02004a, 02004b, 02017a, 02018b, 04079b, 04112b, 15004, 16061b) + 추가 보류 8면(04061b, 04062b, 04063b, 04112a, 04122, 04128a, 04129b, 16091a:
+  한국어 규칙 줄 옆·사이에 영어 글자 조각). 생성 제외 196면과 16054(본문 없음)는 승인하지 않음.
+- 확인: 승인 전 `--review` READY_FOR_REVIEW 645, `--verify` OK 645. 승인 후 16개 팩 `--review`: APPROVED 855, READY_FOR_REVIEW 16, NOT_READY 197.
+- 설치: B 방식(에디터 PID 25316이 열려 있어 실제 프로필에서 Godot를 실행하지 않음). 645면의 실제 프로필 영어 원본 md5·크기를 manifest와 대조(모두 같음),
+  PNG를 `Localized/ko/cards/<팩>/`에 복사, 실제 manifest에 645개 항목만 추가(`source_mtime` = 실제 프로필 영어 원본 시각). 기존 기본 세트 210개 항목은 그대로.
+  설치 후 855개 항목 모두 영어 원본(크기·시각·md5), 출력(크기·md5), 승인 해시(입력·원본 md5·배율)가 맞음.
+- 백업: `_ui_reference/backups/ui_435c_apply/` (적용 전 실제 프로필 `Localized/`, 설정·진행·덱·저장, `card_review_ko.json` 이전 본). 설정·진행·덱·저장 66개 파일은 적용 전후 같음.
+- 되돌리기: 백업의 `real_profile/Localized/`를 실제 프로필로 되돌리고, 승인까지 되돌리려면 백업의 `card_review_ko.json`으로 교체.
+- **게임을 다시 시작해야** 새 승인 목록과 이미지가 쓰입니다.

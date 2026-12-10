@@ -15,6 +15,8 @@ extends "res://Test/content/MenuTests.gd"
 #   shots_defender the defender choice window after the identity changed
 #                 form (UI 4-3-5): its copy of the identity (picture, ids,
 #                 transition state) logged (DEF lines) and shot, rounds 1-3
+#   shots_payment the resource payment window: cards in the hand's order
+#                 (UI 4-3-5c), logged (PAY lines) and shot
 #   shots_cards   card pictures (UI 4-3-5b): the closeup of a few cards in a
 #                 battle (focus viewer), the card zoom of the deck editor and
 #                 the collection's card details, in the current language
@@ -34,7 +36,7 @@ const CardZoom = preload("res://src/wc/content/CardZoom.gd")
 
 const FOLDERS := ["01_main_menu", "02_hero_selection", "03_deck_selection", "04_villain_selection",
 	"05_deck_management", "06_deck_editor", "07_collection", "08_settings", "09_developer",
-	"10_multiplayer", "11_ingame", "12_dialogs", "13_card_pictures", "14_interrupt", "15_defender"]
+	"10_multiplayer", "11_ingame", "12_dialogs", "13_card_pictures", "14_interrupt", "15_defender", "16_payment"]
 
 var manifest := []
 var complex_only = OS.get_environment("WC_SHOTS_SET") == "complex"
@@ -55,6 +57,8 @@ func _extra_mode(m):
 			yield(_tour_interrupt(), "completed")
 		"shots_defender":
 			yield(_tour_defender(), "completed")
+		"shots_payment":
+			yield(_tour_payment(), "completed")
 		_:
 			_log("unknown shots mode " + m)
 			yield(_frames(1), "completed")
@@ -596,6 +600,194 @@ func _tour_cards():
 		yield(_hover_shot(hero, "turn_12_identity_after_%s" % hero.canonical_id, 0.6), "completed")
 		if hand:
 			yield(_hover_shot(hand[0], "turn_13_hand_after_flip_%s" % hand[0].canonical_id, 0.3), "completed")
+
+# ------------------------------------------------------------ payment window order (UI 4-3-5c)
+#   shots_payment the cards of the resource payment window are in the order
+#                 of the hand (left to right). Logged (PAY lines, "ok=" =
+#                 the order is the expected one) and shot. Cases: the user's
+#                 hand (Black Cat), Energy (2 resources), select / unselect,
+#                 cancel, pay, the same card twice, a hand reordered and a
+#                 card drawn, and the order function on other card lists.
+
+const PAY_HAND := ["01086", "01007", "01064", "01002", "01059", "01088"]
+
+func _pay_state(hand: Array, deck := ["01003", "01069"]) -> Dictionary:
+	var h = []
+	for c in hand:
+		h.append({"card": c})
+	var d = []
+	for c in deck:
+		d.append({"card": c})
+	return {"phase": "PLAYER_TURN",
+		"heroes": [{"herodeckdata": {"hero": "Spider-Man"}}],
+		"board": {"villain": [{"card": "01094"}], "schemes": [{"card": "01097b"}],
+			"deck1": d, "identity1": [{"card": "01001a"}], "hand1": h}}
+
+func _pay_names(cards: Array) -> String:
+	var out = []
+	for c in cards:
+		out.append("%s %s" % [c.get_property("_code"), c.canonical_name])
+	return PoolStringArray(out).join(" > ")
+
+func _pay_load(hand: Array) -> void:
+	for w in _find_selection_windows(get_tree().root):
+		if is_instance_valid(w) and w.visible and w.has_method("_on_cancel_pressed"):
+			w._on_cancel_pressed()
+	yield(_wait(0.5), "completed")
+	gameData.load_gamedata(_pay_state(hand))
+	yield(_wait(3.0), "completed")
+
+func _pay_hand() -> Array:
+	return cfc.NMAP["hand1"].get_all_cards()
+
+func _pay_open(code: String):
+	var card = null
+	for c in _pay_hand():
+		if c.get_property("_code") == code:
+			card = c
+	if !card:
+		_log("PAY no card " + code + " in hand")
+		yield(_frames(1), "completed")
+		return null
+	card.attempt_to_play(true)
+	var t0 = OS.get_ticks_msec()
+	while OS.get_ticks_msec() - t0 < 15000:
+		yield(_wait(0.2), "completed")
+		var w = _find_visible_selection()
+		if w:
+			yield(_wait(0.8), "completed")
+			return w
+	_log("PAY window not opened for " + code)
+	return null
+
+#the hand without the card played: the order the window must show
+func _pay_expected(played_code: String) -> Array:
+	var out = []
+	for c in _pay_hand():
+		if c.get_property("_code") != played_code:
+			out.append(c)
+	return out
+
+func _pay_check(tag: String, w, played_code: String) -> bool:
+	var shown = w._card_dupe_map.keys()
+	var expected = _pay_expected(played_code)
+	var ok = shown == expected
+	_log("PAY %s hand: %s" % [tag, _pay_names(_pay_hand())])
+	_log("PAY %s window: %s" % [tag, _pay_names(shown)])
+	_log("PAY %s ok=%s" % [tag, ok])
+	return ok
+
+func _pay_click(w, code: String, nth := 0) -> void:
+	var n = 0
+	for card in w._card_dupe_map.keys():
+		if card.get_property("_code") == code:
+			if n == nth:
+				w.card_clicked(w._card_dupe_map[card], card)
+				return
+			n += 1
+
+func _pay_shot(id: String, notes: String):
+	yield(shot("16_payment", id, {"screen": "자원 지불 창 순서 " + id, "entry": "전투: Black Cat 내기",
+		"notes": notes, "complex": true}), "completed")
+
+func _tour_payment():
+	yield(_launch_battle(), "completed")
+	var results = {}
+	#1. the user's hand: First Aid, Spider-Tracer, Surveillance Team, Black Cat, Jessica Jones, Energy
+	yield(_pay_load(PAY_HAND), "completed")
+	var w = yield(_pay_open("01002"), "completed")
+	if w:
+		results["1_order"] = _pay_check("1_user_hand", w, "01002")
+		yield(_pay_shot("01_user_hand", "손패 왼쪽→오른쪽과 같은 순서"), "completed")
+		#Energy: 2 resources, enough alone
+		_pay_click(w, "01088")
+		_log("PAY 2 energy selected=%s ok_button=%s" % [_pay_names(w.selected_cards), w.check_ok_button()])
+		results["2_energy_ok"] = w.check_ok_button()
+		yield(_pay_shot("02_energy_selected", "에너지 선택(자원 2)"), "completed")
+		#unselect, then two cards of 1 resource
+		_pay_click(w, "01088")
+		_log("PAY 3 unselected=%s ok_button=%s" % [_pay_names(w.selected_cards), w.check_ok_button()])
+		results["3_unselect"] = w.selected_cards.empty() and !w.check_ok_button()
+		_pay_click(w, "01086")
+		_pay_click(w, "01007")
+		_log("PAY 4 two cards=%s ok_button=%s" % [_pay_names(w.selected_cards), w.check_ok_button()])
+		results["4_two_cards_ok"] = w.check_ok_button()
+		results["4_order_kept"] = w._card_dupe_map.keys() == _pay_expected("01002")
+		#cancel: nothing paid, the hand as it was
+		var hand_before = _pay_names(_pay_hand())
+		w._on_cancel_pressed()
+		yield(_wait(1.5), "completed")
+		var hand_after = _pay_names(_pay_hand())
+		_log("PAY 5 cancel hand before: %s | after: %s | window open=%s" % [hand_before, hand_after, _find_visible_selection() != null])
+		results["5_cancel"] = hand_before == hand_after and _find_visible_selection() == null
+		yield(_pay_shot("03_after_cancel", "취소 후 손패 그대로"), "completed")
+		#pay with two cards: Black Cat in play, the two cards discarded
+		w = yield(_pay_open("01002"), "completed")
+		if w:
+			results["6_reopen_order"] = _pay_check("6_reopen", w, "01002")
+			_pay_click(w, "01086")
+			_pay_click(w, "01007")
+			w._on_ok_pressed()
+			yield(_wait(3.0), "completed")
+			var allies = cfc.NMAP.board.get_grid("allies1").get_all_cards() if cfc.NMAP.board.get_grid("allies1") else []
+			var discard = cfc.NMAP["discard1"].get_all_cards() if cfc.NMAP.has("discard1") else []
+			_log("PAY 6 paid: allies=%s | discard=%s | hand=%s" % [_pay_names(allies), _pay_names(discard), _pay_names(_pay_hand())])
+			var codes = []
+			for c in discard:
+				codes.append(c.get_property("_code"))
+			var in_play = false
+			for c in allies:
+				in_play = in_play or c.get_property("_code") == "01002"
+			results["6_paid"] = in_play and "01086" in codes and "01007" in codes and _pay_hand().size() == 3
+	#7. the same card twice (two Energy, two First Aid)
+	yield(_pay_load(["01088", "01086", "01088", "01059", "01002", "01086", "01007"]), "completed")
+	w = yield(_pay_open("01002"), "completed")
+	if w:
+		results["7_duplicates"] = _pay_check("7_duplicates", w, "01002")
+		yield(_pay_shot("04_duplicates", "같은 카드 여러 장"), "completed")
+		w._on_cancel_pressed()
+		yield(_wait(1.0), "completed")
+	#8. the hand reordered (a card moved as by dragging) and a card drawn
+	yield(_pay_load(PAY_HAND), "completed")
+	var hand = cfc.NMAP["hand1"]
+	var energy = null
+	for c in _pay_hand():
+		if c.get_property("_code") == "01088":
+			energy = c
+	if energy:
+		hand.move_child(energy, 0)
+		if hand.has_method("reorganize_hand"):
+			hand.reorganize_hand()
+	hand.draw_card(cfc.NMAP["deck1"])
+	yield(_wait(1.5), "completed")
+	w = yield(_pay_open("01002"), "completed")
+	if w:
+		results["8_moved_and_drawn"] = _pay_check("8_moved_and_drawn", w, "01002")
+		yield(_pay_shot("05_moved_drawn", "손패 이동·추가 후"), "completed")
+		w._on_cancel_pressed()
+		yield(_wait(1.0), "completed")
+	#9. the order function alone: hand cards reversed among other cards
+	#(piles and the board keep their order)
+	var SW = load("res://src/core/SelectionWindow.gd")
+	var hc = _pay_hand()
+	var rev = hc.duplicate()
+	rev.invert()
+	var deck_cards = cfc.NMAP["deck1"].get_all_cards()
+	var deck_rev = deck_cards.duplicate()
+	deck_rev.invert()
+	var ident = gameData.get_identity_card(1)
+	var mixed = [ident] + rev + deck_rev
+	var sorted = SW._in_hand_display_order(mixed)
+	results["9_mixed"] = sorted == [ident] + hc + deck_rev
+	results["9_deck_untouched"] = SW._in_hand_display_order(deck_rev) == deck_rev
+	results["9_names_untouched"] = SW._in_hand_display_order(["01002", "01001a"]) == ["01002", "01001a"]
+	_log("PAY 9 mixed in: %s" % _pay_names(mixed))
+	_log("PAY 9 mixed out: %s" % _pay_names(sorted))
+	var all_ok = true
+	for k in results:
+		all_ok = all_ok and results[k]
+		_log("PAY RESULT %s=%s" % [k, results[k]])
+	_log("PAY ALL %s (%d checks)" % ["OK" if all_ok else "FAILED", results.size()])
 
 # ------------------------------------------------------------ interrupt window (UI 4-3-5)
 

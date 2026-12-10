@@ -76,7 +76,7 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
 | Avenger (특성) | **Avenger** | 사용자 확정 | 팀·조직 이름 영어 유지(0-5절). 원문 그대로 단수형 "Avenger" |
 | A.I.M. (특성) | **A.I.M.** | 사용자 확정 | 팀·조직 이름 영어 유지(0-5절) |
 | Skill (특성) | **기술** | 사용자 확정 | Technique와 구분 |
-| Technique (특성) | **과학** | 사용자 확정 | Skill(기술), Scientist(제안: 과학자)와 구분 |
+| Technique (특성) | **기교** | 사용자 최종 확정(2026-12-10, 이전 "과학" 대체) | Skill(기술), Scientist(과학자)와 구분. 0-9절 |
 | Morlock, Phoenix Force 등 카드·고유명사 참조 | **영어 유지** | 사용자 확정 | UI 문구 포함 |
 
 #### 추가 사용자 확정 (2026-12-08)
@@ -100,7 +100,7 @@ She-Hulk 기본 덱부터 이후의 모든 영웅·시나리오 한국어화에 
 - 원본 카드 표기의 대소문자, 하이픈, 구두점을 그대로 지킵니다. 특성이 `Avenger`이면 `Avengers`로 바꾸지 않습니다.
 - 적용 범위: 특성, 효과 텍스트, 플레이버, UI 문구.
 - 모든 특성을 영어로 두는 것은 아닙니다. 일반 특성과 규칙 용어는 기존 번역을 따릅니다.
-  예: Skill → 기술, Technique → 과학(사용자 확정), Tactic → 전술(제안 상태 유지).
+  예: Skill → 기술, Technique → 기교(2026-12-10 사용자 최종 확정, 0-9절), Tactic → 전술(제안 상태 유지).
 - 개별 예외: `Hero for Hire` → **용병 히어로** (사용자 확정).
 - 다음은 이 원칙의 대상이 아니며, 각자의 기존 정책을 따릅니다. 팀·조직 이름이라는 이유로 일괄 변경하지 않습니다.
   - 지명: Asgard, Wakanda, Genosha 등 (Wakanda는 예외로 "와칸다": 0-8절)
@@ -313,6 +313,57 @@ Steady(불굴)와 Stalwart(확고함)는 서로 다른 키워드라 구분합니
 | `Player Side Scheme` | 플레이어 사이드 음모 | 플레이어 부가 음모 |
 | `Expert (only interruptions)` | 숙련 (끼어들기만) | 숙련 (난입만) — H의 확인 결과를 보고 최종 결정 |
 
+### 0-9. Batch 1 확정 용어 (2026-12-10 사용자 확정, UI 4-3-5c)
+
+확장 팩 Batch 1(gob ~ gam, 15개 팩)에서 쓴 용어를 사용자가 확정했습니다. 이 절과 다른 절이 다르면 이 절을 따릅니다.
+(자세한 적용 카드: `_ui_reference/localization/batch_01/terms_new.md`)
+
+#### A. 사용자 결정
+
+| 영어 | 한국어 | 비고 |
+|---|---|---|
+| Peril | 위험천만 | 0-7 C와 같음 |
+| Crisis (음모 아이콘) | 위기 | 본문: "위기 아이콘" (04008, 15012) |
+| SCH (능력치) | 음모력 | "음모력 +X로 음모를 꾸밉니다", "음모력이 가장 높은 적". 카드 유형 "음모"·행동 "음모를 꾸밉니다"와 구분 |
+| Goblin (특성) | Goblin | 영어 유지 |
+| Invocation (특성·덱) | 영창 | "영창 덱", UI "영창 버리기" |
+| Technique (특성) | 기교 | 최종 확정. 이전 "과학" 대체. UI "기교 카드 2장 버리기" |
+| Skill (특성) | 기술 | 기존 유지. Technique(기교)와 구분 |
+| Olympus | Olympus | 지명 영어 유지 |
+| Element Gun | 원소 총 | 제목·본문 같음 |
+| Unit Cost X | 단위 비용 X | 캠페인 The Market |
+| Victory Display | 승점 영역 | "승점 영역에 추가합니다" |
+| Consequential Damage | 후속 피해 | |
+
+#### B. 그 밖에 Batch 1에서 쓰고 유지한 용어
+
+| 영어 | 한국어 | 영어 | 한국어 |
+|---|---|---|---|
+| When Completed | 완료 시 | indirect damage | 간접 피해 |
+| boost icon | 부스트 아이콘 | facedown boost card | 뒷면 부스트 카드 |
+| deal (a facedown encounter card) | 배분 | in player order | 플레이어 순서대로 |
+| villain's stage number | 악당의 단계 번호 | First Player Action | 첫 번째 플레이어 행동 |
+| Charge Up | 충전 | side-scheme deck | 부가 음모 덱 |
+| undefended attack | 방어받지 않은 공격 | hero-specific ally | 히어로 전용 동료 |
+| hit point dial | 체력 다이얼 | campaign log | 캠페인 기록 |
+| When Revealed (Alter-Ego) / (Hero) | 공개 시 (일상) / 공개 시 (히어로) | Standard / Expert Mode Only | 표준 / 전문가 모드 전용 |
+
+카운터: infamy 악명, madness 광기, ammo 탄약, delay 지연, test 실험, time 시간, mental 정신, reflex 반사, energy 에너지, physical 물리, glory 영광,
+mystic 신비, medical 의료, size 크기, barrage 포격, evasion 회피, fury 분노, poison 독, growth 성장, charge 충전.
+
+이름: 조우 세트·장소·고유 물건 이름은 영어 유지(Experimental Weapons 덱, The Collection, Badoon Ship, Power Stone, Nebula's Ship, Milano, Quinjet, Godslayer, Bad Boy, Knowhere, C.I.T.T.).
+
+#### C. Batch 1에서 translation.ko.csv에 넣은 특성 (46개)
+
+- 영어 유지: Asgard, Guardian, Badoon, Goblin, Elder, Champion, Inhuman, X-Factor, Accuser Corps, Olympus, Brotherhood of Mutants, Leviatron, Infinity Stone, Nova Corps
+- 번역: Vehicle 탈것, Spell 주문, Preparation 대비, Mystic 신비술사, Milano Mod Milano 개조, Giant 거인, Artifact 유물, Arrow 화살, Captive 포로,
+  Invocation 영창, Technique 기교, Title 칭호, Experimental 실험용, Tiny 소형, Outlaw 무법자, Businessman 사업가, Mutate 변이체, Robot 로봇,
+  Civilian 민간인, Wounded 부상, Wood 나무, Ice 얼음, Stone 돌, Metal 금속, Bird 새, Scientist 과학자, Ants 개미, Illusion 환영,
+  Bounty Hunter 현상금 사냥꾼, Ghost 유령, Creature 생물, Scoundrel 불한당
+- 상태는 `missing_traits_ko.csv`에 "사용자 확정"으로 기록.
+
+참고: "기교"는 카드 제목 04033 Finesse(기교)와 18001a Gamora 능력 이름 *Finesse*(기교)에도 쓰입니다. 특성 줄·`[[기교]]`(기울임)와 제목·능력 이름은 표기 위치가 달라 이번에는 바꾸지 않았습니다.
+
 ## A. 능력 유형·규칙 키워드
 
 ### A-1. 확정 번역
@@ -488,7 +539,7 @@ Peril 위험천만, Linked 연결, Piercing 관통, Ranged 원거리. 아래 표
 | 7 | Hero for Hire | 용병 히어로 | 해결 | csv `TRAIT_HERO_FOR_HIRE` ("고용 영웅" → "용병 히어로") |
 | 8 | S.H.I.E.L.D. | S.H.I.E.L.D. | 해결 | csv `TRAIT_SHIELD` ("쉴드" → "S.H.I.E.L.D."). 마침표 중복은 오버레이 코드에서 해결 |
 | 9 | X-Men | X-Men | 해당 없음 | UI는 원래 영어. `TRAIT_X_MEN`은 해당 카드 작업 때 "X-Men"으로 추가 |
-| 10 | Skill / Technique | 기술 / 과학 | 해결 | csv `Lose Technique`, `Flip then lose Technique` ("기술 카드" → "과학 카드"). 뒤의 키는 이번에 새로 찾음 |
+| 10 | Skill / Technique | 기술 / 기교 (2026-12-10 "과학"에서 변경, 0-9절) | 해결 | csv `Lose Technique`, `Flip then lose Technique` ("기술 카드" → "과학 카드"). 뒤의 키는 이번에 새로 찾음 |
 | 11 | Fetch | 찾기 | 해결 | csv `Fetch Ally`, `Fetch Support` ("가져오기" → "찾기"). Fetch Ally/Support/Marauder/Weapon이 같은 동작(`move_card_to_board`)임을 효과 스크립트로 확인 |
 | 12 | 인용 출처 서식 | 원문과 같은 `—Name` | 해결 | 카드 01003, 01004, 01005, 01060, 01063, 01086, 01091, 01092 |
 | 13 | 특성 참조 서식 | 굵은 글씨 추가 금지 | 해결 | 카드 01029a (`<b>[[테크]]</b>` → `[[테크]]`) |
