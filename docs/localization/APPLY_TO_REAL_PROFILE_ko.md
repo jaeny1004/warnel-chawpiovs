@@ -126,3 +126,14 @@ manifest에는 다른 팩 항목도 있을 수 있으므로, 실제 프로필에
 - 사용자 설정·진행·덱·저장 파일 해시: 설치 전후 같음(73개 파일).
 - 되돌리기: 백업의 `real_profile/Localized/`를 실제 프로필로 되돌리고, 승인까지 되돌리려면 `_ui_reference/backups/batch_02_final/card_review_ko.json`으로 교체.
 - **게임을 다시 시작해야** 새 승인 목록과 이미지가 쓰입니다.
+
+## 적용 기록 (UI 4-3-5c Batch 3, 2026-12-13) — UI 4-3-5c 마무리
+
+- 사용자 결정: Batch 3 용어 확정(용어집 O절), 이상 없음 면 승인, 단순 미관 문제만 조건부 승인. 영어 규칙 문장 중복, 규칙 본문 옆·사이 영어 조각, 특성 줄을 혼동시키는 영어 잔상, 이름·규칙 잘림, 심각하게 작은 글꼴, 판독성 낮은 반투명 상자, 잘못된 원본 이미지·언어, 양면 표시 오류는 보류.
+- 용어 변경으로 입력이 바뀐 면 4(36019 지도력→통솔 카운터·이름 "통솔의 기술", 60105~60107 명령→지휘 카운터) → `--korean-check-sets=_none_ --korean-check-cards=… --korean-check-only` 재검사 PASS, 팩 단위 생성(다른 면은 UP_TO_DATE) → 4면 재생성, 확대 확인. CSV는 바뀌지 않음(특성 18개 값이 이미 확정값과 같음) → 바이너리 재생성 없음, 886키 불일치 0 재확인.
+- 승인: 생성 1,019면 중 978면 `--card=<978면> --approve --approve-to=res` → APPROVED 978 (`Lang/card_review_ko.json` 1,534 → 2,512건, 기존 1,534건 그대로). 보류 41면 — 목록·이유는 `_ui_reference/localization/batch_03/approval_review/hold.json`, `batch_03/unresolved.md`.
+- 확인: 승인 전 `--verify` OK 978, `--review` READY_FOR_REVIEW 978. 승인 후 전체 2,512면 `--review` APPROVED 2,512, `--verify` OK 2,512.
+- 실제 프로필 설치(Godot 실행 없이 파일 복사, 에디터 PID 25316 열려 있음): 백업 `_ui_reference/backups/batch_03_apply/` 후 978장 복사, 기존 manifest에 978개 항목만 병합(영어 원본 md5·크기 일치 확인 후 실제 원본의 `source_mtime`). 설치 후 manifest 2,512, 오류 0, PNG 2,512, 승인 해시·입력 해시 차이 0. 기존 1,534개 항목·PNG는 백업과 완전히 같음.
+- 사용자 설정·진행·덱·저장 파일 해시: 설치 전후 같음(73개 파일).
+- 되돌리기: 백업의 `real_profile/Localized/`를 실제 프로필로 되돌리고, 승인까지 되돌리려면 `_ui_reference/backups/batch_03_final/card_review_ko.before.json`으로 교체.
+- **게임을 다시 시작해야** 새 승인 목록과 이미지가 쓰입니다.

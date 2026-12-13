@@ -310,7 +310,7 @@ Steady(불굴)와 Stalwart(확고함)는 서로 다른 키워드라 구분합니
 | `Alter Ego` | 얼터 에고 | 일상 |
 | `Search heroes (name, alter ego)` | 히어로 검색 (이름, 얼터 에고) | 히어로 검색 (이름, 일상 이름) |
 | `Ally cards played` | 사용한 아군 카드 | 사용한 동료 카드 |
-| `Player Side Scheme` | 플레이어 사이드 음모 | 플레이어 부가 음모 |
+| `Player Side Scheme` | ~~플레이어 사이드 음모~~ | 플레이어 부가 음모 — **2026-12-13 CSV 반영 완료**(UI 4-3-5c Batch 3) |
 | `Expert (only interruptions)` | 숙련 (끼어들기만) | 숙련 (난입만) — H의 확인 결과를 보고 최종 결정 |
 
 ### 0-9. Batch 1 확정 용어 (2026-12-10 사용자 확정, UI 4-3-5c)
@@ -477,7 +477,7 @@ Peril 위험천만, Linked 연결, Piercing 관통, Ranged 원거리. 아래 표
 | Main Scheme / Side Scheme | 주요 음모 / 부가 음모 | 확정 |
 | Treachery / Attachment / Obligation | 배신 / 부착물 / 의무 | 확정 |
 | Environment | 환경 (CSV에 아직 없음) | 사용자 확정(2026-12-09) |
-| Player Side Scheme | 플레이어 부가 음모 (CSV 현재값 "플레이어 사이드 음모" — UI 4-3-6에서 수정) | 사용자 확정(2026-12-09) |
+| Player Side Scheme | 플레이어 부가 음모 (CSV 반영 완료: UI 4-3-5c Batch 3, 2026-12-13 — 이전 값 "플레이어 사이드 음모". UI 4-3-6 예정 작업에서 제외) | 사용자 확정(2026-12-09) |
 | Leader | 리더 (CSV에 아직 없음) | 사용자 확정(2026-12-09) |
 | Evidence - Means / Motive / Opportunity | 증거 - 수단 / 증거 - 동기 / 증거 - 기회 (CSV에 아직 없음) | 사용자 확정(2026-12-09) |
 
@@ -847,3 +847,46 @@ CSV의 상태 열(제안 / 정책상 영어 유지)은 바꾸지 않았고 "현�
 - 미지원 아이콘의 한국어 표기: [boost] "부스트 아이콘", [crisis] "위기 아이콘", [acceleration] "가속 아이콘", [hazard] "위험 아이콘", [amplify] "증폭 아이콘", [cost] "후속 피해"(Cyclops 33012·33016). 규칙 정보는 모두 문장으로 보존.
 - 확정하지 못한 용어: 없음. Batch 2 신규 특성 51개는 모두 사용자 승인(`missing_traits_ko.csv` "사용자 확정").
 - 기록만: Symbiote 관련 기존 UI 문구 전체 점검은 하지 않음(이번 범위 밖).
+
+## O. Batch 3 확정 용어 (UI 4-3-5c Batch 3, 2026-12-13 사용자 확정)
+
+근거·카드 목록: `_ui_reference/localization/batch_03/terms_new.md`. 특성 값은 `translation.ko.csv`, 상태는 `missing_traits_ko.csv`.
+
+### O-1. 특성 (65개 모두 확정)
+| 영어 | 한국어 | 비고 |
+|---|---|---|
+| Art / Clone / Dimension / Disaster / Failed | 예술품 / 클론 / 차원 / 재앙 / 실패 | 신규 |
+| Martial Artist / Ninja / Police / Prisoner / Queen | 무술가 / 닌자 / 경찰 / 수감자 / 여왕 | 신규. Prisoner는 Captive(포로)와 구분 |
+| Rescued / Sense / Specialization / Thief / Tracker / Weather | 구출됨 / 감각 / 전문 분야 / 도둑 / 추적자 / 날씨 | 신규 |
+| New | New (영어 유지) | 인쇄 "NEW. X-MEN." — X-Men과 별개의 독립 특성 |
+| Batroc's Brigade | Batroc's Brigade (영어 유지) | 조직 이름 |
+| 나머지 47개 | 기존 정책(0-7절 D·E, 조직·팀·종족·지명 영어 유지) | |
+| Unregistered / Deceived | 미등록 / 기만당함 | 본문 전용(특성 줄 없음). CSV 키 미추가 |
+| Possessed | **검토** (본문 영어 유지) | 40199 인쇄본에 특성 표기. Controlled(조종됨)와 다른 특성 |
+
+### O-2. 키워드·규칙 용어
+| 영어 | 한국어 | 비고 |
+|---|---|---|
+| Assault | 강습 | "기본 저지가 저지 대신 공격을 사용" — 원문 괄호 설명 그대로 번역 |
+| Vulnerable | 취약 | |
+| Discount X (Y) | 할인 X (Y) | |
+| Starting | 시작 | |
+| Forced Action | 강제 행동 | |
+| Sidekick | 사이드킥 | |
+| Mulligan | 손패 다시 뽑기 | |
+| Leader (카드 유형) | 리더 | CSV 유형 키 없음(이미지 생성 불가, UI 4-3-6) |
+| Evidence - Means / Motive / Opportunity | 증거 - 수단 / 동기 / 기회 | CSV 유형 키 없음 |
+| competitive / cooperative mode, enemy team, your team | 경쟁 모드 / 협력 모드, 상대 팀, 당신의 팀 | |
+
+### O-3. 카운터
+| 영어 | 한국어 | 비고 |
+|---|---|---|
+| leadership counter | **통솔 카운터** | 성향 Leadership 통솔과 통일(36019, 이름 "통솔의 기술") |
+| command counter | **지휘 카운터** | Batch 2 23016 "지휘 팀"과 통일(60105~60107) |
+| stamina counter | 활력 카운터 | 체력(HP)과 구분 |
+| all-purpose counter | 만능 카운터 | |
+| 그 밖의 카운터 | terms_new.md 표 그대로 | |
+
+### O-4. 기록만 (이번에 바꾸지 않음)
+- UI 라벨 `Leadership`의 CSV 값 "리더십" → 최종 번역 **"통솔"**. UI 4-3-6에서 반영(카드 데이터는 이미 "통솔").
+- `Player Side Scheme` CSV 값은 Batch 3에서 "플레이어 부가 음모"로 반영 완료(C-1, I절 갱신).
