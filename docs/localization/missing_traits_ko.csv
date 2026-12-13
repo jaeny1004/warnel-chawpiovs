@@ -1,31 +1,31 @@
 ﻿원본 특성 키,영어 표시명,현재 한국어 번역,한국어 번역 제안,번역 확정 상태,고유 카드 수,카드 면 수,대표 카드 ID,비고
-TRAIT_X_MEN,X-Men,없음,X-Men,사용자 확정,88,88,32001a (Colossus),"사용자 확정(2026-11-30): 팀명 영어 원문 유지. 기존 UI ""Ready an X-MEN Character"" → ""X-MEN 캐릭터""와 일치"
-TRAIT_PSIONIC,Psionic,없음,사이오닉,제안,79,86,32019 (Professor X),"기존 UI ""Shuffle Psionic Card"" → ""사이오닉 카드 섞기""와 일치"
+TRAIT_X_MEN,X-Men,X-Men,X-Men,사용자 확정,88,88,32001a (Colossus),"사용자 확정(2026-11-30): 팀명 영어 원문 유지. 기존 UI ""Ready an X-MEN Character"" → ""X-MEN 캐릭터""와 일치 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""X-Men""), 사용자 승인(2026-12-13)"
+TRAIT_PSIONIC,Psionic,사이오닉,사이오닉,사용자 확정,79,86,32019 (Professor X),"기존 UI ""Shuffle Psionic Card"" → ""사이오닉 카드 섞기""와 일치 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""사이오닉""), 사용자 승인(2026-12-13)"
 TRAIT_TACTIC,Tactic,전술,전술,제안,69,69,01043a (Wakanda Forever!),"2026-11-30 Black Panther 작업에서 translation.ko.csv에 추가(값: ""전술"")"
 TRAIT_ASGARD,Asgard,Asgard,Asgard,사용자 확정,40,46,06001a (Thor),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 지명. 기존 지명 특성은 음차(와칸다", 0-8절 확정 예외)
-TRAIT_MUTANT,Mutant,없음,뮤턴트,검토 필요,31,39,32001b (Piotr Rasputin),"""돌연변이""와 선택 필요"
+TRAIT_MUTANT,Mutant,뮤턴트,뮤턴트,사용자 확정,31,39,32001b (Piotr Rasputin),"""돌연변이""와 선택 필요 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""뮤턴트""), 사용자 승인(2026-12-13)"
 TRAIT_VEHICLE,Vehicle,탈것,탈것,사용자 확정,37,37,02019 (Goblin Glider),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 글라이더·우주선·차량 포함. ""차량""과 선택 필요"
 TRAIT_GUARDIAN,Guardian,Guardian,Guardian,사용자 확정,36,36,16001a (Groot),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: Guardians of the Galaxy. TRAIT_DEFENDER가 이미 ""수호자"", Protection 성향이 ""수호""(사용자 확정)이므로 ""수호"" 계열 사용 금지"
 TRAIT_X_FORCE,X-Force,없음,X-Force,사용자 확정,34,34,40001a (Cable),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지
 TRAIT_MYSTIC,Mystic,신비술사,신비술사,사용자 확정,27,31,09001a (Doctor Strange),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 악당·하수인에도 붙음"
-TRAIT_MARAUDER,Marauder,없음,Marauder,사용자 확정,21,28,33028 (Mister Sinister),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 머로더
+TRAIT_MARAUDER,Marauder,Marauder,Marauder,사용자 확정,21,28,33028 (Mister Sinister),"사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 머로더 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Marauder""), 사용자 승인(2026-12-13)"
 TRAIT_SPELL,Spell,주문,주문,사용자 확정,28,28,09003 (Astral Projection),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 기존 UI ""Reveal Spell"" → ""주문 공개""와 일치"
 TRAIT_CHAMPION,Champion,Champion,Champion,사용자 확정,25,25,05001a (Ms. Marvel),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
 TRAIT_PREPARATION,Preparation,대비,대비,사용자 확정,24,24,08006 (Attacrobatics),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: ""준비""는 Ready(준비)와 충돌하므로 사용 금지"
 TRAIT_BROTHERHOOD_OF_MUTANTS,Brotherhood of Mutants,Brotherhood of Mutants,Brotherhood of Mutants,사용자 확정,19,23,14026 (Avalanche),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 뮤턴트 형제단"
-TRAIT_BLACK_ORDER,Black Order,없음,Black Order,사용자 확정,22,22,21071 (Ebony Maw),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 블랙 오더
-TRAIT_SENTINEL,Sentinel,없음,센티넬,검토 필요,22,22,32084 (Sentinel),
-TRAIT_MAGNETIC,Magnetic,없음,자성,제안,21,21,32147 (Magneto's Helmet),
+TRAIT_BLACK_ORDER,Black Order,Black Order,Black Order,사용자 확정,22,22,21071 (Ebony Maw),"사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 블랙 오더 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Black Order""), 사용자 승인(2026-12-13)"
+TRAIT_SENTINEL,Sentinel,Sentinel,센티넬,사용자 확정,22,22,32084 (Sentinel),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Sentinel""), 사용자 승인(2026-12-13)"
+TRAIT_MAGNETIC,Magnetic,자성,자성,사용자 확정,21,21,32147 (Magneto's Helmet),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""자성""), 사용자 승인(2026-12-13)"
 TRAIT_TITLE,Title,칭호,칭호,사용자 확정,21,21,03025 (Honorary Avenger),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
 TRAIT_MERCENARY,Mercenary,용병,용병,제안,18,20,01120 (Armored Guard),"Hero for Hire 특성(용병 히어로, 사용자 확정)과 다른 특성. 한 카드의 특성 줄에서 혼동되지 않는지 확인 / 2026-11-30 Black Panther 작업에서 translation.ko.csv에 추가(값: ""용병"")"
 TRAIT_UNDERLING,Underling,없음,부하,검토 필요,18,20,60065 (Bullseye),Fear No Evil의 villain_modular 규칙 용어. 규칙 용어로서 일관 사용 필요
-TRAIT_WEB_WARRIOR,Web-Warrior,없음,웹 워리어,검토 필요,20,20,27001a (Ghost-Spider),
+TRAIT_WEB_WARRIOR,Web-Warrior,Web-Warrior,웹 워리어,사용자 확정,20,20,27001a (Ghost-Spider),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Web-Warrior""), 사용자 승인(2026-12-13)"
 TRAIT_ANDROID,Android,안드로이드,안드로이드,제안,15,16,01068 (Vision),"2026-11-30 Captain Marvel 작업에서 translation.ko.csv에 추가(값: ""안드로이드"")"
 TRAIT_CIVILIAN,Civilian,민간인,민간인,사용자 확정,16,16,12001b (Scott Lang),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
-TRAIT_SYMBIOTE,Symbiote,없음,심비오트,제안,16,16,20025 (Enraged Symbiote),"기존 UI ""Enraged Symbiote"" → ""분노한 심비오트""와 일치"
+TRAIT_SYMBIOTE,Symbiote,심비오트,심비오트,사용자 확정,16,16,20025 (Enraged Symbiote),"기존 UI ""Enraged Symbiote"" → ""분노한 심비오트""와 일치 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""심비오트""), 사용자 승인(2026-12-13) / 사용자 확정 예외(2026-12-13): 종족·고유명사 영어 유지 정책의 명시적 예외로 ""심비오트"" 사용"
 TRAIT_THUNDERBOLT,Thunderbolt,없음,Thunderbolt,사용자 확정,13,16,50129a (Citizen V),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 썬더볼트
 TRAIT_CAPTIVE,Captive,포로,포로,사용자 확정,14,14,04097 (Moon Knight),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: PRISONER와 구분 필요"
-TRAIT_CARTOON,Cartoon,없음,카툰,검토 필요,13,14,30001a (Spider-Ham),
+TRAIT_CARTOON,Cartoon,카툰,카툰,사용자 확정,13,14,30001a (Spider-Ham),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""카툰""), 사용자 승인(2026-12-13)"
 TRAIT_GIANT,Giant,거인,거인,사용자 확정,13,13,06029 (Frost Giant),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 형태 전환 UI는 ""거대화""(Giant 형태). 특성은 ""거인"" 제안"
 TRAIT_GOBLIN,Goblin,Goblin,Goblin,사용자 확정,13,13,02001b (Green Goblin),사용자 확정(2026-12-10): 종족·특성 이름 영어 유지
 TRAIT_MUTANT_LIBERATION_FRONT,Mutant Liberation Front,없음,Mutant Liberation Front,사용자 확정,13,13,40032 (Stryfe),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 뮤턴트 해방 전선
@@ -38,15 +38,15 @@ TRAIT_AIM,A.I.M,없음,A.I.M.,사용자 확정,10,10,50072 (A.I.M. Commando),"�
 TRAIT_CREATURE,Creature,생물,생물,사용자 확정,10,10,16137 (Starshark),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: ""괴수"", ""생명체""와 선택 필요"
 TRAIT_TECHNIQUE,Technique,기교,기교,사용자 확정,10,10,16094 (Cutthroat Ambition),"사용자 최종 확정(2026-12-10): 기교(이전 확정값 ""과학"" 대체). Skill(기술)과 구분. UI 문구 ""Lose Technique"" 등도 ""기교"". 이전: 사용자 확정(2026-11-30): Skill(기술)과 구분. 기존 UI ""Lose Technique"" → ""기술 카드 2장 버리기""는 ""과학""으로 수정 필요. SCIENTIST 제안(과학자)과 구분"
 TRAIT_TEMPORAL,Temporal,없음,시간,검토 필요,9,10,45001a (Bishop),"기존 UI 카운터 ""time"" → ""시간""과 구분 필요"
-TRAIT_ACOLYTE,Acolyte,없음,Acolyte,사용자 확정,9,9,32159 (Fabian Cortez),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 애콜라이트
+TRAIT_ACOLYTE,Acolyte,Acolyte,Acolyte,사용자 확정,9,9,32159 (Fabian Cortez),"사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 애콜라이트 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Acolyte""), 사용자 승인(2026-12-13)"
 TRAIT_ILLUSION,Illusion,환영,환영,사용자 확정,9,9,16074 (Biogram Image),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
-TRAIT_ENHANCED,Enhanced,없음,증강,검토 필요,8,8,27182b (Compact Darts),"""강화""는 Upgrade(강화)와 충돌하므로 사용 금지"
+TRAIT_ENHANCED,Enhanced,증강,증강,사용자 확정,8,8,27182b (Compact Darts),"""강화""는 Upgrade(강화)와 충돌하므로 사용 금지 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""증강""), 사용자 승인(2026-12-13)"
 TRAIT_HORSEMEN,Horsemen,없음,기수,검토 필요,4,8,45081a (War),Apocalypse의 Horsemen
-TRAIT_INHERITOR,Inheritor,없음,계승자,제안,8,8,30031 (Bora),
+TRAIT_INHERITOR,Inheritor,Inheritor,계승자,사용자 확정,8,8,30031 (Bora),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Inheritor""), 사용자 승인(2026-12-13)"
 TRAIT_INHUMAN,Inhuman,Inhuman,Inhuman,사용자 확정,7,8,05001a (Ms. Marvel),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 종족명"
 TRAIT_MARTIAL_ARTIST,Martial Artist,없음,무술가,제안,8,8,60001a (Daredevil),
 TRAIT_MILANO_MOD,Milano Mod,Milano 개조,Milano 개조,사용자 확정,8,8,16162 (Armor Plating),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: Milano는 우주선 이름"
-TRAIT_MISSION,Mission,없음,임무,제안,8,8,32065b (Protect the Senator),
+TRAIT_MISSION,Mission,임무,임무,사용자 확정,8,8,32065b (Protect the Senator),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""임무""), 사용자 승인(2026-12-13)"
 TRAIT_OUTLAW,Outlaw,무법자,무법자,사용자 확정,8,8,16001b (Groot),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
 TRAIT_PRELATE,Prelate,없음,고위 사제,검토 필요,8,8,45059 (Unus),AoA prelates 세트(overseer 카드의 뒷면)와 관련
 TRAIT_CYBORG,Cyborg,사이보그,사이보그,제안,6,7,01184 (M.O.D.O.K.),2026-12-09 UI 4-3-5a에서 translation.ko.csv에 추가
@@ -63,24 +63,24 @@ TRAIT_ADAPTOID,Adaptoid,없음,어댑토이드,검토 필요,5,5,50109 (Flying U
 TRAIT_ARROW,Arrow,화살,화살,사용자 확정,5,5,04005 (Sonic Arrow),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 기존 UI 카운터 ""arrow"" → ""화살""과 일치"
 TRAIT_BATROC'S_BRIGADE,Batroc's Brigade,없음,Batroc's Brigade,사용자 확정,4,5,50086a (Batroc),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: Batroc의 여단
 TRAIT_COMPLETED,Completed,없음,달성,검토 필요,5,5,60205a (Art Museum Heist),Art Museum Heist 환경 상태. FINISHED와 구분 필요
-TRAIT_COSMIC_ENTITY,Cosmic Entity,없음,우주적 존재,제안,5,5,21042 (In-Betweener),
+TRAIT_COSMIC_ENTITY,Cosmic Entity,우주적 존재,우주적 존재,사용자 확정,5,5,21042 (In-Betweener),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""우주적 존재""), 사용자 승인(2026-12-13)"
 TRAIT_DARK_RIDERS,Dark Riders,없음,Dark Riders,사용자 확정,5,5,45112 (Gauntlet),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 다크 라이더스
 TRAIT_FAILED,Failed,없음,실패,제안,5,5,60205b (Art Museum Heist),Art Museum Heist 환경 상태
 TRAIT_IMPERIAL_GUARD,Imperial Guard,없음,Imperial Guard,사용자 확정,5,5,45140 (Gladiator),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 제국 근위대
-TRAIT_INTERFACE,Interface,없음,인터페이스,제안,5,5,31002b (SP//dr),
+TRAIT_INTERFACE,Interface,인터페이스,인터페이스,사용자 확정,5,5,31002b (SP//dr),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""인터페이스""), 사용자 승인(2026-12-13)"
 TRAIT_INVOCATION,Invocation,영창,영창,사용자 확정,5,5,09032 (Crimson Bands of Cyttorak),"사용자 확정(2026-12-10): 영창. UI 문구 ""Discard Invocation""도 ""영창 버리기"". 이전: 기존 UI ""Discard Invocation"" → ""기원 버리기""와 일치"
 TRAIT_NASTY_BOY,Nasty Boy,없음,Nasty Boy,사용자 확정,5,5,40112 (Gorgeous George),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 내스티 보이
 TRAIT_OVERSEER,Overseer,없음,감독관,검토 필요,5,5,45179a (Mister Sinister),
 TRAIT_SENSE,Sense,없음,감각,제안,5,5,60002 (Acute Tactility),"Daredevil의 Sense 덱. ""거미 감각""과 같은 단어"
-TRAIT_TEAM,Team,없음,팀,제안,5,5,21015 (Mighty Avengers),
+TRAIT_TEAM,Team,팀,팀,사용자 확정,5,5,21015 (Mighty Avengers),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""팀""), 사용자 승인(2026-12-13)"
 TRAIT_THIEF,Thief,없음,도둑,제안,4,5,37001a (Gambit),"기존 UI ""Thief Extraordinaire"" → ""천재 도둑""과 일치"
-TRAIT_TRAINING,Training,없음,훈련,제안,5,5,32013 (Protective Training),"기존 UI ""__constant_training"" → ""_꾸준한_훈련""과 일치"
+TRAIT_TRAINING,Training,훈련,훈련,사용자 확정,5,5,32013 (Protective Training),"기존 UI ""__constant_training"" → ""_꾸준한_훈련""과 일치 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""훈련""), 사용자 승인(2026-12-13)"
 TRAIT_ART,Art,없음,예술품,제안,4,4,60122 (Impossible Object),
 TRAIT_BLACK_PANTHER,Black Panther,Black Panther,Black Panther,정책상 영어 유지,4,4,01046 (Energy Daggers),"인물명. 01040b 본문의 [[Black Panther]] 영어 유지와 일치 / 2026-11-30 Black Panther 작업에서 translation.ko.csv에 추가(값: ""Black Panther"")"
 TRAIT_CLAN_AKKABA,Clan Akkaba,없음,Clan Akkaba,사용자 확정,4,4,45159 (Ozymandias),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 아카바 일족
 TRAIT_DAILY_BUGLE,Daily Bugle,없음,Daily Bugle,사용자 확정,4,4,60153 (Ben Urich),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 데일리 뷰글
 TRAIT_EXPERIMENTAL,Experimental,실험용,실험용,사용자 확정,4,4,04072 (Laser Rifle),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
-TRAIT_HELLFIRE,Hellfire,없음,Hellfire,사용자 확정,4,4,32058 (Hellfire Pawn),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 헬파이어
+TRAIT_HELLFIRE,Hellfire,Hellfire,Hellfire,사용자 확정,4,4,32058 (Hellfire Pawn),"사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 헬파이어 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Hellfire""), 사용자 승인(2026-12-13)"
 TRAIT_INFLUENCED,Influenced,없음,영향받음,검토 필요,4,4,60101 (Firefighter),상태 특성
 TRAIT_NEW,New,없음,뉴,검토 필요,4,4,49033 (Surge),New Mutants 관련 여부 확인 필요
 TRAIT_RESCUED,Rescued,없음,구출됨,제안,4,4,50105b (Flying Inhuman),상태 특성
@@ -98,16 +98,16 @@ TRAIT_CYBERPATH,Cyberpath,없음,사이버패스,검토 필요,3,3,45184b (Apoca
 TRAIT_DISASTER,Disaster,없음,재앙,제안,3,3,60177 (Mystic Incursion),"기존 UI ""Next Disaster"" → ""다음 재앙""과 일치"
 TRAIT_GENOSHA,Genosha,없음,제노샤,검토 필요,3,3,45134 (Magistrate),지명
 TRAIT_LIMBO,Limbo,없음,림보,검토 필요,3,3,45054 (Belasco),지명(차원)
-TRAIT_PHOENIX,Phoenix,없음,Phoenix,검토 필요,3,3,34004 (White Hot Room),Phoenix 영웅 카드의 특성. 인물명으로 보고 영어 유지할지 결정 필요
+TRAIT_PHOENIX,Phoenix,Phoenix,Phoenix,사용자 확정,3,3,34004 (White Hot Room),"Phoenix 영웅 카드의 특성. 인물명으로 보고 영어 유지할지 결정 필요 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Phoenix""), 사용자 승인(2026-12-13)"
 TRAIT_POLICE,Police,없음,경찰,제안,3,3,56001b (Greer Nelson),
 TRAIT_ROBOT,Robot,로봇,로봇,사용자 확정,3,3,04130 (The Sleeper),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
 TRAIT_SETTING,Setting,없음,배경,검토 필요,3,3,45127 (The Savage Land),환경 카드 특성
-TRAIT_TITAN,Titan,없음,타이탄,검토 필요,3,3,21111 (Thanos),
+TRAIT_TITAN,Titan,Titan,타이탄,사용자 확정,3,3,21111 (Thanos),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Titan""), 사용자 승인(2026-12-13)"
 TRAIT_X_FACTOR,X-Factor,X-Factor,X-Factor,사용자 확정,3,3,14007 (Serval Industries),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지"
 TRAIT_ATLANTIS,Atlantis,없음,아틀란티스,제안,2,2,56160 (Namor),지명
 TRAIT_CELESTIAL,Celestial,없음,셀레스티얼,검토 필요,2,2,45156 (Celestial Armor),
-TRAIT_DAMAGED,Damaged,없음,손상됨,제안,2,2,21100 (Avengers Tower),상태 특성
-TRAIT_DRAGON,Dragon,없음,용,제안,2,2,21189b (Jormungand),
+TRAIT_DAMAGED,Damaged,손상됨,손상됨,사용자 확정,2,2,21100 (Avengers Tower),"상태 특성 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""손상됨""), 사용자 승인(2026-12-13)"
+TRAIT_DRAGON,Dragon,용,용,사용자 확정,2,2,21189b (Jormungand),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""용""), 사용자 승인(2026-12-13)"
 TRAIT_HAND,Hand,없음,Hand,사용자 확정,2,2,60072 (Lady Bullseye),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 핸드
 TRAIT_HIGH,High,없음,높음,검토 필요,2,2,50090b (Alert Level),Alert Level 상태
 TRAIT_INFINITE,Infinite,없음,인피닛,검토 필요,2,2,45065 (Infinite Hunter),AoA Infinites
@@ -116,22 +116,22 @@ TRAIT_LOW,Low,없음,낮음,검토 필요,2,2,50090a (Alert Level),Alert Level �
 TRAIT_MORLOCK,Morlock,없음,Morlock,사용자 확정,2,2,36031 (Callisto),"사용자 확정(2026-11-30): 고유명사 영어 유지. 기존 UI ""Deal 1 Damage to Morlock"" → ""몰록에게 피해 1""은 ""Morlock에게 피해 1""로 수정 필요"
 TRAIT_PSI_ENERGY,Psi-Energy,없음,사이 에너지,검토 필요,1,2,41002a (Psi-Knife),
 TRAIT_REAVER,Reaver,없음,Reaver,사용자 확정,2,2,35034 (Lady Deathstrike),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 리버
-TRAIT_SHAPESHIFTER,Shapeshifter,없음,변신 능력자,검토 필요,2,2,32082 (Infiltration),SHAPESHIFT와 구분 필요
+TRAIT_SHAPESHIFTER,Shapeshifter,변신 능력자,변신 능력자,사용자 확정,2,2,32082 (Infiltration),"SHAPESHIFT와 구분 필요 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""변신 능력자""), 사용자 승인(2026-12-13)"
 TRAIT_TRACKER,Tracker,없음,추적자,제안,2,2,45097 (Ahab),
 TRAIT_UNMASKED,Unmasked,없음,정체 노출,검토 필요,2,2,50165b (Baron Zemo),Baron Zemo 상태
 TRAIT_WOOD,Wood,나무,나무,사용자 확정,2,2,04080 (Dense Forest),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
-TRAIT_ACTIVATION_ORDER_1,Activation Order 1,없음,활성화 순서 1,제안,1,1,27094 (Doctor Octopus),"""활성화""는 기존 번역(01168)과 일치"
-TRAIT_ACTIVATION_ORDER_2,Activation Order 2,없음,활성화 순서 2,제안,1,1,27095 (Electro),
-TRAIT_ACTIVATION_ORDER_3,Activation Order 3,없음,활성화 순서 3,제안,1,1,27096 (Hobgoblin),
-TRAIT_ACTIVATION_ORDER_4,Activation Order 4,없음,활성화 순서 4,제안,1,1,27097 (Kraven the Hunter),
-TRAIT_ACTIVATION_ORDER_5,Activation Order 5,없음,활성화 순서 5,제안,1,1,27098 (Scorpion),
-TRAIT_ACTIVATION_ORDER_6,Activation Order 6,없음,활성화 순서 6,제안,1,1,27099 (Vulture),
-TRAIT_ACTIVE,Active,없음,활성,제안,1,1,31001a (SP//dr Suit),"기존 UI ""active_counter"" → ""활성_카운터""와 일치"
+TRAIT_ACTIVATION_ORDER_1,Activation Order 1,활성화 순서 1,활성화 순서 1,사용자 확정,1,1,27094 (Doctor Octopus),"""활성화""는 기존 번역(01168)과 일치 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""활성화 순서 1""), 사용자 승인(2026-12-13)"
+TRAIT_ACTIVATION_ORDER_2,Activation Order 2,활성화 순서 2,활성화 순서 2,사용자 확정,1,1,27095 (Electro),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""활성화 순서 2""), 사용자 승인(2026-12-13)"
+TRAIT_ACTIVATION_ORDER_3,Activation Order 3,활성화 순서 3,활성화 순서 3,사용자 확정,1,1,27096 (Hobgoblin),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""활성화 순서 3""), 사용자 승인(2026-12-13)"
+TRAIT_ACTIVATION_ORDER_4,Activation Order 4,활성화 순서 4,활성화 순서 4,사용자 확정,1,1,27097 (Kraven the Hunter),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""활성화 순서 4""), 사용자 승인(2026-12-13)"
+TRAIT_ACTIVATION_ORDER_5,Activation Order 5,활성화 순서 5,활성화 순서 5,사용자 확정,1,1,27098 (Scorpion),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""활성화 순서 5""), 사용자 승인(2026-12-13)"
+TRAIT_ACTIVATION_ORDER_6,Activation Order 6,활성화 순서 6,활성화 순서 6,사용자 확정,1,1,27099 (Vulture),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""활성화 순서 6""), 사용자 승인(2026-12-13)"
+TRAIT_ACTIVE,Active,활성,활성,사용자 확정,1,1,31001a (SP//dr Suit),"기존 UI ""active_counter"" → ""활성_카운터""와 일치 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""활성""), 사용자 승인(2026-12-13)"
 TRAIT_ANTS,Ants,개미,개미,사용자 확정,1,1,12007 (Army of Ants),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
 TRAIT_BIRD,Bird,새,새,사용자 확정,1,1,05027 (Thomas Edison),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
 TRAIT_BOUNTY_HUNTER,Bounty Hunter,현상금 사냥꾼,현상금 사냥꾼,사용자 확정,1,1,16075 (Monarch Starstalker),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
-TRAIT_CHASE,Chase,없음,추격,제안,1,1,27102b (Light at the End),
-TRAIT_CHITAURI,Chitauri,없음,치타우리,검토 필요,1,1,28023 (Warbringer),종족명
+TRAIT_CHASE,Chase,추격,추격,사용자 확정,1,1,27102b (Light at the End),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""추격""), 사용자 승인(2026-12-13)"
+TRAIT_CHITAURI,Chitauri,Chitauri,치타우리,사용자 확정,1,1,28023 (Warbringer),"종족명 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Chitauri""), 사용자 승인(2026-12-13)"
 TRAIT_CLONE,Clone,없음,클론,제안,1,1,40145 (Sinister Soldier),
 TRAIT_CONFIDENT,Confident,없음,자신만만,검토 필요,1,1,40105a (Hope's Captor),상태 특성
 TRAIT_DANCE,Dance,없음,춤,검토 필요,1,1,60031 (Dance with the Devil),
@@ -139,10 +139,10 @@ TRAIT_DESPERATE,Desperate,없음,필사적,검토 필요,1,1,40105b (Hope's Capt
 TRAIT_DIMENSION,Dimension,없음,차원,제안,1,1,45032 (Limbo),
 TRAIT_DRONE,Drone,드론,드론,제안,1,1,01143 (Advanced Ultron Drone),2026-12-09 UI 4-3-5a에서 translation.ko.csv에 추가
 TRAIT_EXCALIBUR,Excalibur,없음,Excalibur,사용자 확정,1,1,41012 (Captain Britain),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 엑스칼리버
-TRAIT_EXPERT_MODE_ONLY,Expert Mode Only,없음,전문가 모드 전용,제안,1,1,27174b (Public Outcry),"01097a 본문의 ""전문가 모드""와 일치"
+TRAIT_EXPERT_MODE_ONLY,Expert Mode Only,전문가 모드 전용,전문가 모드 전용,사용자 확정,1,1,27174b (Public Outcry),"01097a 본문의 ""전문가 모드""와 일치 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""전문가 모드 전용""), 사용자 승인(2026-12-13)"
 TRAIT_GHOST,Ghost,유령,유령,사용자 확정,1,1,16135 (Psionic Ghost),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
 TRAIT_GUILD,Guild,없음,길드,제안,1,1,37003 (The Thieves Guild),
-TRAIT_INACTIVE,Inactive,없음,비활성,제안,1,1,31001b (SP//dr Suit),
+TRAIT_INACTIVE,Inactive,비활성,비활성,사용자 확정,1,1,31001b (SP//dr Suit),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""비활성""), 사용자 승인(2026-12-13)"
 TRAIT_LEVIATRON,Leviatron,Leviatron,Leviatron,사용자 확정,1,1,16027 (Furnax),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
 TRAIT_METAL,Metal,금속,금속,사용자 확정,1,1,04083 (Abandoned Facility),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
 TRAIT_MIDNIGHT_SUN,Midnight Sun,없음,Midnight Sun,사용자 확정,1,1,60022 (Ghost Rider),사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 미드나이트 선
@@ -150,23 +150,23 @@ TRAIT_NEYAPHEM,Neyaphem,없음,네야펨,검토 필요,1,1,48027 (Azazel),종족
 TRAIT_NINJA,Ninja,없음,닌자,제안,1,1,60120 (Hand Lookout),
 TRAIT_NOVA_CORPS,Nova Corps,Nova Corps,Nova Corps,사용자 확정,1,1,17002 (Nova Prime),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 사용자 확정(2026-11-30): 팀·조직 이름 영어 원문 유지. 이전 제안: 노바 군단"
 TRAIT_OLYMPUS,Olympus,Olympus,Olympus,사용자 확정,1,1,06011 (Hercules),사용자 확정(2026-12-10): 지명 영어 유지. 이전: 지명
-TRAIT_PILOT,Pilot,없음,조종사,제안,1,1,31002b (SP//dr),
+TRAIT_PILOT,Pilot,조종사,조종사,사용자 확정,1,1,31002b (SP//dr),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""조종사""), 사용자 승인(2026-12-13)"
 TRAIT_QUEEN,Queen,없음,여왕,제안,1,1,48034 (Queen of Hearts),
-TRAIT_QUIET,Quiet,없음,고요,검토 필요,1,1,27077a (Bell Tower),Bell Tower 상태
-TRAIT_RESTRAINED,Restrained,없음,억제됨,검토 필요,1,1,34002a (Phoenix Force),Phoenix Force 상태
-TRAIT_RINGING,Ringing,없음,울림,검토 필요,1,1,27077b (Bell Tower),Bell Tower 상태
+TRAIT_QUIET,Quiet,고요,고요,사용자 확정,1,1,27077a (Bell Tower),"Bell Tower 상태 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""고요""), 사용자 승인(2026-12-13)"
+TRAIT_RESTRAINED,Restrained,억제됨,억제됨,사용자 확정,1,1,34002a (Phoenix Force),"Phoenix Force 상태 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""억제됨""), 사용자 승인(2026-12-13)"
+TRAIT_RINGING,Ringing,울림,울림,사용자 확정,1,1,27077b (Bell Tower),"Bell Tower 상태 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""울림""), 사용자 승인(2026-12-13)"
 TRAIT_SCIENTIST,Scientist,과학자,과학자,사용자 확정,1,1,10001b (Bruce Banner),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: 01001b 능력 이름 ""과학자""와 일치"
 TRAIT_SCOUNDREL,Scoundrel,불한당,불한당,사용자 확정,1,1,18026 (Nebula),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10). 이전: ""악당""은 Villain(악당)과 충돌하므로 사용 금지"
-TRAIT_SENATOR,Senator,없음,상원의원,제안,1,1,32066 (Robert Kelly),
-TRAIT_SPACE_KNIGHT,Space Knight,없음,우주 기사,검토 필요,1,1,20001a (Venom),
-TRAIT_SPIDER,Spider,없음,거미,제안,1,1,31010 (Host Spider),"""거미 감각"", ""거미줄""과 같은 단어"
-TRAIT_STANDARD_MODE_ONLY,Standard Mode Only,없음,표준 모드 전용,검토 필요,1,1,27174a (Public Outcry),Standard → 표준(사용자 확정)에 맞춰 제안 수정. 이전 제안: 일반 모드 전용
+TRAIT_SENATOR,Senator,상원의원,상원의원,사용자 확정,1,1,32066 (Robert Kelly),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""상원의원""), 사용자 승인(2026-12-13)"
+TRAIT_SPACE_KNIGHT,Space Knight,Space Knight,우주 기사,사용자 확정,1,1,20001a (Venom),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""Space Knight""), 사용자 승인(2026-12-13)"
+TRAIT_SPIDER,Spider,거미,거미,사용자 확정,1,1,31010 (Host Spider),"""거미 감각"", ""거미줄""과 같은 단어 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""거미""), 사용자 승인(2026-12-13)"
+TRAIT_STANDARD_MODE_ONLY,Standard Mode Only,표준 모드 전용,표준 모드 전용,사용자 확정,1,1,27174a (Public Outcry),"Standard → 표준(사용자 확정)에 맞춰 제안 수정. 이전 제안: 일반 모드 전용 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""표준 모드 전용""), 사용자 승인(2026-12-13)"
 TRAIT_STONE,Stone,돌,돌,사용자 확정,1,1,04082 (Rocky Outcrop),"UI 4-3-5c Batch 1에서 translation.ko.csv에 반영, 사용자 승인(2026-12-10)"
-TRAIT_STRONGHOLD,Stronghold,없음,요새,제안,1,1,21100a (Avengers Tower),
-TRAIT_TRAP,Trap,없음,함정,제안,1,1,27102a (Light at the End),
-TRAIT_UNDEAD,Undead,없음,언데드,제안,1,1,21152 (Draugr),
-TRAIT_UNLEASHED,Unleashed,없음,해방됨,검토 필요,1,1,34002b (Phoenix Force),"Phoenix Force 상태. 기존 UI ""Unleash energy"" → ""에너지 해방"""
-TRAIT_VAMPIRE,Vampire,없음,뱀파이어,제안,1,1,21019 (Blade),
-TRAIT_VERSION_1,Version 1,없음,버전 1,제안,1,1,29001a (Ironheart),Ironheart 형태
-TRAIT_VERSION_2,Version 2,없음,버전 2,제안,1,1,29002a (Ironheart),Ironheart 형태
-TRAIT_VERSION_3,Version 3,없음,버전 3,제안,1,1,29003a (Ironheart),Ironheart 형태
+TRAIT_STRONGHOLD,Stronghold,요새,요새,사용자 확정,1,1,21100a (Avengers Tower),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""요새""), 사용자 승인(2026-12-13)"
+TRAIT_TRAP,Trap,함정,함정,사용자 확정,1,1,27102a (Light at the End),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""함정""), 사용자 승인(2026-12-13)"
+TRAIT_UNDEAD,Undead,언데드,언데드,사용자 확정,1,1,21152 (Draugr),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""언데드""), 사용자 승인(2026-12-13)"
+TRAIT_UNLEASHED,Unleashed,해방됨,해방됨,사용자 확정,1,1,34002b (Phoenix Force),"Phoenix Force 상태. 기존 UI ""Unleash energy"" → ""에너지 해방"" / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""해방됨""), 사용자 승인(2026-12-13)"
+TRAIT_VAMPIRE,Vampire,뱀파이어,뱀파이어,사용자 확정,1,1,21019 (Blade),"UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""뱀파이어""), 사용자 승인(2026-12-13)"
+TRAIT_VERSION_1,Version 1,버전 1,버전 1,사용자 확정,1,1,29001a (Ironheart),"Ironheart 형태 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""버전 1""), 사용자 승인(2026-12-13)"
+TRAIT_VERSION_2,Version 2,버전 2,버전 2,사용자 확정,1,1,29002a (Ironheart),"Ironheart 형태 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""버전 2""), 사용자 승인(2026-12-13)"
+TRAIT_VERSION_3,Version 3,버전 3,버전 3,사용자 확정,1,1,29003a (Ironheart),"Ironheart 형태 / UI 4-3-5c Batch 2에서 translation.ko.csv에 반영(2026-12-13, 값: ""버전 3""), 사용자 승인(2026-12-13)"

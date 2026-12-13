@@ -113,3 +113,16 @@ manifest에는 다른 팩 항목도 있을 수 있으므로, 실제 프로필에
 - 백업: `_ui_reference/backups/ui_435c_apply/` (적용 전 실제 프로필 `Localized/`, 설정·진행·덱·저장, `card_review_ko.json` 이전 본). 설정·진행·덱·저장 66개 파일은 적용 전후 같음.
 - 되돌리기: 백업의 `real_profile/Localized/`를 실제 프로필로 되돌리고, 승인까지 되돌리려면 백업의 `card_review_ko.json`으로 교체.
 - **게임을 다시 시작해야** 새 승인 목록과 이미지가 쓰입니다.
+
+## 적용 기록 (UI 4-3-5c Batch 2, 2026-12-13)
+
+- 사용자 결정: Batch 2 번역·이미지 품질 승인, 용어 확정(용어집 N절). 제목 띠 영어 잔상 등 미관 문제는 허용, 영어 규칙 문장 중복·규칙 줄 옆 영어 조각·판독성 낮은 반투명 상자·제목 잘림은 불허.
+- 용어 변경으로 번역이 바뀐 면 9(32159~32163, 25008, 28020, 21068, 21100) → 대상만 `--korean-check-sets=_none_ --korean-check-cards=… --korean-check-only` 재검사, 팩 단위 생성(입력 해시가 같은 카드는 UP_TO_DATE) → 다시 생성된 면 5(32159~32163, 확대 검수 이상 없음). 나머지 4면은 판형 문제로 계속 생성 제외.
+- 승인: 생성 716면 중 679면 `--card=<679면> --approve --approve-to=res` → APPROVED 679 (`Lang/card_review_ko.json` 855 → 1,534건, 기존 855건 그대로).
+  보류 37면(결함 12, 주요 음모 A면 반투명 상자 21, 영어 글자 조각 2, 확인 불가 1, 세로 제목 잘림 의심 1) — 목록·이유는 `batch_02/unresolved.md`. 생성 제외 373면은 승인하지 않음.
+- 확인: 승인 전 `--verify` OK 679, `--review` READY_FOR_REVIEW 679. 승인 후 15개 팩 `--review`: APPROVED 679, READY_FOR_REVIEW 37, NOT_READY 374(생성 제외 373 + 26002b). 전체 승인 1,534면 `--verify` OK.
+- 실제 프로필 설치(Godot 실행 없이 파일 복사): 백업 `_ui_reference/backups/batch_02_apply/` 후 679장 복사, 기존 manifest에 679개 항목만 병합(영어 원본 md5·크기 일치 확인 후 실제 원본의 `source_mtime` 사용).
+  설치 후 manifest 1,534, 오류 0, PNG 1,534. 기존 855개 항목·PNG는 백업과 완전히 같음. 보류·미승인 카드는 manifest에 없음 → 영어 원본 표시.
+- 사용자 설정·진행·덱·저장 파일 해시: 설치 전후 같음(73개 파일).
+- 되돌리기: 백업의 `real_profile/Localized/`를 실제 프로필로 되돌리고, 승인까지 되돌리려면 `_ui_reference/backups/batch_02_final/card_review_ko.json`으로 교체.
+- **게임을 다시 시작해야** 새 승인 목록과 이미지가 쓰입니다.

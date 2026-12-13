@@ -12,6 +12,7 @@ UI 4-3-5a(기본 세트)에서 실제로 쓴 절차입니다. 다른 팩도 같�
 | `translated` | 전체 면 번역이 `Lang/card_data_ko.json`에 들어가고 검토 완료 |
 | `generated` | 이미지 생성 완료, 자동 검사 결과 기록 |
 | `generated_reviewed_not_approved` | 사용자 검수 자료 작성 완료, 승인 전 |
+| `approved_partial` | 사용자가 검수하고 일부 면만 `--approve` 완료(보류·생성 제외 면은 `approval`에 기록) |
 | `approved` | 사용자가 검수하고 `--approve` 완료 |
 
 ## 1. 준비
@@ -39,7 +40,7 @@ UI 4-3-5a(기본 세트)에서 실제로 쓴 절차입니다. 다른 팩도 같�
 ## 4. 자동 검사와 생성
 1. `KoreanCardCheck.tscn --korean-check-sets=<팩> --korean-check-only --require-test-profile` → PASS / PARTIAL / FAIL
    - `--korean-check-only`(UI 4-3-5c): 그 팩의 면만 검사(재수록 면은 원본의 한국어 데이터로 검사). 없으면 한국어 데이터가 있는 **모든** 카드도 함께 검사(기존 동작).
-     특정 카드만: `--korean-check-cards=<ID,...> --korean-check-only`. 판정은 전체 검사와 같음(Batch 1 858면 비교, 차이 0).
+     특정 카드만: `--korean-check-sets=_none_ --korean-check-cards=<ID,...> --korean-check-only` (`--korean-check-sets`를 생략하면 기본 세트(core) 전체가 함께 검사됨 — Batch 2에서 확인). 판정은 전체 검사와 같음(Batch 1 858면 비교, 차이 0).
      시간: 35면 팩 약 6초, 207면 팩 약 41초 (필터 없이 약 160~175초)
    - 전체 검사(`--korean-check-sets=core,<모든 팩>`, 필터 없음)는 **Batch 끝에 한 번**, 그리고 템플릿·렌더러 공통 수정 뒤에 회귀 검사로 실행
 2. PARTIAL·FAIL 원인을 보고 템플릿 공통 수정 우선. 카드 한 장만의 문제면 `CARD_OVERRIDES`

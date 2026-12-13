@@ -1,6 +1,6 @@
 {
 	"format": 1,
-	"updated": "2026-12-10",
+	"updated": "2026-12-13",
 	"packs": {
 		"core": {
 			"stage": "approved",
@@ -838,6 +838,1024 @@
 			"materials": "_ui_reference/localization/batch_01/gam/",
 			"renderer_version": 4,
 			"updated": "2026-12-10"
+		},
+		"drax": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 34,
+			"translation": {
+				"신규": 27,
+				"재수록 재사용": 7,
+				"없음": 0
+			},
+			"checker": {
+				"PARTIAL": 7,
+				"PASS": 27
+			},
+			"generation": {
+				"SKIPPED": 7,
+				"GENERATED": 27
+			},
+			"visual": {
+				"-": 7,
+				"이상 없음(접촉 시트)": 26,
+				"경미(접촉 시트)": 1
+			},
+			"approval": {
+				"APPROVED": 27,
+				"held_generated": {},
+				"not_generated": 7,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 27,
+				"scope": "일부 면만 승인(전체 34면 중 27면)"
+			},
+			"unresolved": [
+				"19001a",
+				"19003",
+				"19008",
+				"19017",
+				"19027",
+				"19028",
+				"19032"
+			],
+			"materials": "_ui_reference/localization/batch_02/drax/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"vnm": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 30,
+			"translation": {
+				"신규": 25,
+				"재수록 재사용": 5,
+				"없음": 0
+			},
+			"checker": {
+				"PASS": 15,
+				"PARTIAL": 15
+			},
+			"generation": {
+				"GENERATED": 15,
+				"SKIPPED": 15
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 12,
+				"-": 15,
+				"경미(확대)": 3
+			},
+			"approval": {
+				"APPROVED": 15,
+				"held_generated": {},
+				"not_generated": 15,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 15,
+				"scope": "일부 면만 승인(전체 30면 중 15면)"
+			},
+			"unresolved": [
+				"20002",
+				"20003",
+				"20004",
+				"20006",
+				"20007",
+				"20009",
+				"20010",
+				"20011",
+				"20015",
+				"20021",
+				"20022",
+				"20024",
+				"20025",
+				"20027",
+				"20028"
+			],
+			"materials": "_ui_reference/localization/batch_02/vnm/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"mts": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 214,
+			"translation": {
+				"신규": 200,
+				"재수록 재사용": 14,
+				"없음": 0
+			},
+			"checker": {
+				"PARTIAL": 69,
+				"PASS": 124,
+				"FAIL": 21
+			},
+			"generation": {
+				"SKIPPED": 90,
+				"GENERATED": 124
+			},
+			"visual": {
+				"-": 90,
+				"이상 없음(접촉 시트)": 115,
+				"경미(접촉 시트)": 6,
+				"결함(접촉 시트)": 3
+			},
+			"approval": {
+				"APPROVED": 116,
+				"held_generated": {
+					"21074a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"21075a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"21098a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"21098b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"21099b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"21138a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"21138b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"21165a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하"
+				},
+				"not_generated": 90,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 116,
+				"scope": "일부 면만 승인(전체 214면 중 116면)"
+			},
+			"unresolved": [
+				"21001a",
+				"21001b",
+				"21002",
+				"21003",
+				"21004",
+				"21006",
+				"21012",
+				"21018",
+				"21022",
+				"21028",
+				"21029",
+				"21031a",
+				"21031b",
+				"21034",
+				"21035",
+				"21036",
+				"21037",
+				"21038",
+				"21039",
+				"21046",
+				"21050",
+				"21052",
+				"21058",
+				"21064",
+				"21068",
+				"21074a",
+				"21074b",
+				"21075a",
+				"21075b",
+				"21076",
+				"21077",
+				"21078",
+				"21079",
+				"21081",
+				"21082",
+				"21083",
+				"21084",
+				"21087",
+				"21091",
+				"21095",
+				"21098a",
+				"21098b",
+				"21099a",
+				"21099b",
+				"21100",
+				"21100a",
+				"21101",
+				"21103",
+				"21104",
+				"21105",
+				"21108",
+				"21110",
+				"21114a",
+				"21114b",
+				"21115b",
+				"21116",
+				"21119",
+				"21124",
+				"21128",
+				"21131",
+				"21132",
+				"21136a",
+				"21137a",
+				"21138a",
+				"21138b",
+				"21140",
+				"21141",
+				"21142",
+				"21146",
+				"21147",
+				"21148",
+				"21149",
+				"21151",
+				"21153",
+				"21155",
+				"21158",
+				"21159",
+				"21165a",
+				"21165b",
+				"21166",
+				"21167",
+				"21168",
+				"21169",
+				"21170",
+				"21171",
+				"21172",
+				"21173",
+				"21178",
+				"21179",
+				"21180a",
+				"21181",
+				"21182a",
+				"21183",
+				"21184a",
+				"21184b",
+				"21186a",
+				"21186b",
+				"21189a"
+			],
+			"materials": "_ui_reference/localization/batch_02/mts/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"nebu": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 36,
+			"translation": {
+				"신규": 27,
+				"재수록 재사용": 8,
+				"없음": 1
+			},
+			"checker": {
+				"PARTIAL": 7,
+				"PASS": 29
+			},
+			"generation": {
+				"SKIPPED": 7,
+				"GENERATED": 29
+			},
+			"visual": {
+				"-": 7,
+				"이상 없음(접촉 시트)": 26,
+				"경미(접촉 시트)": 3
+			},
+			"approval": {
+				"APPROVED": 29,
+				"held_generated": {},
+				"not_generated": 7,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 29,
+				"scope": "일부 면만 승인(전체 36면 중 29면)"
+			},
+			"unresolved": [
+				"22001a",
+				"22006",
+				"22008",
+				"22009",
+				"22014",
+				"22016",
+				"22029"
+			],
+			"materials": "_ui_reference/localization/batch_02/nebu/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"warm": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 36,
+			"translation": {
+				"신규": 27,
+				"재수록 재사용": 9,
+				"없음": 0
+			},
+			"checker": {
+				"PASS": 27,
+				"PARTIAL": 9
+			},
+			"generation": {
+				"GENERATED": 27,
+				"SKIPPED": 9
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 27,
+				"-": 9
+			},
+			"approval": {
+				"APPROVED": 27,
+				"held_generated": {},
+				"not_generated": 9,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 27,
+				"scope": "일부 면만 승인(전체 36면 중 27면)"
+			},
+			"unresolved": [
+				"23003",
+				"23007",
+				"23012",
+				"23016",
+				"23021",
+				"23028",
+				"23030",
+				"23033",
+				"23034"
+			],
+			"materials": "_ui_reference/localization/batch_02/warm/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"valk": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 37,
+			"translation": {
+				"신규": 29,
+				"재수록 재사용": 8,
+				"없음": 0
+			},
+			"checker": {
+				"PASS": 22,
+				"PARTIAL": 14,
+				"FAIL": 1
+			},
+			"generation": {
+				"GENERATED": 22,
+				"SKIPPED": 15
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 16,
+				"-": 15,
+				"경미(확대)": 6
+			},
+			"approval": {
+				"APPROVED": 21,
+				"held_generated": {
+					"25035": "경미 보류: 세로 제목 첫 글자 잘림 의심"
+				},
+				"not_generated": 15,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 21,
+				"scope": "일부 면만 승인(전체 37면 중 21면)"
+			},
+			"unresolved": [
+				"25002",
+				"25003",
+				"25005",
+				"25006",
+				"25007",
+				"25008",
+				"25009",
+				"25011",
+				"25013",
+				"25015",
+				"25021",
+				"25029",
+				"25030",
+				"25031",
+				"25032",
+				"25035"
+			],
+			"materials": "_ui_reference/localization/batch_02/valk/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"vision": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 37,
+			"translation": {
+				"신규": 29,
+				"재수록 재사용": 8,
+				"없음": 0
+			},
+			"checker": {
+				"PASS": 35,
+				"PARTIAL": 2
+			},
+			"generation": {
+				"GENERATED": 35,
+				"SKIPPED": 2
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 35,
+				"-": 2
+			},
+			"approval": {
+				"APPROVED": 35,
+				"held_generated": {},
+				"not_generated": 2,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 35,
+				"scope": "일부 면만 승인(전체 37면 중 35면)"
+			},
+			"unresolved": [
+				"26021",
+				"26030"
+			],
+			"materials": "_ui_reference/localization/batch_02/vision/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"sm": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 214,
+			"translation": {
+				"신규": 206,
+				"재수록 재사용": 8,
+				"없음": 0
+			},
+			"checker": {
+				"PASS": 99,
+				"PARTIAL": 91,
+				"FAIL": 24
+			},
+			"generation": {
+				"GENERATED": 99,
+				"SKIPPED": 115
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 90,
+				"-": 115,
+				"경미(접촉 시트)": 7,
+				"결함(접촉 시트)": 2
+			},
+			"approval": {
+				"APPROVED": 91,
+				"held_generated": {
+					"27064a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"27064b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"27076a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"27076b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"27087a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"27088a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"27101a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"27116a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하"
+				},
+				"not_generated": 115,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 91,
+				"scope": "일부 면만 승인(전체 214면 중 91면)"
+			},
+			"unresolved": [
+				"27002",
+				"27003",
+				"27004",
+				"27005",
+				"27006",
+				"27007",
+				"27008",
+				"27009",
+				"27010",
+				"27011",
+				"27012",
+				"27014",
+				"27015",
+				"27016",
+				"27017",
+				"27018",
+				"27019",
+				"27023",
+				"27024",
+				"27025",
+				"27026",
+				"27028",
+				"27030b",
+				"27031",
+				"27032",
+				"27034",
+				"27035",
+				"27036",
+				"27037",
+				"27038",
+				"27039",
+				"27040",
+				"27042",
+				"27044",
+				"27046",
+				"27050",
+				"27054",
+				"27057",
+				"27059",
+				"27062",
+				"27063",
+				"27064a",
+				"27064b",
+				"27065",
+				"27066",
+				"27068",
+				"27069",
+				"27071",
+				"27076a",
+				"27076b",
+				"27077a",
+				"27077b",
+				"27078",
+				"27079",
+				"27080",
+				"27081",
+				"27082",
+				"27085",
+				"27087a",
+				"27087b",
+				"27088a",
+				"27088b",
+				"27090",
+				"27093",
+				"27100a",
+				"27100b",
+				"27101a",
+				"27101b",
+				"27102a",
+				"27103",
+				"27104",
+				"27105",
+				"27106",
+				"27107",
+				"27114",
+				"27116a",
+				"27116b",
+				"27117a",
+				"27117b",
+				"27118a",
+				"27118b",
+				"27119a",
+				"27119b",
+				"27124",
+				"27125",
+				"27127",
+				"27133",
+				"27140",
+				"27143",
+				"27144",
+				"27145",
+				"27147",
+				"27150",
+				"27151",
+				"27152",
+				"27153",
+				"27155",
+				"27156",
+				"27166",
+				"27170",
+				"27173",
+				"27174a",
+				"27174b",
+				"27176",
+				"27177",
+				"27178",
+				"27180",
+				"27182a",
+				"27182b",
+				"27183a",
+				"27183b",
+				"27184a",
+				"27184b",
+				"27185a",
+				"27185b",
+				"27186a",
+				"27187a",
+				"27187b",
+				"27188a",
+				"27188b",
+				"27189a",
+				"27189b",
+				"27190"
+			],
+			"materials": "_ui_reference/localization/batch_02/sm/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"nova": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 33,
+			"translation": {
+				"신규": 30,
+				"재수록 재사용": 2,
+				"없음": 1
+			},
+			"checker": {
+				"PASS": 24,
+				"PARTIAL": 8,
+				"SKIP": 1
+			},
+			"generation": {
+				"GENERATED": 24,
+				"SKIPPED": 8,
+				"NOT_RUN": 1
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 23,
+				"-": 9,
+				"경미(접촉 시트)": 1
+			},
+			"approval": {
+				"APPROVED": 24,
+				"held_generated": {},
+				"not_generated": 9,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 24,
+				"scope": "일부 면만 승인(전체 33면 중 24면)"
+			},
+			"unresolved": [
+				"28001b",
+				"28004",
+				"28007",
+				"28013",
+				"28019",
+				"28020",
+				"28021",
+				"28022",
+				"28024"
+			],
+			"materials": "_ui_reference/localization/batch_02/nova/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"ironheart": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 43,
+			"translation": {
+				"신규": 40,
+				"재수록 재사용": 3,
+				"없음": 0
+			},
+			"checker": {
+				"PASS": 36,
+				"PARTIAL": 6,
+				"FAIL": 1
+			},
+			"generation": {
+				"GENERATED": 36,
+				"SKIPPED": 7
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 36,
+				"-": 7
+			},
+			"approval": {
+				"APPROVED": 36,
+				"held_generated": {},
+				"not_generated": 7,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 36,
+				"scope": "일부 면만 승인(전체 43면 중 36면)"
+			},
+			"unresolved": [
+				"29001b",
+				"29020",
+				"29022",
+				"29029",
+				"29031",
+				"29036",
+				"29039"
+			],
+			"materials": "_ui_reference/localization/batch_02/ironheart/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"spiderham": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 39,
+			"translation": {
+				"신규": 35,
+				"재수록 재사용": 4,
+				"없음": 0
+			},
+			"checker": {
+				"PASS": 36,
+				"PARTIAL": 3
+			},
+			"generation": {
+				"GENERATED": 36,
+				"SKIPPED": 3
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 35,
+				"경미(접촉 시트)": 1,
+				"-": 3
+			},
+			"approval": {
+				"APPROVED": 36,
+				"held_generated": {},
+				"not_generated": 3,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 36,
+				"scope": "일부 면만 승인(전체 39면 중 36면)"
+			},
+			"unresolved": [
+				"30023",
+				"30027",
+				"30030"
+			],
+			"materials": "_ui_reference/localization/batch_02/spiderham/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"spdr": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 39,
+			"translation": {
+				"신규": 37,
+				"재수록 재사용": 1,
+				"없음": 1
+			},
+			"checker": {
+				"PASS": 33,
+				"SKIP": 1,
+				"PARTIAL": 5
+			},
+			"generation": {
+				"GENERATED": 33,
+				"NOT_RUN": 1,
+				"SKIPPED": 5
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 32,
+				"-": 6,
+				"경미(확대 zoom/z1.png)": 1
+			},
+			"approval": {
+				"APPROVED": 33,
+				"held_generated": {},
+				"not_generated": 6,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 33,
+				"scope": "일부 면만 승인(전체 39면 중 33면)"
+			},
+			"unresolved": [
+				"31002a",
+				"31004",
+				"31008",
+				"31009",
+				"31031",
+				"31035"
+			],
+			"materials": "_ui_reference/localization/batch_02/spdr/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"mut_gen": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 224,
+			"translation": {
+				"신규": 214,
+				"재수록 재사용": 10,
+				"없음": 0
+			},
+			"checker": {
+				"PASS": 144,
+				"PARTIAL": 74,
+				"FAIL": 6
+			},
+			"generation": {
+				"GENERATED": 144,
+				"SKIPPED": 80
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 124,
+				"-": 80,
+				"경미(접촉 시트)": 13,
+				"결함(접촉 시트)": 7
+			},
+			"approval": {
+				"APPROVED": 125,
+				"held_generated": {
+					"32030a": "경미 보류: 본문 첫 줄 왼쪽 영어 글자 조각 의심(확인 불가)",
+					"32064a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"32080": "경미 보류: 특성 줄 옆 영어 글자 조각(\"E.\")",
+					"32087a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"32112a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"32113a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"32125a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하 + 영어 글자 잔상 다수",
+					"32126a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"32126b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"32127a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"32127b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"32128a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"32128b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"32129a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"32129b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"32141b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"32142a": "경미 보류: 주요 음모 A면 반투명 상자, 규칙 판독성 저하",
+					"32142b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복",
+					"32143b": "결함: 주요 음모 B면 영어 규칙 문장이 한국어와 중복"
+				},
+				"not_generated": 80,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 125,
+				"scope": "일부 면만 승인(전체 224면 중 125면)"
+			},
+			"unresolved": [
+				"32003",
+				"32004",
+				"32006",
+				"32018",
+				"32022",
+				"32023",
+				"32026",
+				"32027",
+				"32028",
+				"32029",
+				"32030a",
+				"32031b",
+				"32033",
+				"32035",
+				"32043",
+				"32044",
+				"32047",
+				"32057",
+				"32058",
+				"32063a",
+				"32063b",
+				"32064a",
+				"32064b",
+				"32065a",
+				"32067",
+				"32068",
+				"32069",
+				"32071",
+				"32072",
+				"32079",
+				"32080",
+				"32081",
+				"32082",
+				"32083",
+				"32086",
+				"32087a",
+				"32087b",
+				"32088a",
+				"32094",
+				"32095",
+				"32096",
+				"32100",
+				"32104",
+				"32112a",
+				"32112b",
+				"32113a",
+				"32113b",
+				"32115",
+				"32118",
+				"32119",
+				"32120",
+				"32121b",
+				"32122b",
+				"32123b",
+				"32125a",
+				"32125b",
+				"32126a",
+				"32126b",
+				"32127a",
+				"32127b",
+				"32128a",
+				"32128b",
+				"32129a",
+				"32129b",
+				"32130",
+				"32132",
+				"32134",
+				"32135",
+				"32136",
+				"32137",
+				"32141a",
+				"32141b",
+				"32142a",
+				"32142b",
+				"32143a",
+				"32143b",
+				"32144a",
+				"32144b",
+				"32145a",
+				"32145b",
+				"32146",
+				"32147",
+				"32148",
+				"32149",
+				"32150",
+				"32152",
+				"32153",
+				"32154",
+				"32156",
+				"32157",
+				"32165",
+				"32167",
+				"32169",
+				"32171a",
+				"32173a",
+				"32174a",
+				"32178",
+				"32191",
+				"32194"
+			],
+			"materials": "_ui_reference/localization/batch_02/mut_gen/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"cyclops": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 36,
+			"translation": {
+				"신규": 32,
+				"재수록 재사용": 4,
+				"없음": 0
+			},
+			"checker": {
+				"PASS": 31,
+				"PARTIAL": 5
+			},
+			"generation": {
+				"GENERATED": 31,
+				"SKIPPED": 5
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 28,
+				"경미(접촉 시트)": 3,
+				"-": 5
+			},
+			"approval": {
+				"APPROVED": 30,
+				"held_generated": {
+					"33004": "경미 보류: 본문 규칙 줄 옆 영어 글자 조각(\"rd.\")"
+				},
+				"not_generated": 5,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 30,
+				"scope": "일부 면만 승인(전체 36면 중 30면)"
+			},
+			"unresolved": [
+				"33004",
+				"33018",
+				"33021",
+				"33029",
+				"33030",
+				"33035"
+			],
+			"materials": "_ui_reference/localization/batch_02/cyclops/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
+		},
+		"phoenix": {
+			"stage": "approved_partial",
+			"task": "UI 4-3-5c Batch 2 + 승인·실제 적용",
+			"faces": 37,
+			"translation": {
+				"신규": 31,
+				"재수록 재사용": 5,
+				"없음": 1
+			},
+			"checker": {
+				"PASS": 34,
+				"PARTIAL": 2,
+				"SKIP": 1
+			},
+			"generation": {
+				"GENERATED": 34,
+				"SKIPPED": 2,
+				"NOT_RUN": 1
+			},
+			"visual": {
+				"이상 없음(접촉 시트)": 33,
+				"-": 3,
+				"경미(접촉 시트)": 1
+			},
+			"approval": {
+				"APPROVED": 34,
+				"held_generated": {},
+				"not_generated": 3,
+				"approve_to": "res (Lang/card_review_ko.json)",
+				"approved_at": "2026-12-13",
+				"installed_real_profile": 34,
+				"scope": "일부 면만 승인(전체 37면 중 34면)"
+			},
+			"unresolved": [
+				"34001b",
+				"34020",
+				"34028"
+			],
+			"materials": "_ui_reference/localization/batch_02/phoenix/",
+			"renderer_version": 4,
+			"updated": "2026-12-13"
 		}
 	},
 	"stages": [
@@ -846,6 +1864,7 @@
 		"translated",
 		"generated",
 		"generated_reviewed_not_approved",
+		"approved_partial",
 		"approved"
 	]
 }
