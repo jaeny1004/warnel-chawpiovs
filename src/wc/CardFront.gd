@@ -151,7 +151,7 @@ func _refresh_korean_overlay():
 	#in the picture: LocalizedCardImages.gd)
 	var wanted = shows_card_image and card_owner \
 			and !cfc.LocalizedCardImages.is_generated_path(art_filename) \
-			and KoreanCardOverlay.is_enabled_for(card_owner.canonical_id)
+			and KoreanCardOverlay.is_live_enabled_for(card_owner.canonical_id)
 	#card duplicates (get_duplicate(): no scripts) carry a copy of the node
 	#without its script: drop it. Removed nodes leave the tree right away,
 	#so that a new overlay can take the name

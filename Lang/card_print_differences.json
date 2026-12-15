@@ -274,6 +274,86 @@
 			"approval": "after review of its own image",
 			"verified": "visual, English images, 2026-12-09",
 			"differs": []
+		},
+		"45078": {
+			"pack": "aoa",
+			"type_code": "treachery",
+			"about": "UI 4-3-5d: Evil Alliance's print has a rule line above its boost ability (English image, v ~ the boost paragraph's top) that MarvelCDB's text (real_text) has no <hr /> for. Only the Korean card image uses it (KoreanCardOverlay: the line is checked as printed, the image text gets it before its boost); the card data, the Korean entry, the rules and scripts are unchanged",
+			"printed_rule_lines": 1,
+			"reuse_translation": true,
+			"own_translation_needed": [],
+			"verified": "visual, English card image; card data, 2026-12-14",
+			"differs": []
+		},
+		"02007": {
+			"pack": "gob",
+			"type_code": "minion",
+			"about": "UI 4-3-5d: Hired Gun: rule line printed above its boost ability, no <hr /> in the card data (see 45078; Korean image only)",
+			"printed_rule_lines": 1,
+			"reuse_translation": true,
+			"own_translation_needed": [],
+			"verified": "visual, English card image; card data, 2026-12-14",
+			"differs": []
+		},
+		"02008": {
+			"pack": "gob",
+			"type_code": "minion",
+			"about": "UI 4-3-5d: Private Security Specialist: rule line printed above its boost ability, no <hr /> in the card data (see 45078; Korean image only)",
+			"printed_rule_lines": 1,
+			"reuse_translation": true,
+			"own_translation_needed": [],
+			"verified": "visual, English card image; card data, 2026-12-14",
+			"differs": []
+		},
+		"02012": {
+			"pack": "gob",
+			"type_code": "treachery",
+			"about": "UI 4-3-5d: All in a Day's Work: rule line printed above its boost ability, no <hr /> in the card data (see 45078; Korean image only)",
+			"printed_rule_lines": 1,
+			"reuse_translation": true,
+			"own_translation_needed": [],
+			"verified": "visual, English card image; card data, 2026-12-14",
+			"differs": []
+		},
+		"02009": {
+			"pack": "gob",
+			"type_code": "side_scheme",
+			"about": "UI 4-3-5d/e (P10): Collapsing Bridge: rule line printed between the scheme icon and the boost ability, no <hr /> in the card data (see 45078; Korean image only: nothing printed above the line but the icon, that part has no text)",
+			"printed_rule_lines": 1,
+			"reuse_translation": true,
+			"own_translation_needed": [],
+			"verified": "visual, English card image; card data, 2026-12-15",
+			"differs": []
+		},
+		"02011": {
+			"pack": "gob",
+			"type_code": "side_scheme",
+			"about": "UI 4-3-5d/e (P10): Payoff: rule line printed between the scheme icon and the boost ability, no <hr /> in the card data (see 45078; Korean image only: nothing printed above the line but the icon, that part has no text)",
+			"printed_rule_lines": 1,
+			"reuse_translation": true,
+			"own_translation_needed": [],
+			"verified": "visual, English card image; card data, 2026-12-15",
+			"differs": []
+		},
+		"16111": {
+			"pack": "gmw",
+			"type_code": "side_scheme",
+			"about": "UI 4-3-5d/e (P10): Cut the Power: rule line printed between the scheme icon and the boost ability, no <hr /> in the card data (see 45078; Korean image only: nothing printed above the line but the icon, that part has no text)",
+			"printed_rule_lines": 1,
+			"reuse_translation": true,
+			"own_translation_needed": [],
+			"verified": "visual, English card image; card data, 2026-12-15",
+			"differs": []
+		},
+		"45076": {
+			"pack": "aoa",
+			"type_code": "treachery",
+			"about": "UI 4-3-5d: Dark Designs: rule line printed above its boost ability, no <hr /> in the card data (see 45078; Korean image only)",
+			"printed_rule_lines": 1,
+			"reuse_translation": true,
+			"own_translation_needed": [],
+			"verified": "visual, English card image; card data, 2026-12-14",
+			"differs": []
 		}
 	}
 }

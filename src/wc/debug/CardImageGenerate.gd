@@ -30,6 +30,15 @@
 #                         be GENERATED and current). Written to
 #                         res://Lang/card_review_ko.json, or with
 #                         --approve-to=user to user://Lang/ (this profile only)
+#   --allow-held          with --approve: also cards of the hold list
+#                         (Lang/card_review_hold_ko.json), named explicitly
+#   --migrate-approvals   generate nothing (UI 4-3-5d, once): add the md5 of
+#                         the approved image to approvals of format 1, only
+#                         where the manifest image is the approved one
+#   --carry-approvals     generate nothing (UI 4-3-5d): approvals whose image
+#                         came out identical after a renderer change get the
+#                         new renderer inputs (meaning unchanged, same md5)
+#   --review-report=<csv> with --review: also write every row to this file
 #   --migrate-legacy      with --approve: also record the hashes of cards of
 #                         ENABLED_CARDS (LEGACY, status MIGRATED), so they can
 #                         later be removed from ENABLED_CARDS and stay approved
@@ -155,9 +164,27 @@ func _run():
 			rcounts[r["status"]] = rcounts.get(r["status"], 0) + 1
 			if r["status"] != "LEGACY" or ids.size() <= 40:
 				_log("%s %s %s%s" % [id, r["status"], r["reason"], (" | without ENABLED_CARDS: " + r["without_legacy"]) if r.has("without_legacy") else ""])
+		var display_counts = {}
+		for r in reviewed:
+			display_counts[r.get("display", "")] = display_counts.get(r.get("display", ""), 0) + 1
+		_log("display: " + str(display_counts))
 		_log("done: " + str(rcounts))
+		if _arg("review-report"):
+			_write_review_report(_arg("review-report"), reviewed)
 		_finish(true, {"mode": "review", "results": reviewed, "counts": rcounts})
 		return
+	for special in ["migrate-approvals", "carry-approvals"]:
+		if _flag(special):
+			var starget = "user://" if _arg("approve-to", "res") == "user" else "res://"
+			var done = _generator.migrate_approvals(ids, starget) if special == "migrate-approvals" else _generator.carry_approvals(ids, starget)
+			var scounts = {}
+			for r in done:
+				scounts[r["status"]] = scounts.get(r["status"], 0) + 1
+				if !(r["status"] in ["MIGRATED_OUTPUT", "CARRIED", "ALREADY_FORMAT_2", "ALREADY_CURRENT"]) or ids.size() <= 40:
+					_log("%s %s %s" % [r["card_id"], r["status"], r.get("reason", "")])
+			_log("done: " + str(scounts))
+			_finish(true, {"mode": special, "target": starget, "results": done, "counts": scounts})
+			return
 	if _flag("unapprove"):
 		var utarget = "user://" if _arg("approve-to", "res") == "user" else "res://"
 		var removed = _generator.unapprove_cards(ids, utarget)
@@ -170,7 +197,7 @@ func _run():
 		return
 	if _flag("approve"):
 		var target = "user://" if _arg("approve-to", "res") == "user" else "res://"
-		var approved = _generator.approve_cards(ids, target, _flag("migrate-legacy"))
+		var approved = _generator.approve_cards(ids, target, _flag("migrate-legacy"), _flag("allow-held"))
 		var acounts = {}
 		for r in approved:
 			acounts[r["status"]] = acounts.get(r["status"], 0) + 1
@@ -206,6 +233,22 @@ func _run():
 			"options": options, "finished_at": Generator._now()}
 	_log("done: " + str(counts))
 	_finish(!counts.has("FAILED") and !counts.has("MANIFEST_ERROR"), summary)
+
+const REPORT_COLUMNS := ["card_id", "pack", "status", "display", "reason", "changed", "render_changed", "held",
+		"input_hash", "approved_input_hash", "output_md5", "approved_output_md5", "candidate_md5", "approved_at"]
+func _write_review_report(path: String, rows: Array) -> void:
+	var f = File.new()
+	if f.open(path, File.WRITE) != OK:
+		_log("ERROR: can't write " + path)
+		return
+	f.store_line(PoolStringArray(REPORT_COLUMNS).join(","))
+	for r in rows:
+		var cells = []
+		for c in REPORT_COLUMNS:
+			cells.append("\"" + str(r.get(c, "")).replace("\"", "\"\"") + "\"")
+		f.store_line(PoolStringArray(cells).join(","))
+	f.close()
+	_log("review report: " + ProjectSettings.globalize_path(path))
 
 func _finish(ok: bool, summary: Dictionary) -> void:
 	if _done:

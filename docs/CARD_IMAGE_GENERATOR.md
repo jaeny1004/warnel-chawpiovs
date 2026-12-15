@@ -167,6 +167,31 @@ user://Localized/ko/
 - 저장소의 `Lang/card_review_ko.json`: UI 4-3-5(2026-12-09)에서 기본 세트 210면 승인(신규 59 + LEGACY 이전 151). `ENABLED_CARDS`는 비웠습니다
   (`const ENABLED_CARDS := []`, 이전 목록은 `_ui_reference/backups/ui_435_apply/repo/KoreanCardLayout.gd`). 적용 기록은 `docs/localization/APPLY_TO_REAL_PROFILE_ko.md`.
 
+### 7-1. 승인 형식 2: 출력 이미지에 묶인 승인 (UI 4-3-5d)
+
+- **입력 해시에 렌더러 코드 포함:** `hashes.code` = `KoreanCardOverlay.gd` 전체 + `KoreanCardLayout.gd`의 함수부(템플릿은 카드별 `layout`) + `CardImageGenerator.gd`의 `#<render-code>`~`#</render-code>` 구간의 md5. 렌더러 코드를 고치면 `RENDERER_VERSION`을 손으로 올리지 않아도 모든 생성 이미지가 STALE이 되어 다시 생성·비교됩니다.
+- **승인 기록 형식 2:** 형식 1 필드 + `output_md5`, `output_size`(검수한 이미지 자체). 파일 `format: 2`.
+- **표시 규칙(게임):**
+
+  | 상황 | 결과 |
+  |---|---|
+  | 의미 입력(translation·card_data·terms)·영어 원본·배율이 승인과 같고, manifest와 실제 파일 md5가 승인 `output_md5`와 같음 | 승인 이미지 표시 |
+  | 의미 입력이 바뀜(출력이 같아도) | REVIEW_NEEDED, 영어 원본 |
+  | 렌더 입력(layout·assets·code)만 바뀜 | 승인 이미지 계속 표시, **실시간 오버레이는 끔**(`KoreanCardOverlay.is_live_enabled_for`) |
+  | 파일 손상(같은 크기 포함)·삭제·교체, manifest md5/영어 md5 불일치, 승인 md5 불일치 | 영어 원본 |
+  | 승인 없음 / 보류 | 영어 원본 |
+
+  파일 md5는 카드별로 처음 표시될 때 한 번만 계산하고 캐시합니다(약 3ms/장, 이후 0). 프레임마다 계산하지 않습니다.
+  형식 1 승인(출력 md5 없음)은 예전 규칙(전체 입력 해시 일치)을 그대로 따릅니다.
+- **생성기와 승인 이미지:** 형식 2 승인이 있는 카드를 다시 생성하면
+  - 새 렌더가 승인 이미지와 **같음** → `UNCHANGED_OUTPUT`(파일 무변경, manifest 입력만 갱신). `--review`는 `APPROVED_SAME_OUTPUT`. `--carry-approvals`로 승인 기록의 렌더 입력을 갱신(의미가 같고 출력이 같을 때만).
+  - **다름** → `CANDIDATE`: `candidates/<팩>/<코드>.png` + manifest 항목의 `candidate`. 승인 이미지·항목은 그대로(게임은 계속 승인 이미지). `--review`는 `CHANGED_NEEDS_REVIEW`. 검수 후 `--approve`가 후보를 승격.
+  - 새 렌더가 **거부**(검사 FAIL/PARTIAL) → 승인 이미지 유지(`candidate_refused` 기록).
+- **`--review` 상태:** LEGACY / APPROVED / APPROVED_RENDER_OUTDATED / APPROVED_SAME_OUTPUT / CHANGED_NEEDS_REVIEW / REVIEW_NEEDED / IMAGE_INVALID / READY_FOR_REVIEW / HELD / NOT_READY, 그리고 `display`(KOREAN_IMAGE / LIVE_OVERLAY / ENGLISH). `--review-report=<csv>`로 전체 표 저장.
+- **보류 목록** `Lang/card_review_hold_ko.json` (`{"format":1,"held":{id: 사유}}`): `--approve`가 거부. 명시적으로 `--allow-held`일 때만 승인.
+- **이전(한 번):** `--migrate-approvals`는 승인 `input_hash`가 manifest 항목과 같고(그 입력으로 만든 이미지), 영어 md5·배율이 같고, 파일 md5가 manifest와 같을 때만 `output_md5`를 추가합니다. UI 4-3-5d에서 2,512건 이전(실제 프로필 manifest·파일과 교차 확인).
+- GPU·드라이버가 다르면 같은 입력에서도 출력 md5가 달라질 수 있습니다. 그 경우 후보로 저장되고 재검수가 필요합니다(그동안 승인 이미지 표시).
+
 ## 8. 재수록(reprint) 카드
 
 - 재수록 카드(`duplicate_of_code`가 있는 카드)는 자기 한국어 항목이 없으면 **원본의 번역을 씁니다**. 단 영어 `shortname, subname, type_code, text, flavor, traits`가 원본과 모두 같을 때만(`KoreanCardOverlay.REPRINT_FIELDS`). 하나라도 다르면 번역 없음으로 처리합니다.
@@ -240,3 +265,8 @@ user://Localized/ko/
 검증: 덮개가 바꾼 원본 틀 색 픽셀 8161 → 2826(77장 → 63장, 남은 것은 대부분 영어 글자가 틀에 붙은 곳), 이전 이미지가 가리던 글자색 픽셀이 다시 드러난 곳은 의무 카드(바뀐 상자 위치)와 01157 왼쪽 틀선뿐. 검사기 기본 세트 PASS 210, 다른 팩 2398면 중 바뀐 것은 의무 카드 72면(PARTIAL→PASS 17, PASS→PARTIAL 1: 50059 "가릴 배경 행 없음", 영어 유지).
 
 주의: 레이아웃 코드만 바뀌면 입력 해시가 바뀌지 않음(템플릿 데이터만 해시). 렌더러 버전을 4로 올렸으므로 기존 이미지는 모두 다시 생성 대상.
+
+### 7-2. 육안 검수 표시와 잔존 검사 (UI 4-3-5d)
+- `visual_review`: 분석으로 영어 잔존을 배제할 수 없는 면. manifest 항목과 `KoreanCardCheck` CSV의 `visual_review` 열에 이유가 기록되며, PASS라도 "정상"으로 취급하지 않는다. 현재: 부가 음모 사선 테두리 잉크(덮개를 테두리까지 확장한 경우 포함), 모든 주요 음모 생성면.
+- 주요 음모 `outside_text_check`: 마지막 검사 열 뒤에 이어지는 영어 줄, 영역 아래 글자 줄이 있으면 생성하지 않는다(승인 이미지는 유지).
+- 부가 음모 유형 띠 `adaptive_rows`: 고정 위치가 맞지 않을 때만 띠·글자 행을 측정. "SIDE SCHEME" 전체를 덮지 못하면 거부.

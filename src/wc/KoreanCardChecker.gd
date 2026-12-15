@@ -21,7 +21,7 @@ const Layout = preload("res://src/wc/KoreanCardLayout.gd")
 const OverlayScript = preload("res://src/wc/KoreanCardOverlay.gd")
 const OVERLAY_LOCALE := "ko"
 const COLUMNS := ["card_id", "name", "type", "korean_data", "active_in_game", "image",
-		"image_analysis", "text_fit", "kept_english", "verdict", "reasons"]
+		"image_analysis", "text_fit", "kept_english", "verdict", "reasons", "visual_review"]
 
 #an overlay node is needed for compute_plan() (fonts, text layout); it is
 #never added to the scene tree and never drawn
@@ -125,6 +125,14 @@ func check_card(card_id: String, extra_korean := {}) -> Dictionary:
 	if plan.get("flavor_omitted", false):
 		reasons.append("flavor not translated (allowed; the English flavor is hidden)")
 	row["reasons"] = PoolStringArray(reasons).join(" | ")
+	#UI 4-3-5d: not a failure, but not proof either: a person must look
+	var review = Array(plan.get("visual_review", []))
+	#main schemes: the outside-text check misses English past a word gap at
+	#the line ends and lines under the text further right (60151b, 02018b,
+	#60134a: generated with English left). Never "checked" without a person
+	if type_code == "main_scheme" and plan.get("box_ok", false):
+		review.append("main scheme: English may remain past the covers (line ends, lines under the text)")
+	row["visual_review"] = PoolStringArray(review).join(" | ")
 	if !ko_data:
 		row["verdict"] = "SKIP"
 		row["reasons"] = "no Korean data"

@@ -18,6 +18,14 @@
 # moved over the old file:
 # an interrupted run never leaves a half written image or manifest.
 #
+# UI 4-3-5d — approved images are never replaced unreviewed: when a card has
+# an approval with output_md5 (approval format 2), a new render that differs
+# from the approved image is written as a CANDIDATE
+# (candidates/<pack>/<code>.png, manifest entry "candidate") and the approved
+# image and its entry stay as they are; a render identical to the approved
+# image changes no file (UNCHANGED_OUTPUT). --approve promotes a reviewed
+# candidate. A refused new render never deletes an approved image.
+#
 # Statuses: GENERATED, UP_TO_DATE, SKIPPED (with the reason: no Korean data,
 # layout not supported, overlay verdict not PASS, English image missing...),
 # FAILED (render / save error). With --dry-run: WOULD_GENERATE instead of
@@ -156,6 +164,7 @@ func _process_card(card_id: String):
 
 	var old = _manifest["cards"].get(card_id, {})
 	var output = root + entry["output"]
+	var protected = _protected_approval(card_id, old, output)
 	if !force and _is_current(old, entry, output):
 		if old.get("display_approved", null) != entry["display_approved"]:
 			old["display_approved"] = entry["display_approved"]
@@ -166,7 +175,14 @@ func _process_card(card_id: String):
 	var row = _checker.check_card(card_id)
 	entry["verdict"] = row["verdict"]
 	entry["kept_english"] = row["kept_english"]
+	#UI 4-3-5d: generated, but a person must look at this part first
+	if row.get("visual_review", ""):
+		entry["visual_review"] = row["visual_review"]
+	else:
+		entry.erase("visual_review")
 	if row["verdict"] != "PASS":
+		if protected:
+			return _refuse_keeping_approved(old, entry, "overlay verdict %s: %s" % [row["verdict"], row["reasons"]])
 		return _refuse(entry, "overlay verdict %s: %s" % [row["verdict"], row["reasons"]])
 	if dry_run:
 		return {"status": WOULD_GENERATE, "reason": "changed" if old else "new"}
@@ -178,6 +194,12 @@ func _process_card(card_id: String):
 	var rendered = yield(_render(card_id, source, source_image), "completed")
 	if rendered is String:
 		return _fail(entry, rendered)
+	if rendered is Dictionary:
+		if protected:
+			return _refuse_keeping_approved(old, entry, rendered["residue"])
+		return _refuse(entry, rendered["residue"])
+	if protected:
+		return _store_beside_approved(card_id, old, entry, rendered, source, protected)
 	var saved = _save_image(rendered, output)
 	if saved:
 		return _fail(entry, saved)
@@ -187,6 +209,8 @@ func _process_card(card_id: String):
 	entry["output_md5"] = File.new().get_md5(output)
 	entry["output_width"] = rendered.get_width()
 	entry["output_height"] = rendered.get_height()
+	entry["english_residue"] = last_residue
+	_note_restoration(entry)
 	entry["status"] = GENERATED
 	entry["reason"] = ""
 	entry["last_run"] = GENERATED
@@ -195,6 +219,100 @@ func _process_card(card_id: String):
 	if _unsaved >= SAVE_EVERY:
 		save_manifest()
 	return {"status": GENERATED, "reason": "" if entry["display_approved"] else "for review: not approved for display", "output": output}
+
+#the approval whose image must be kept (format 2 with its image in place:
+#same md5 as the manifest entry and the file), else {}
+func _protected_approval(card_id: String, old: Dictionary, output: String) -> Dictionary:
+	if card_id in Layout.ENABLED_CARDS:
+		return {}
+	var approval = Layout.approved_cards().get(card_id, null)
+	if typeof(approval) != TYPE_DICTIONARY or !approval.get("output_md5", ""):
+		return {}
+	if old.get("status", "") != GENERATED or old.get("output_md5", "") != approval["output_md5"]:
+		return {}
+	if File.new().get_md5(output) != approval["output_md5"]:
+		return {}
+	return approval
+
+static func candidate_output(relative: String) -> String:
+	return "candidates/" + relative.trim_prefix("cards/")
+
+#a card with an approved image: the new render is compared with it.
+#Identical: no file changes, the entry gets the current inputs
+#(UNCHANGED_OUTPUT: the reviewed image IS the current one; its approval can be
+#carried to these inputs with --carry-approvals). Different: written as the
+#candidate, the approved image and entry are kept (CANDIDATE)
+func _store_beside_approved(card_id: String, old: Dictionary, entry: Dictionary, rendered: Image, source: String, approval: Dictionary) -> Dictionary:
+	var rel = candidate_output(entry["output"])
+	var cand_path = root + rel
+	var saved = _save_image(rendered, cand_path)
+	if saved:
+		return _fail(entry, saved)
+	var f = File.new()
+	var md5 = f.get_md5(cand_path)
+	var dir = Directory.new()
+	if md5 == approval["output_md5"]:
+		# warning-ignore:return_value_discarded
+		dir.remove(cand_path)
+		_remove_candidate(old.duplicate(true))
+		var kept = entry.duplicate(true)
+		for k in ["output_size", "output_md5", "output_width", "output_height"]:
+			kept[k] = old.get(k)
+		kept["source_md5"] = f.get_md5(source)
+		kept["status"] = GENERATED
+		kept["reason"] = ""
+		kept["last_run"] = GENERATED
+		kept["same_as_approved"] = true
+		kept["english_residue"] = last_residue
+		_manifest["cards"][card_id] = kept
+		_unsaved += 1
+		return {"status": "UNCHANGED_OUTPUT", "reason": "same image as approved"}
+	var cand_stamp = Images.file_stamp(cand_path)
+	var kept_old = old.duplicate(true)
+	kept_old["candidate"] = {"output": rel, "output_md5": md5, "output_size": cand_stamp["size"],
+			"output_width": rendered.get_width(), "output_height": rendered.get_height(),
+			"input_hash": entry["input_hash"], "hashes": entry["hashes"], "source": entry["source"],
+			"source_size": entry["source_size"], "source_mtime": entry["source_mtime"],
+			"source_md5": f.get_md5(source), "scale": scale, "verdict": entry.get("verdict", ""),
+			"kept_english": entry.get("kept_english", ""), "english_residue": last_residue, "renderer_version": Images.RENDERER_VERSION,
+			"generated_at": _now()}
+	_note_restoration(kept_old["candidate"])
+	kept_old.erase("candidate_refused")
+	kept_old["last_run"] = "CANDIDATE"
+	_manifest["cards"][card_id] = kept_old
+	_unsaved += 1
+	return {"status": "CANDIDATE", "reason": "differs from the approved image: to review", "output": cand_path}
+
+#P11: how the image was made when local restoration was used (which parts,
+#the letters left, always to review: never approved automatically, like any
+#new image). Nothing for the other images
+func _note_restoration(entry: Dictionary) -> void:
+	entry.erase("restoration")
+	if last_inpaint:
+		entry["restoration"] = {"method": "local letter restoration (P11)", "parts": last_inpaint,
+				"letters_left": last_restored_residue, "review_needed": true}
+
+#an approved card whose new render is refused: the approved image stays
+func _refuse_keeping_approved(old: Dictionary, entry: Dictionary, reason: String) -> Dictionary:
+	if dry_run:
+		return {"status": SKIPPED, "reason": reason}
+	var kept = old.duplicate(true)
+	kept["candidate_refused"] = reason
+	kept["last_input_hash"] = entry.get("input_hash", "")
+	kept["last_run"] = SKIPPED
+	_remove_candidate(kept)
+	_manifest["cards"][entry["card_id"]] = kept
+	_unsaved += 1
+	return {"status": SKIPPED, "reason": "approved image kept; new render refused: " + reason}
+
+func _remove_candidate(e: Dictionary) -> void:
+	var c = e.get("candidate", {})
+	if typeof(c) == TYPE_DICTIONARY and c.get("output", ""):
+		var dir = Directory.new()
+		if dir.file_exists(root + c["output"]):
+			# warning-ignore:return_value_discarded
+			dir.remove(root + c["output"])
+	e.erase("candidate")
 
 func _base_entry(card_id: String, card_data: Dictionary) -> Dictionary:
 	var code = str(card_data.get("_code", card_id))
@@ -225,6 +343,14 @@ func _is_current(old: Dictionary, entry: Dictionary, output: String) -> bool:
 	#(a card whose last run failed is always tried again)
 	if old.get("status", "") != GENERATED or old.get("last_run", "") == FAILED:
 		return false
+	#an approved image kept beside a candidate / refused render made from
+	#the current inputs: nothing more to do
+	var cand = old.get("candidate", {})
+	if typeof(cand) == TYPE_DICTIONARY and cand and str(cand.get("input_hash", "")) == str(entry.get("input_hash", "")) \
+			and str(cand.get("source_mtime", "")) == str(entry.get("source_mtime", "")) and int(cand.get("scale", 1)) == scale:
+		return File.new().get_md5(root + str(cand.get("output", ""))) == cand.get("output_md5", "")
+	if old.get("candidate_refused", "") and old.get("last_input_hash", "") == entry.get("input_hash", ""):
+		return true
 	for k in ["source", "source_size", "source_mtime", "input_hash", "scale", "output"]:
 		if str(old.get(k, "")) != str(entry.get(k, "")):
 			return false
@@ -276,6 +402,7 @@ func _replace_entry(entry: Dictionary) -> void:
 #
 # rendering
 #
+#<render-code> (hashed into every card's input: LocalizedCardImages.code_hash())
 func _ensure_viewport(size: Vector2) -> void:
 	if !is_instance_valid(_viewport):
 		_viewport = Viewport.new()
@@ -303,7 +430,19 @@ func _ensure_viewport(size: Vector2) -> void:
 	_art.rect_position = Vector2.ZERO
 	_art.rect_size = size
 
-#the image (Image) or an error (String)
+#UI 4-3-5d: English text ink pixels allowed to stay unchanged after the
+#covers (see _render)
+#(measured on the 194 main scheme faces: 0-7 where nothing is left, 63-711
+#where English letters or stripes stay: 16073b, 04129a, 27116a, 27101a)
+const MAX_RESIDUE_PIXELS := 20
+#the residue of the last _render() (-1: no text box cover)
+var last_residue := -1
+#P11: the part of it found in restored areas, and how the last render was
+#made (the overlay's plan "inpaint": "" when not restored)
+var last_restored_residue := -1
+var last_inpaint := ""
+#the image (Image), an error (String) or {"residue": reason} (English text
+#left visible: not drawable, like a check that fails)
 func _render(card_id: String, source: String, source_image: Image):
 	var out_size = source_image.get_size() * scale
 	_ensure_viewport(out_size)
@@ -321,6 +460,62 @@ func _render(card_id: String, source: String, source_image: Image):
 	for _i in 2:
 		yield(VisualServer, "frame_post_draw")
 	var image: Image = _viewport.get_texture().get_data()
+	#UI 4-3-5d: what is left of the English text: drawn again with the covers
+	#only, the English text's ink pixels still dark there are counted (the covers' paper
+	#is light)
+	#(the analysis can't see covers that don't draw: 16084b, 16083b showed
+	#English letters under or beside the Korean, checked PASS)
+	var residue = 0
+	last_residue = -1
+	last_restored_residue = -1
+	last_inpaint = str(overlay.last_plan.get("inpaint", ""))
+	var english = overlay.english_text_pixels()
+	var band_points = overlay.english_band_pixels()
+	#P11: parts whose letters were restored (KoreanCardOverlay._draw_restored)
+	var restored = overlay.last_plan.get("inpaint", "") != ""
+	if english or band_points or restored:
+		overlay.covers_only = true
+		overlay.update()
+		for _i in 2:
+			yield(VisualServer, "frame_post_draw")
+		var covered: Image = _viewport.get_texture().get_data()
+		covered.convert(Image.FORMAT_RGBA8)
+		covered.lock()
+		#a pixel still dark counts unless it is on a straight dark line, or
+		#(P10) part of a dark shape much larger than a letter: the frame's
+		#ornaments and borders the text lines touch (16101, 21030: 23-41
+		#"residue" pixels, no English there); a letter left is a shape of its
+		#own (16073b's first letters still count)
+		var unit_px = scale * source_image.get_width() / overlay._units.x
+		var shapes = {}
+		for p in english:
+			var q = (p * scale).floor()
+			if q.x >= covered.get_width() or q.y >= covered.get_height():
+				continue
+			var b = covered.get_pixelv(q)
+			if (b.r + b.g + b.b) / 3.0 < 0.45 and !_on_straight_line(covered, p, scale) and !_in_frame_shape(covered, q, unit_px, shapes):
+				residue += 1
+		#titles, type tags: a pixel of the English text unchanged after the
+		#cover and unlike the band's clean column on its row (the band's own
+		#borders are like it: not counted)
+		source_image.lock()
+		for pair in band_points:
+			var p = pair[0]
+			var q = (p * scale).floor()
+			if q.x >= covered.get_width() or q.y >= covered.get_height():
+				continue
+			var a = source_image.get_pixelv(p)
+			var b = covered.get_pixelv(q)
+			var c = source_image.get_pixelv(pair[1])
+			if abs(a.r - b.r) + abs(a.g - b.g) + abs(a.b - b.b) < 0.2 and abs(a.r - c.r) + abs(a.g - c.g) + abs(a.b - c.b) > 0.6:
+				residue += 1
+		source_image.unlock()
+		covered.unlock()
+		#P11: letters left where they were restored (the same detector as the
+		#restoration, more sensitive)
+		if restored:
+			last_restored_residue = overlay.restored_letter_pixels(covered, scale)
+			residue += last_restored_residue
 	_viewport.render_target_update_mode = Viewport.UPDATE_DISABLED
 	var diagnostics = overlay.diagnostics.duplicate()
 	_holder.remove_child(overlay)
@@ -330,6 +525,9 @@ func _render(card_id: String, source: String, source_image: Image):
 		return "render failed: no image or wrong size"
 	if diagnostics:
 		return "render differs from the check: " + str(diagnostics)
+	last_residue = residue
+	if residue > MAX_RESIDUE_PIXELS:
+		return {"residue": "English text left visible after the covers: %d of its %d ink pixels" % [residue, english.size()]}
 	image.convert(Image.FORMAT_RGBA8)
 	_restore_edges(image, source_image)
 	return image
@@ -358,6 +556,69 @@ func _restore_edges(image: Image, source_image: Image) -> void:
 			x -= 1
 	image.unlock()
 	src.unlock()
+
+#UI 4-3-5d: true if the dark pixel of the covered render at texture pixel p
+#is on a straight dark run (in texture pixel steps) of at least 15 pixels
+#up and down or 40 across: a frame line, border, set bar or icon outline
+#(04130, 27030a, 20023, 45064 were counted for them). Letters' strokes are
+#shorter, also when they touch a frame line (letters left at the edge of a
+#cover: 27101a, 50172; dark areas were tried, those letters joined the line)
+#P10: the dark (under 0.45) 8-connected shape of covered at q is larger
+#than any letter: FRAME_SHAPE_UNITS high or wide (card units, unit_px pixels
+#each). Searched up to that size (then it is a frame), results kept per
+#pixel in seen (a shape is searched once)
+const FRAME_SHAPE_UNITS := Vector2(60, 16)
+static func _in_frame_shape(covered: Image, q: Vector2, unit_px: float, seen: Dictionary) -> bool:
+	if seen.has(q):
+		return seen[q]
+	var limit = FRAME_SHAPE_UNITS * unit_px
+	var shape = [q]
+	var inside = {q: true}
+	var lo = q
+	var hi = q
+	var large = false
+	var n = 0
+	while n < shape.size() and !large:
+		var p: Vector2 = shape[n]
+		n += 1
+		for dy in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				var r = p + Vector2(dx, dy)
+				if inside.has(r) or r.x < 0 or r.y < 0 or r.x >= covered.get_width() or r.y >= covered.get_height():
+					continue
+				var c = covered.get_pixelv(r)
+				if (c.r + c.g + c.b) / 3.0 >= 0.45:
+					continue
+				inside[r] = true
+				shape.append(r)
+				lo = Vector2(min(lo.x, r.x), min(lo.y, r.y))
+				hi = Vector2(max(hi.x, r.x), max(hi.y, r.y))
+				if hi.x - lo.x + 1 > limit.x or hi.y - lo.y + 1 > limit.y:
+					large = true
+	#(a large shape's pixels found so far are of it too)
+	for p in inside:
+		seen[p] = large
+	return large
+
+static func _on_straight_line(covered: Image, p: Vector2, scale: float) -> bool:
+	for dirs in [[Vector2(0, 1), Vector2(0, -1), 15], [Vector2(1, 0), Vector2(-1, 0), 40]]:
+		var run = 1
+		for d in [dirs[0], dirs[1]]:
+			var n = p + d
+			while run < dirs[2]:
+				var q = (n * scale).floor()
+				if n.x < 0 or n.y < 0 or q.x >= covered.get_width() or q.y >= covered.get_height():
+					break
+				var c = covered.get_pixelv(q)
+				if (c.r + c.g + c.b) / 3.0 >= 0.45:
+					break
+				run += 1
+				n += d
+		if run >= dirs[2]:
+			return true
+	return false
+
+#</render-code>
 
 #"" or an error. Written next to the target, read back, then moved over it
 func _save_image(image: Image, output: String) -> String:
@@ -458,7 +719,58 @@ func verify_card(card_id: String) -> Dictionary:
 #hash approval too, after review, like any other card (status MIGRATED).
 #ENABLED_CARDS still decides while they are in it; the record makes them
 #stay approved (for these inputs only) once removed from it
-func approve_cards(ids: Array, target_root: String, migrate_legacy := false) -> Array:
+#the candidate of an approved card (UI 4-3-5d): OK when its file is intact
+#and made from the current inputs
+func verify_candidate(card_id: String) -> Dictionary:
+	var c = _manifest["cards"].get(card_id, {}).get("candidate", {})
+	if typeof(c) != TYPE_DICTIONARY or !c:
+		return {"card_id": card_id, "status": "NO_CANDIDATE", "reason": ""}
+	var f = File.new()
+	var path = root + str(c.get("output", ""))
+	if !f.file_exists(path):
+		return {"card_id": card_id, "status": "MISSING", "reason": path}
+	if f.get_md5(path) != c.get("output_md5", ""):
+		return {"card_id": card_id, "status": "DAMAGED", "reason": "candidate md5 differs"}
+	var source = cfc.get_img_filename(card_id)
+	if source != c.get("source", "") or f.get_md5(source) != c.get("source_md5", ""):
+		return {"card_id": card_id, "status": "SOURCE_CHANGED", "reason": source}
+	if Images.input_hashes(card_id).get("input", "") != c.get("input_hash", ""):
+		return {"card_id": card_id, "status": "STALE", "reason": "inputs changed since the candidate"}
+	return {"card_id": card_id, "status": "OK", "reason": ""}
+
+#on approval of a candidate: it replaces the approved image and its entry
+func _promote_candidate(card_id: String) -> String:
+	var e = _manifest["cards"][card_id]
+	var c = e["candidate"]
+	var dir = Directory.new()
+	var out = root + e["output"]
+	var cand = root + c["output"]
+	var tmp = out.get_basename() + ".tmp.png"
+	if dir.copy(cand, tmp) != OK:
+		return "can't copy the candidate"
+	if File.new().get_md5(tmp) != c["output_md5"]:
+		# warning-ignore:return_value_discarded
+		dir.remove(tmp)
+		return "copied candidate differs"
+	if dir.file_exists(out) and dir.remove(out) != OK:
+		return "can't replace " + out
+	if dir.rename(tmp, out) != OK:
+		return "can't move the candidate"
+	# warning-ignore:return_value_discarded
+	dir.remove(cand)
+	for k in ["output_md5", "output_size", "output_width", "output_height", "input_hash", "hashes", "source",
+			"source_size", "source_mtime", "source_md5", "scale", "verdict", "kept_english", "renderer_version", "generated_at"]:
+		if c.has(k):
+			e[k] = c[k]
+	e.erase("candidate")
+	e.erase("same_as_approved")
+	e.erase("candidate_refused")
+	e["last_run"] = GENERATED
+	e["status"] = GENERATED
+	_unsaved += 1
+	return ""
+
+func approve_cards(ids: Array, target_root: String, migrate_legacy := false, allow_held := false) -> Array:
 	var path = target_root + Layout.APPROVAL_FILE
 	var data = _read_approvals(path)
 	var results = []
@@ -467,15 +779,32 @@ func approve_cards(ids: Array, target_root: String, migrate_legacy := false) -> 
 		var r = {"card_id": id}
 		var state = Images.approval_state(id)
 		var legacy = state["status"] == Images.APPROVAL_LEGACY
+		var current = data["approved"].get(id, {})
 		if legacy and !migrate_legacy:
 			r["status"] = "ALREADY_APPROVED"
 			r["reason"] = "in ENABLED_CARDS (legacy approval; --migrate-legacy records its hashes)"
-		elif legacy and data["approved"].has(id) and data["approved"][id].get("input_hash", "") == e.get("input_hash", "") 				and Images.approval_changes(id, data["approved"][id], Images.input_hashes(id), Images._file_md5(cfc.get_img_filename(id)), int(e.get("scale", 1))).empty():
+		elif state["status"] == Images.APPROVAL_OK and current and !e.has("candidate") \
+				and current.get("input_hash", "") == e.get("input_hash", "") \
+				and current.get("output_md5", "") == e.get("output_md5", ""):
 			r["status"] = "ALREADY_APPROVED"
-			r["reason"] = "in ENABLED_CARDS, hashes already recorded for these inputs"
-		elif state["status"] == Images.APPROVAL_OK and data["approved"].has(id) and data["approved"][id].get("input_hash", "") == e.get("input_hash", ""):
-			r["status"] = "ALREADY_APPROVED"
-			r["reason"] = "approved for these inputs"
+			r["reason"] = "approved for these inputs and this image"
+		elif Layout.held_cards().has(id) and !allow_held:
+			r["status"] = "NOT_APPROVED"
+			r["reason"] = "held (%s): %s" % [Layout.HOLD_FILE, Layout.held_cards()[id]]
+		elif e.has("candidate"):
+			var vc = verify_candidate(id)
+			if vc["status"] != "OK":
+				r["status"] = "NOT_APPROVED"
+				r["reason"] = "candidate not current: " + str(vc)
+			else:
+				var err = _promote_candidate(id)
+				if err:
+					r["status"] = "NOT_APPROVED"
+					r["reason"] = err
+				else:
+					data["approved"][id] = _approval_record(_manifest["cards"][id])
+					r["status"] = "APPROVED"
+					r["reason"] = "candidate approved (replaces the previous approved image)"
 		elif e.get("status", "") != GENERATED:
 			r["status"] = "NOT_APPROVED"
 			r["reason"] = "no generated image (" + str(e.get("status", "no entry")) + ")"
@@ -483,17 +812,116 @@ func approve_cards(ids: Array, target_root: String, migrate_legacy := false) -> 
 			r["status"] = "NOT_APPROVED"
 			r["reason"] = "image not current: " + str(verify_card(id))
 		else:
-			data["approved"][id] = {"input_hash": e["input_hash"], "hashes": e.get("hashes", {}),
-					"source_md5": e.get("source_md5", ""), "scale": int(e.get("scale", 1)),
-					"renderer_version": int(e.get("renderer_version", Images.RENDERER_VERSION)),
-					"at": _now(), "image": e.get("output", "")}
+			data["approved"][id] = _approval_record(e)
 			r["status"] = "MIGRATED" if legacy else "APPROVED"
 			r["reason"] = "hashes recorded; ENABLED_CARDS still decides until the card is removed from it" if legacy else ""
 		results.append(r)
+	if _unsaved:
+		# warning-ignore:return_value_discarded
+		save_manifest()
 	if !_write_approvals(path, data):
 		for r in results:
 			if r["status"] in ["APPROVED", "MIGRATED"]:
 				r["status"] = "NOT_APPROVED"
+				r["reason"] = "can't write " + path
+	return results
+
+#approval format 2: what was reviewed, including the image itself
+func _approval_record(e: Dictionary) -> Dictionary:
+	return {"input_hash": e["input_hash"], "hashes": e.get("hashes", {}),
+			"source_md5": e.get("source_md5", ""), "scale": int(e.get("scale", 1)),
+			"output_md5": e.get("output_md5", ""), "output_size": int(e.get("output_size", 0)),
+			"renderer_version": int(e.get("renderer_version", Images.RENDERER_VERSION)),
+			"at": _now(), "image": e.get("output", "")}
+
+#UI 4-3-5d, once: an approval of format 1 (no output_md5) gets the md5 of the
+#image it approved. Only when the manifest entry is that image: generated
+#from the approved inputs (same input_hash), same English image and scale,
+#and the file still has the md5 recorded at generation. Nothing else is
+#changed (MIGRATED_OUTPUT); otherwise NOT_MIGRATED with why
+func migrate_approvals(ids: Array, target_root: String) -> Array:
+	var path = target_root + Layout.APPROVAL_FILE
+	var data = _read_approvals(path)
+	var results = []
+	var f = File.new()
+	for id in ids:
+		var a = data["approved"].get(id, {})
+		var e = _manifest["cards"].get(id, {})
+		var r = {"card_id": id}
+		if !a:
+			r["status"] = "NOT_IN_FILE"
+		elif a.get("output_md5", ""):
+			r["status"] = "ALREADY_FORMAT_2"
+		elif e.get("status", "") != GENERATED:
+			r["status"] = "NOT_MIGRATED"
+			r["reason"] = "no generated image"
+		elif a.get("input_hash", "") != e.get("input_hash", ""):
+			r["status"] = "NOT_MIGRATED"
+			r["reason"] = "the image was not generated from the approved inputs"
+		elif a.get("source_md5", "") != e.get("source_md5", "") or int(a.get("scale", 1)) != int(e.get("scale", 1)):
+			r["status"] = "NOT_MIGRATED"
+			r["reason"] = "English image / scale differ from the approval"
+		elif f.get_md5(root + e.get("output", "")) != e.get("output_md5", ""):
+			r["status"] = "NOT_MIGRATED"
+			r["reason"] = "image file differs from its manifest md5"
+		else:
+			a["output_md5"] = e["output_md5"]
+			a["output_size"] = int(e.get("output_size", 0))
+			a["migrated_at"] = _now()
+			r["status"] = "MIGRATED_OUTPUT"
+		r["reason"] = r.get("reason", "")
+		results.append(r)
+	if !_write_approvals(path, data):
+		for r in results:
+			if r["status"] == "MIGRATED_OUTPUT":
+				r["status"] = "ERROR"
+				r["reason"] = "can't write " + path
+	return results
+
+#UI 4-3-5d: after the renderer changed, an approved card whose image came out
+#IDENTICAL (UNCHANGED_OUTPUT: same output_md5) keeps its approval for the new
+#renderer inputs: only the record's render inputs are updated (CARRIED). Never
+#when what the card says changed (status REVIEW_NEEDED), when the image
+#differs (candidate) or when the image isn't current
+func carry_approvals(ids: Array, target_root: String) -> Array:
+	var path = target_root + Layout.APPROVAL_FILE
+	var data = _read_approvals(path)
+	var results = []
+	for id in ids:
+		var a = data["approved"].get(id, {})
+		var e = _manifest["cards"].get(id, {})
+		var r = {"card_id": id, "reason": ""}
+		var hashes = Images.input_hashes(id)
+		if !a:
+			r["status"] = "NOT_IN_FILE"
+		elif !a.get("output_md5", ""):
+			r["status"] = "NOT_CARRIED"
+			r["reason"] = "approval format 1 (--migrate-approvals first)"
+		elif a.get("input_hash", "") == hashes.get("input", "") and a.get("input_hash", "") == e.get("input_hash", ""):
+			r["status"] = "ALREADY_CURRENT"
+		elif Images.approval_changes(id, a, hashes, Images._file_md5(cfc.get_img_filename(id)), int(e.get("scale", 1))):
+			r["status"] = "NOT_CARRIED"
+			r["reason"] = "needs review: " + str(Images.approval_changes(id, a, hashes, Images._file_md5(cfc.get_img_filename(id)), int(e.get("scale", 1))))
+		elif e.has("candidate"):
+			r["status"] = "NOT_CARRIED"
+			r["reason"] = "the new image differs (candidate to review)"
+		elif e.get("output_md5", "") != a["output_md5"]:
+			r["status"] = "NOT_CARRIED"
+			r["reason"] = "manifest image differs from the approved one"
+		elif verify_card(id)["status"] != "OK":
+			r["status"] = "NOT_CARRIED"
+			r["reason"] = "image not current: " + str(verify_card(id))
+		else:
+			a["carried_from"] = a.get("input_hash", "")
+			a["input_hash"] = e["input_hash"]
+			a["hashes"] = e.get("hashes", {})
+			a["carried_at"] = _now()
+			r["status"] = "CARRIED"
+		results.append(r)
+	if !_write_approvals(path, data):
+		for r in results:
+			if r["status"] == "CARRIED":
+				r["status"] = "ERROR"
 				r["reason"] = "can't write " + path
 	return results
 
@@ -523,49 +951,90 @@ func unapprove_cards(ids: Array, target_root: String) -> Array:
 				r["reason"] = "can't write " + path
 	return results
 
-#review status of a card, nothing written:
+#review status of a card, nothing written (UI 4-3-5d):
 #- LEGACY: in ENABLED_CARDS
-#- APPROVED: approved for its current inputs (approved_input_hash)
-#- REVIEW_NEEDED: approved, but inputs changed since (changed: which)
+#- APPROVED: approved, its image is the reviewed one and current
+#- APPROVED_RENDER_OUTDATED: approved image shown; the renderer changed since
+#  (generate again: identical -> UNCHANGED, else a candidate)
+#- APPROVED_SAME_OUTPUT: generated again identical to the approved image:
+#  --carry-approvals records the new renderer inputs
+#- CHANGED_NEEDS_REVIEW: a candidate differs from the approved image (the
+#  approved one is still shown)
+#- REVIEW_NEEDED: approved, but what the card says / its English image changed
+#  (English image shown)
+#- IMAGE_INVALID: approved, but its image is missing / damaged / not the one
+#  approved (English image shown)
 #- READY_FOR_REVIEW: generated and current, not approved
+#- HELD: generated, held after review (Layout.HOLD_FILE)
 #- NOT_READY: not generated / stale / refused (reason: the manifest's)
+#display: what the game shows (KOREAN_IMAGE / LIVE_OVERLAY / ENGLISH)
 func review_card(card_id: String) -> Dictionary:
 	var e = _manifest["cards"].get(card_id, {})
 	var state = Images.approval_state(card_id)
 	var approval = Layout.approved_cards().get(card_id, {})
+	if typeof(approval) != TYPE_DICTIONARY:
+		approval = {}
 	var r = {"card_id": card_id, "pack": e.get("pack", ""), "input_hash": e.get("input_hash", ""),
-			"approved_input_hash": approval.get("input_hash", "") if typeof(approval) == TYPE_DICTIONARY else "",
-			"approved_at": approval.get("at", "") if typeof(approval) == TYPE_DICTIONARY else ""}
+			"approved_input_hash": approval.get("input_hash", ""), "approved_at": approval.get("at", ""),
+			"approved_output_md5": approval.get("output_md5", ""), "output_md5": e.get("output_md5", ""),
+			"candidate_md5": e.get("candidate", {}).get("output_md5", "") if typeof(e.get("candidate", {})) == TYPE_DICTIONARY else "",
+			"held": Layout.held_cards().get(card_id, ""), "changed": str(state.get("changed", [])),
+			"render_changed": str(state.get("render_changed", []))}
+	var v = verify_card(card_id)
 	if state["status"] == Images.APPROVAL_LEGACY:
 		r["status"] = "LEGACY"
-		r["reason"] = "ENABLED_CARDS; image " + verify_card(card_id)["status"]
-		#UI 4-3-5a: the state the card would have without ENABLED_CARDS
-		#(LEGACY migration): from its record in the approval file, if any
-		if typeof(approval) == TYPE_DICTIONARY and approval:
+		r["reason"] = "ENABLED_CARDS; image " + v["status"]
+		if approval:
 			var changed = Images.approval_changes(card_id, approval, Images.input_hashes(card_id), Images._file_md5(cfc.get_img_filename(card_id)), int(e.get("scale", 1)))
 			r["without_legacy"] = "REVIEW_NEEDED " + str(changed) if changed else "APPROVED"
 		else:
 			r["without_legacy"] = "NOT_APPROVED (no hashes recorded: --approve --migrate-legacy after review)"
 	elif state["status"] == Images.APPROVAL_OK:
-		r["status"] = "APPROVED"
-		r["reason"] = "image " + verify_card(card_id)["status"]
+		var image_ok = e.get("status", "") == GENERATED and v["status"] in ["OK", "STALE"] \
+				and (!approval.get("output_md5", "") or approval["output_md5"] == e.get("output_md5", ""))
+		if !image_ok:
+			r["status"] = "IMAGE_INVALID"
+			r["reason"] = "approved image not usable: " + v["status"] + " " + v["reason"]
+		elif e.has("candidate"):
+			r["status"] = "CHANGED_NEEDS_REVIEW"
+			r["reason"] = "candidate differs from the approved image (approved image still shown)"
+		elif state["render_changed"].empty():
+			r["status"] = "APPROVED"
+			r["reason"] = "image " + v["status"]
+		elif v["status"] == "OK" and e.get("same_as_approved", false):
+			r["status"] = "APPROVED_SAME_OUTPUT"
+			r["reason"] = "regenerated identical to the approved image (--carry-approvals)"
+		else:
+			r["status"] = "APPROVED_RENDER_OUTDATED"
+			r["reason"] = "renderer changed since the approval: " + str(state["render_changed"]) + "; image " + v["status"]
+		if e.get("candidate_refused", ""):
+			r["reason"] += "; new render refused: " + str(e["candidate_refused"])
 	elif state["status"] == Images.APPROVAL_REVIEW:
 		r["status"] = "REVIEW_NEEDED"
-		r["reason"] = "changed since the approval: " + str(state["changed"])
-	elif e.get("status", "") == GENERATED and verify_card(card_id)["status"] == "OK":
+		r["reason"] = "changed since the approval: " + str(state["changed"]) + ("; candidate ready" if e.has("candidate") else "")
+	elif e.get("status", "") == GENERATED and v["status"] == "OK" and Layout.held_cards().has(card_id):
+		r["status"] = "HELD"
+		r["reason"] = str(Layout.held_cards()[card_id])
+	elif e.get("status", "") == GENERATED and v["status"] == "OK":
 		r["status"] = "READY_FOR_REVIEW"
 		r["reason"] = ""
 	else:
 		r["status"] = "NOT_READY"
-		var v = verify_card(card_id)
 		r["reason"] = "%s %s" % [e.get("status", "no entry"), e.get("reason", "")] if e.get("status", "") != GENERATED else "image " + v["status"] + " " + v["reason"]
+	if r["status"] in ["APPROVED", "APPROVED_RENDER_OUTDATED", "APPROVED_SAME_OUTPUT", "CHANGED_NEEDS_REVIEW", "LEGACY"]:
+		r["display"] = "KOREAN_IMAGE" if approval.get("output_md5", "") or v["status"] == "OK" else "LIVE_OVERLAY"
+	elif r["status"] == "IMAGE_INVALID" and state["render_changed"].empty():
+		r["display"] = "LIVE_OVERLAY"
+	else:
+		r["display"] = "ENGLISH"
 	return r
 
 func _read_approvals(path: String) -> Dictionary:
 	var data = WCUtils.read_json_file(path) if File.new().file_exists(path) else {}
 	if typeof(data) != TYPE_DICTIONARY:
 		data = {}
-	data["format"] = 1
+	#2 (UI 4-3-5d): approvals record the reviewed image (output_md5)
+	data["format"] = 2
 	if typeof(data.get("approved", null)) != TYPE_DICTIONARY:
 		data["approved"] = {}
 	return data
@@ -590,3 +1059,4 @@ func manifest_cards() -> Dictionary:
 static func _now() -> String:
 	var d = OS.get_datetime(true)
 	return "%04d-%02d-%02dT%02d:%02d:%02dZ" % [d["year"], d["month"], d["day"], d["hour"], d["minute"], d["second"]]
+
