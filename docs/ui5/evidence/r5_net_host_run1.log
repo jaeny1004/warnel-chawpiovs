@@ -1,0 +1,13 @@
+[content-test] NET HOST lobby=Lobby my_id=1 server=True
+[content-test] NET HOST players=[1, 14459454] peers=[14459454]
+[content-test] NET HOST team selection=True
+[content-test] NET HOST launch problems: {errors:[], warnings:[]}
+[content-test] NET HOST window: Mulligan phase: discard as many cards from your hand as you want, then draw that (cancel = keep)
+[content-test] NET HOST in game: step=5 round=1 multiplayer=True master=True my_heroes=[1] hash=4116081980
+[content-test] NET HOST hand1=6 hand2=6 deck1_top=01062 deck2_top=01022
+[content-test] NET HOST can_i_play hero1=True hero2=False
+[content-test] NET HOST end turn for hero 1 (button visible=True)
+[content-test] NET HOST step=5 round=1 t=0.6
+[content-test] NET HOST round2: step=5 round=1 desync=Null sync_problems=0 hash=4116081980
+[content-test] NET HOST client gone after 3.0s: scene=Main step=5 paused=False
+[content-test] NET HOST 5s after the client left: scene=Main peer=True

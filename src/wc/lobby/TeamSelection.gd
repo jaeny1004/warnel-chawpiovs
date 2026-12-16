@@ -77,6 +77,8 @@ const Details = preload("res://src/wc/content/ContentDetails.gd")
 const Rules = preload("res://src/wc/content/DeckRules.gd")
 const DeckPicker = preload("res://src/wc/content/DeckPicker.gd")
 const TeamUI44 = preload("res://src/wc/ui/TeamUI44.gd")
+const ContinueGame = preload("res://src/wc/menus/ContinueGame.gd")
+const ContinueNotice = preload("res://src/wc/save/ContinueNotice.gd")
 const FILTERS := ["All", "CONTENT_UNLOCKED", "CONTENT_LOCKED"]
 #height of the search / filter bar above each grid (the grids are that
 #much smaller, see HeroSelect.resize / ScenarioSelect.resize)
@@ -1376,10 +1378,20 @@ func _launch_game():
 func on_button_pressed(_button_name : String) -> void:
 	match _button_name:
 		"LaunchButton":
-			_launch_server_game()		
+			_on_launch_pressed()
 		#"Cancel":
 			#TODO disconnect?
 		#	get_tree().change_scene(CFConst.PATH_CUSTOM + 'MainMenu.tscn')
+
+# UI 5-2: a single player battle in progress (CONTINUE of the main menu) is
+# replaced by the new one once its first checkpoint is saved: the player
+# confirms first. Nothing is changed here (cancel: the battle stays as it is)
+func _on_launch_pressed():
+	if !gameData.is_multiplayer_game and ContinueGame.has_continue():
+		ContinueNotice.show_notice(get_tree().current_scene, "CONTINUE_NEW_GAME_TITLE", "CONTINUE_NEW_GAME_TEXT",
+				"CONTINUE_NEW_GAME_OK", self, "_launch_server_game", get_node("MainMenu"))
+		return
+	_launch_server_game()
 
 func _on_Menu_resized() -> void:
 	resize()

@@ -10,13 +10,20 @@ extends Node2D
 #   TESTS and DEBUG are there now), Main Menu
 #
 # The game is paused while it is open (cfc.set_game_paused), as before.
-# Save / Load / Restart are the existing ones (no autosave).
+# Save / Load / Restart are the existing ones. UI 5-2: the single player
+# battle is also saved automatically at the start of each round (continue,
+# save/ContinueAutosave.gd): Main menu warns when the game is past that
+# point, Save warns while an effect is running (docs/ui5/
+# 06_SAVE_CONTINUE_IMPLEMENTATION.md).
 #
 
 const SettingsPanel = preload("res://src/wc/settings/SettingsPanel.gd")
 const DeveloperMenuScene = preload("res://src/wc/menus/DeveloperMenu.tscn")
 const SettingsModel = preload("res://src/wc/settings/SettingsModel.gd")
 const UI44 = preload("res://src/wc/ui/UI44.gd")
+const ContinueNotice = preload("res://src/wc/save/ContinueNotice.gd")
+const ContinueSnapshot = preload("res://src/wc/save/ContinueSnapshot.gd")
+const ContinueAutosave = preload("res://src/wc/save/ContinueAutosave.gd")
 
 onready var v_box_container = $PanelContainer/general/VBoxContainer
 onready var file_dialog = get_node("%FileDialog")
@@ -60,6 +67,9 @@ func _ready():
 	cfc.connect("locale_changed", self, "_update_title")
 
 func on_button_pressed(_button_name : String) -> void:
+	#(a confirmation / message of this menu is open: one window at a time)
+	if _continue_notice_open():
+		return
 	match _button_name:
 		"BackButton":
 			# warning-ignore:return_value_discarded
@@ -69,7 +79,7 @@ func on_button_pressed(_button_name : String) -> void:
 		"DeveloperButton":
 			show_developer_menu()
 		"SaveButton":
-			save_game()
+			_on_save_pressed()
 		"ForceResyncButton":
 			var json = gameData.save_gamedata()
 			gameData.load_gamedata(json)
@@ -77,7 +87,7 @@ func on_button_pressed(_button_name : String) -> void:
 		"LoadButton":
 			load_game()
 		"MainMenuButton":
-			back_to_main_menu()
+			_on_main_menu_pressed()
 		"RestartButton":
 			restart_game()
 		"Controls":
@@ -190,6 +200,9 @@ func _window_open() -> bool:
 			return true
 		if child.name.begins_with("RecoveryNotice") and child.visible:
 			return true
+		if child.name.begins_with("ContinueNotice") and !child.is_queued_for_deletion() \
+				and (child is CanvasLayer or child.visible):
+			return true
 	return false
 
 func _input(event):
@@ -274,12 +287,65 @@ func _update_title(_locale = ""):
 	var title = TranslationServer.translate("MENU_GAME_MENU")
 	get_node("%Label").text = "Game menu" if title == "MENU_GAME_MENU" else title
 
+# UI 5-2: restart / load replace the current game (and, at the new game's
+# first automatic save, the continue save): the file is checked first (a
+# file that can't be loaded changes nothing), then the player confirms
+var _pending_load := {}
+
 func restart_game():
-	var path = "user://Saves/_restart.json"
-	var json = WCUtils.read_json_file(path)
-	if (json):
-		gameData.load_gamedata(json)
+	var json = WCUtils.read_json_file("user://Saves/_restart.json")
+	if ContinueSnapshot.loadable_problem(json):
+		ContinueNotice.show_notice(self, "CONTINUE_RESTART_TITLE", "CONTINUE_RESTART_FAILED", "", null, "",
+				$PanelContainer)
+		return
+	_confirm_replace(json, "CONTINUE_RESTART_TITLE", "CONTINUE_RESTART_TEXT", "CONTINUE_RESTART_OK")
+
+func _continue_notice_open() -> bool:
+	for child in get_children():
+		if child.name.begins_with("ContinueNotice") and !child.is_queued_for_deletion() \
+				and (child is CanvasLayer or child.visible):
+			return true
+	return false
+
+func _confirm_replace(json: Dictionary, title_key: String, text_key: String, ok_key: String):
+	if _continue_notice_open():
+		return
+	_pending_load = json
+	if !(board_mode and gameData.is_game_started()):
+		_load_pending()
+		return
+	if !gameData.continue_eligible():
+		text_key += "_MP"
+	ContinueNotice.show_notice(self, title_key, text_key, ok_key, self, "_load_pending", $PanelContainer)
+
+func _load_pending():
+	var json = _pending_load
+	_pending_load = {}
+	if !json or !gameData.load_gamedata(json):
+		ContinueNotice.show_notice(self, "CONTINUE_LOAD_TITLE", "CONTINUE_LOAD_INVALID", "", null, "",
+				$PanelContainer)
+		return
 	close_me()
+
+# UI 5-2: leaving loses what was played since the last automatic save (the
+# continue save is kept as it is: no save of the current state)
+func _on_main_menu_pressed():
+	var autosave = gameData.continue_autosave
+	if board_mode and autosave and autosave.has_unsaved_progress():
+		ContinueNotice.show_notice(self, "CONTINUE_EXIT_TITLE", "CONTINUE_EXIT_TEXT", "CONTINUE_EXIT_OK",
+				self, "back_to_main_menu", $PanelContainer)
+		return
+	back_to_main_menu()
+
+# a manual save while an effect / a choice is running can't be restored
+# exactly (the stack and the pending windows are not saved): the player
+# is told, then decides
+func _on_save_pressed():
+	if board_mode and gameData.is_game_started() and !ContinueAutosave.is_quiet(true):
+		ContinueNotice.show_notice(self, "CONTINUE_UNSAFE_SAVE_TITLE", "CONTINUE_UNSAFE_SAVE_TEXT",
+				"CONTINUE_UNSAFE_SAVE_OK", self, "save_game", $PanelContainer)
+		return
+	save_game()
 
 func back_to_main_menu():
 	cfc.quit_game()
@@ -327,8 +393,12 @@ func _on_file_selected(path):
 	match file_dialog_mode:
 		FILE_DIALOG_MODES.LOAD_GAME:
 			var json = WCUtils.read_json_file(path)
-			gameData.load_gamedata(json)
-			close_me()
+			#(a file that can't be loaded: nothing changes, the game goes on)
+			if ContinueSnapshot.loadable_problem(json):
+				ContinueNotice.show_notice(self, "CONTINUE_LOAD_TITLE", "CONTINUE_LOAD_INVALID", "", null, "",
+						$PanelContainer)
+				return
+			_confirm_replace(json, "CONTINUE_LOAD_TITLE", "CONTINUE_LOAD_TEXT", "CONTINUE_LOAD_OK")
 		FILE_DIALOG_MODES.SAVE_GAME:
 			gameData.save_gamedata_to_file(path)
 		FILE_DIALOG_MODES.IMPORT_BATTLE_BG:

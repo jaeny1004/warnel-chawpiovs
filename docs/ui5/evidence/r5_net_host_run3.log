@@ -1,0 +1,18 @@
+[content-test] NET HOST lobby=Lobby my_id=1 server=True
+[content-test] NET HOST players=[1, 1605947244] peers=[1605947244]
+[content-test] NET HOST team selection=True
+[content-test] NET HOST launch problems: {errors:[], warnings:[]}
+[content-test] NET HOST window:  (cancel = keep)
+[content-test] NET HOST in game: step=5 round=1 multiplayer=True master=True my_heroes=[1] hash=2314371680
+[content-test] NET HOST hand1=6 hand2=6 deck1_top=01008 deck2_top=01028
+[content-test] NET HOST can_i_play hero1=True hero2=False
+[content-test] NET HOST end turn for hero 1 (button visible=True)
+[content-test] NET HOST window: Peter Parker: Player phase end. Choose cards to discard or cancel to keep your h (cancel)
+[content-test] NET HOST step=6 round=1 heroes=[1, 1] t=0.6
+[content-test] NET HOST step=7 round=1 heroes=[1, 1] t=1.1
+[content-test] NET HOST step=10 round=1 heroes=[1, 1] t=1.7
+[content-test] NET HOST step=10 round=1 heroes=[1, 0] t=3.4
+[content-test] NET HOST round2: step=10 round=1 desync=Null sync_problems=0 hash=2660166433
+[content-test] NET HOST client gone after 3.0s: scene=Main step=10 paused=False
+[content-test] NET HOST 5s after the client left: scene=Main peer=True
+[content-test] NET HOST DIAG complete=True ready=False would=False stack_ok=False gui=False input=0 modal=Null anim=False announce=False seq=[] status='!is_phasecontainer_allowed_to_process' run_mode=3 clients_ready={} deferred={}

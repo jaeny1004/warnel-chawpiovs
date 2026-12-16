@@ -1,0 +1,10 @@
+[content-test] NET CLIENT lobby=Lobby my_id=14459454 server=False
+[content-test] NET CLIENT players=[14459454, 1] peers=[1]
+[content-test] NET CLIENT window: Mulligan phase: discard as many cards from your hand as you want, then draw that (cancel = keep)
+[content-test] NET CLIENT in game: step=5 round=1 multiplayer=True master=False my_heroes=[2] hash=4116081980
+[content-test] NET CLIENT hand1=6 hand2=6 deck1_top=01062 deck2_top=01022
+[content-test] NET CLIENT can_i_play hero1=False hero2=True
+[content-test] NET CLIENT end turn for hero 2 (button visible=True)
+[content-test] NET CLIENT step=5 round=1 t=0.6
+[content-test] NET CLIENT round2: step=5 round=1 desync=Null sync_problems=0 hash=4116081980
+[content-test] NET CLIENT leaving (quit)

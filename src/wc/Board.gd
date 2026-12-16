@@ -277,6 +277,20 @@ func _load_last_game():
 	gameData.load_gamedata(json_data)
 
 func offer_to_load_last_game():
+	#UI 5-2: CONTINUE of the main menu (menus/ContinueGame.gd). The board was
+	#set up with the saved team and scenario; the checkpoint replaces it here,
+	#the way _load_last_game did (the round saves of the previous game are
+	#archived first, as for any new game)
+	if gameData.pending_continue:
+		var envelope = gameData.pending_continue
+		gameData.pending_continue = {}
+		gameData.init_save_folder()
+		gameData.continue_loaded = {"game_id": str(envelope.get("game_id", "")),
+				"seq": int(envelope.get("checkpoint", {}).get("seq", 0))}
+		if gameData.load_gamedata(envelope):
+			return true
+		gameData.continue_loaded = {}
+		cfc.LOG("{error} continue: the save could not be loaded, new game", true)
 	#TODO: force return for now because loading games is flaky
 	#we need to resolve https://github.com/frwololo/warnel-chawpiovs/issues/2
 	#before we enable this functionality again	

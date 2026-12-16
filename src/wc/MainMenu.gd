@@ -7,6 +7,7 @@ extends Panel
 const menu_switch_time = 0.35
 
 const ContinueGame = preload("res://src/wc/menus/ContinueGame.gd")
+const ContinueNotice = preload("res://src/wc/save/ContinueNotice.gd")
 const UI44 = preload("res://src/wc/ui/UI44.gd")
 
 onready var v_buttons := $Main/CenterContainer/VBox/VButtons
@@ -231,6 +232,11 @@ func display_folder_info():
 	if "music.zip" in stats["file_name"] and stats["downloaded_percent"] < 100:	
 		set_info_text("Downloading Music/Sfx")
 		return		
+	#a continue save that can't be used: said here (before the user folder)
+	if _continue_problem:
+		v_folder_label.add_color_override("default_color", Color(1.0, 0.55, 0.45))
+		v_folder_label.text = _continue_problem
+		return
 	#the user folder: developers only (also in Settings > Advanced Settings)
 	if cfc.game_settings.get("hide_folder_label", false) or !_dev_available():
 		v_folder_label.text = " "
@@ -296,7 +302,7 @@ func download_database():
 func _button_allowed(button_name: String) -> bool:
 	match button_name:
 		"Continue":
-			#no reliable autosave yet: never offered (menus/ContinueGame.gd)
+			#a battle in progress (single player, menus/ContinueGame.gd)
 			return ContinueGame.has_continue()
 		"Multiplayer":
 			return !cfc.get_internal_setting("disable_multiplayer")
@@ -336,6 +342,7 @@ func _all_downloads_completed():
 	_show_buttons()
 	_layout_ui44_buttons()
 	display_folder_info()
+	_show_continue_problem()
 
 	#text logo until the final logo (the old title pictures are kept, unused)
 	main_title.text = CFConst.DISPLAY_NAME.to_upper()
@@ -530,7 +537,7 @@ func _one_download_completed():
 func on_button_pressed(_button_name : String) -> void:
 	match _button_name:
 		"Continue":
-			var _started = ContinueGame.start()
+			_on_continue_pressed()
 		"SinglePlayer":
 			#NEW GAME: the single player team selection (heroes, decks, villain)
 			# warning-ignore:return_value_discarded
@@ -555,6 +562,50 @@ func on_button_pressed(_button_name : String) -> void:
 				if _loading_error:
 					cfc.clear_cards_cache()				
 				exit()
+
+# ---------------------------------------------------------------- UI 5-2
+# CONTINUE: the battle in progress at once (no list). The backup of the same
+# battle (its last save unreadable): a short notice first. A save that can't
+# be continued: the button is hidden, the reason is in the footer
+func _on_continue_pressed():
+	var found = ContinueGame.get_status()
+	match found["status"]:
+		"ok":
+			_start_continue(found)
+		"recovered_backup":
+			_continue_found = found
+			ContinueNotice.show_notice(self, "CONTINUE_TITLE", "CONTINUE_RECOVERED_TEXT", "CONTINUE_TITLE",
+					self, "_start_continue_found", $Main)
+		_:
+			ContinueNotice.show_notice(self, "CONTINUE_ERROR_TITLE", ContinueNotice.status_text(found["status"]),
+					"", null, "", $Main)
+			_show_buttons()
+			_layout_ui44_buttons()
+
+var _continue_found := {}
+func _start_continue_found():
+	_start_continue(_continue_found)
+
+func _start_continue(found: Dictionary):
+	_continue_found = {}
+	get_node("%LoadingPanel").visible = true
+	#(the loading panel is drawn before the scene changes)
+	yield(get_tree(), "idle_frame")
+	yield(get_tree(), "idle_frame")
+	var result = ContinueGame.start(found)
+	if !result["ok"]:
+		get_node("%LoadingPanel").visible = false
+		ContinueNotice.show_notice(self, "CONTINUE_ERROR_TITLE", ContinueNotice.status_text(result["status"]),
+				"", null, "", $Main)
+
+# a continue save that can't be used (unreadable without backup, newer
+# version, missing cards): kept on disk, said in the footer
+var _continue_problem := ""
+func _show_continue_problem():
+	var status = ContinueGame.get_status()["status"]
+	_continue_problem = ContinueNotice.status_text(status) if status in ContinueNotice.STATUS_TEXTS else ""
+	if _continue_problem:
+		display_folder_info()
 
 func show_options(subpage = ""):
 	$OptionsMenu.show_me($Main, subpage)

@@ -1,0 +1,14 @@
+[content-test] NET CLIENT lobby=Lobby my_id=1605947244 server=False
+[content-test] NET CLIENT players=[1605947244, 1] peers=[1]
+[content-test] NET CLIENT window:  (cancel = keep)
+[content-test] NET CLIENT in game: step=5 round=1 multiplayer=True master=False my_heroes=[2] hash=2314371680
+[content-test] NET CLIENT hand1=6 hand2=6 deck1_top=01008 deck2_top=01028
+[content-test] NET CLIENT can_i_play hero1=False hero2=True
+[content-test] NET CLIENT end turn for hero 2 (button visible=True)
+[content-test] NET CLIENT window: Jennifer Walters: Player phase end. Choose cards to discard or cancel to keep yo (cancel)
+[content-test] NET CLIENT step=6 round=1 heroes=[1, 1] t=0.6
+[content-test] NET CLIENT step=7 round=1 heroes=[1, 1] t=1.1
+[content-test] NET CLIENT step=10 round=1 heroes=[1, 1] t=1.7
+[content-test] NET CLIENT step=10 round=1 heroes=[1, 0] t=3.4
+[content-test] NET CLIENT round2: step=10 round=1 desync=Null sync_problems=0 hash=2660166433
+[content-test] NET CLIENT leaving (quit)

@@ -1,0 +1,43 @@
+[content-test] mode r5_save, progression: {load_status:new, migration:migrated {hero_victories:1, heroes:3, scenarios:1, villain_defeats:1}, progress:user://progress.json}
+[content-test] SAVE files after start: Saves=[current_game, previous_game, _restart.json] current_game=[round_0.json] restart=True
+[content-test] SAVE runtime before: {attackers:0, first_player:1, hero_states:[0], immediate_encounters:0, played_phase:0, played_round:0, rng_state:-2045440408714358792, round:1, stack:0, step:5}
+[content-test] SAVE timing: save_gamedata=1576 us, to_file total=16444 us, size=10884 bytes
+[content-test] SAVE top keys: [phase, heroes, board, scenario, round, rng, rng_state, game_observer, progression]
+[content-test] SAVE board keys: [discard_villain, deck_villain, villain, schemes, villain_misc, victory_display, set_aside, removed_from_game, tmp_pile1, tmp_pile2, tmp_pile3, encounters_facedown1, encounters_reveal1, deck1, discard1, enemies1, misc_encounter1, identity1, allies1, upgrade_support1, hand1]
+[content-test] SAVE pile discard_villain: 0 cards
+[content-test] SAVE pile deck_villain: 31 cards
+[content-test] SAVE pile villain: 1 cards
+[content-test] SAVE pile schemes: 1 cards
+[content-test] SAVE pile villain_misc: 0 cards
+[content-test] SAVE pile victory_display: 0 cards
+[content-test] SAVE pile set_aside: 7 cards
+[content-test] SAVE pile removed_from_game: 1 cards
+[content-test] SAVE pile tmp_pile1: 0 cards
+[content-test] SAVE pile tmp_pile2: 0 cards
+[content-test] SAVE pile tmp_pile3: 0 cards
+[content-test] SAVE pile encounters_facedown1: 0 cards
+[content-test] SAVE pile encounters_reveal1: 0 cards
+[content-test] SAVE pile deck1: 34 cards
+[content-test] SAVE pile discard1: 0 cards
+[content-test] SAVE pile enemies1: 0 cards
+[content-test] SAVE pile misc_encounter1: 0 cards
+[content-test] SAVE pile identity1: 1 cards
+[content-test] SAVE pile allies1: 0 cards
+[content-test] SAVE pile upgrade_support1: 0 cards
+[content-test] SAVE pile hand1: 6 cards
+[content-test] SAVE phase=PLAYER_TURN round=1 rng=clZeQ]9=m_ rng_state=-2045440408714358800
+[content-test] SAVE heroes[0]: {"herodeckdata":{"owner":1,"deck_data":{"id":5,"name":"Spider-Man - Justice - Starter Deck","date_creation":"2019-08-10T12:48:22+00:00","date_update":"2026-02-11T10:54:48+00:00","description_md":"Suggested starter deck from the core set.","user_id":1,"hero_code":"01001a","hero_name":"Spider-Man","sl
+[content-test] SAVE scenario: {"scheme_id":"01097a","modular_encounters":["bomb_scare"],"expert_mode":false,"scenario_options":{"expert_mode":false,"standard_override":"standard"}}
+[content-test] SAVE game_observer keys: [removal_conditions, extra_script_removal_conditions, cards_with_extra_scripts, function_overrides, _objects]
+[content-test] SAVE progression keys: [version, session]
+[content-test] SAVE sample identity1[0]: {"card":"Peter Parker #01001b","owner_hero_id":1,"guid":"guid_47","tokens":{"_peter_resource":1,"__can_change_form":1}}
+[content-test] SAVE sample villain[0]: {"card":"Rhino - 1 #01094","owner_hero_id":0,"guid":"guid_79"}
+[content-test] SAVE sample schemes[0]: {"card":"The Break-In! - 1B #01097b","owner_hero_id":0,"guid":"guid_82"}
+[content-test] SAVE sample hand1[0]: {"card":"Helicarrier #01092","owner_hero_id":1,"guid":"guid_39"}
+[content-test] SAVE sample deck1[0]: {"card":"Strength #01090","owner_hero_id":1,"guid":"guid_37"}
+[content-test] SAVE runtime after load: {attackers:0, first_player:1, hero_states:[0], immediate_encounters:0, played_phase:0, played_round:0, rng_state:-2045440408714358784, round:1, stack:0, step:5}
+[content-test] SAVE roundtrip diffs: 0
+[content-test] SAVE roundtrip hash equal: False
+[content-test] SAVE deck1 order kept: True (34 cards)
+[content-test] SAVE runtime 3s later: {attackers:0, first_player:1, hero_states:[0], immediate_encounters:0, played_phase:0, played_round:0, rng_state:-2045440408714358784, round:1, stack:0, step:5} game_started=True
+[content-test] finished: passed 0 failed 0

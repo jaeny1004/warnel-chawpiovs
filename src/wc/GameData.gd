@@ -160,6 +160,26 @@ var menu_command:= {}
 #(cleared by the main menu)
 var deck_editor_return:= {}
 
+# UI 5-1 / 5-2 (docs/ui5/06_SAVE_CONTINUE_IMPLEMENTATION.md): the single player
+# "continue" save. game_session: the id of the battle being played
+# {"game_id", "created_at"}, kept by every save file (build_savedata) so that
+# a load / rollback / continue goes on with the same game; a fresh battle gets
+# a new one in start_game
+const ContinueSnapshot = preload("res://src/wc/save/ContinueSnapshot.gd")
+const ContinueStore = preload("res://src/wc/save/ContinueStore.gd")
+const ContinueAutosave = preload("res://src/wc/save/ContinueAutosave.gd")
+var game_session := {}
+#the session of the save being loaded (set by remote_load_gamedata, used by
+#start_game)
+var _loaded_game_session := {}
+#the continue save to load once the board is ready (ContinueGame.start ->
+#Board.offer_to_load_last_game)
+var pending_continue := {}
+#the continue save that was loaded {"game_id", "seq"} (ContinueAutosave)
+var continue_loaded := {}
+var continue_autosave = null
+var _load_in_progress := false
+
 func stop_game():
 	_game_started = false
 
@@ -184,8 +204,63 @@ func start_game():
 	_game_over = ""
 	#progression: the records of this battle start here
 	cfc.progression.begin_battle()
+	#continue save: the battle's id (kept from the save loaded, else new)
+	var from_continue = _init_game_session()
+	_load_in_progress = false
 
 	remote_load_finalize()
+	if continue_autosave:
+		continue_autosave.on_game_started(from_continue)
+
+# true when the game started from a save whose battle is kept (continue,
+# load, rollback)
+func _init_game_session() -> bool:
+	var loaded = _loaded_game_session
+	_loaded_game_session = {}
+	var kept = false
+	var loaded_id = str(loaded.get("game_id", ""))
+	if !continue_eligible():
+		#multiplayer / tests: no continue save, no game id (their files stay
+		#as before; each peer would otherwise have an id of its own)
+		game_session = {}
+	elif loaded_id and !ContinueStore.new().is_closed(loaded_id):
+		game_session = {"game_id": loaded_id, "created_at": int(loaded.get("created_at", OS.get_unix_time()))}
+		kept = true
+	else:
+		#(not the game RNG: a new id must not change the game's random draws)
+		var crypto = Crypto.new()
+		game_session = {
+			"game_id": "g%d_%s" % [OS.get_unix_time(), crypto.generate_random_bytes(6).hex_encode()],
+			"created_at": OS.get_unix_time(),
+		}
+	if !continue_autosave:
+		continue_autosave = ContinueAutosave.new()
+		continue_autosave.name = "ContinueAutosave"
+		add_child(continue_autosave)
+	return kept
+
+# the continue save is made for this game: single player, a player's game
+# (not the test suite / auto tests / parallel test workers)
+# a battle with a result (victory / defeat) can't be continued: its
+# continue save is closed (ContinueStore.close_game: never offered again,
+# files removed). Nothing for the other games
+func close_continue_game(reason := "finished") -> void:
+	if !continue_eligible():
+		return
+	var game_id = str(game_session.get("game_id", ""))
+	if !game_id:
+		return
+	var ok = ContinueStore.new().close_game(game_id, reason)
+	cfc.LOG("{continue} game " + game_id + " closed (" + reason + ")" + ("" if ok else ", ledger not written"))
+	if continue_autosave:
+		continue_autosave.on_game_closed()
+
+func continue_eligible() -> bool:
+	if is_multiplayer_game or testSuite or run_auto_tests:
+		return false
+	if cfc.is_test_worker():
+		return false
+	return true
 
 func is_game_started():
 	return _game_started
@@ -350,6 +425,10 @@ func end_game(result:String):
 	var game_over_screen = _GAME_OVER_SCENE.instance()
 	#progression: the battle is added to the progress (once), unlocks given
 	var outcome = cfc.progression.finish_battle(_game_over)
+	#(again here: victory / defeat already closed it, this one is for any
+	#other way a game ends with a result)
+	if _game_over in ["victory", "defeat"]:
+		close_continue_game("finished")
 	match _game_over:
 		"victory":
 			game_over_screen.victory(outcome)
@@ -2823,6 +2902,8 @@ func defeat():
 		return
 	
 	_game_over = "defeat"
+	#the continue save of this battle is closed at once (UI 5-2)
+	close_continue_game("finished")
 	#(UI 4-4: context keys of their own; "Defeat" alone is the key of a
 	#villain defeat line elsewhere)
 	var announce_settings = {
@@ -2842,6 +2923,7 @@ func victory():
 		return
 	
 	_game_over = "victory"
+	close_continue_game("finished")
 	var announce_settings = {
 		"top_text": _translated_or("ANNOUNCE_VICTORY_TOP", "Victory"),
 		"bottom_text": " " + _translated_or("ANNOUNCE_VICTORY_BOTTOM", "Victory"),
@@ -3426,6 +3508,10 @@ func cleanup_post_game():
 	_villain_current_hero_target = 1
 	_first_player_hero_id = 1
 	_active_main_scheme = null
+	#continue save: the battle ends here (a load sets the one of its file)
+	game_session = {}
+	_loaded_game_session = {}
+	_load_in_progress = false
 	
 	theAnnouncer.reset()
 
@@ -3482,8 +3568,14 @@ func save_gamedata() -> Dictionary:
 	#other stuff
 	json_data["round"] = current_round
 	json_data["rng"] = cfc.game_rng_seed
-	json_data["rng_state"] = cfc.game_rng.state
-	
+	#UI 5-1: an exact decimal text (a JSON number is read as a double and
+	#loses the last digits of the 64 bit state). Read back by
+	#ContinueSnapshot.rng_state_from_json, which also takes the numbers of
+	#older saves
+	json_data["rng_state"] = ContinueSnapshot.rng_state_to_json(cfc.game_rng.state)
+	#the hero with the first player token (was reset to 1 by a load)
+	json_data["first_player"] = _first_player_hero_id
+
 	json_data["game_observer"] = theGameObserver.export_to_json()
 	
 	#encounters state
@@ -3498,7 +3590,9 @@ func save_gamedata() -> Dictionary:
 
 	return json_data
 
-func save_gamedata_to_file(path):
+#the content of a save file (manual save, round save, restart, continue
+#checkpoint): save_gamedata() and what is kept per machine
+func build_savedata() -> Dictionary:
 	var savedata = save_gamedata()
 	#the battle's progression records at this point (a load / rollback comes
 	#back to them: nothing counted twice). Not in save_gamedata(): the
@@ -3506,17 +3600,39 @@ func save_gamedata_to_file(path):
 	var progression_state = cfc.progression.save_state()
 	if progression_state and savedata:
 		savedata["progression"] = progression_state
+	#the battle's id (continue save, UI 5-2): a load of this file goes on
+	#with the same game. Not in save_gamedata() either
+	if game_session.get("game_id", "") and savedata:
+		savedata["game_session"] = game_session.duplicate()
+	return savedata
+
+func save_gamedata_to_file(path) -> bool:
+	var savedata = build_savedata()
 	var json = JSON.print(savedata, "\t")
 	var file = File.new()
-	file.open(path, File.WRITE)
+	if file.open(path, File.WRITE) != OK:
+		return false
 	file.store_string(json)
 	file.close()
+	return true
 
-#loads current game data from a json structure (rpc call to all clients)
-func load_gamedata(json_data:Dictionary):
+#loads current game data from a json structure (rpc call to all clients).
+#Takes a plain save or a continue save (its envelope is removed here: the
+#game reads the same data). False (nothing done) when the data can't be a
+#game: an empty / broken file used to stop the game with a script error
+func load_gamedata(json_data:Dictionary) -> bool:
+	if json_data.get("format", "") == ContinueSnapshot.FORMAT:
+		json_data = json_data.get("state", {})
+		if typeof(json_data) != TYPE_DICTIONARY:
+			json_data = {}
+	var heroes = json_data.get("heroes", null)
+	if typeof(heroes) != TYPE_ARRAY or heroes.empty():
+		cfc.LOG("{error} load_gamedata: not a save game (no heroes), nothing loaded", true)
+		return false
 	json_data = WCUtils.replace_real_to_int(json_data)
 	gamesave_load_status = {}
 	cfc._rpc(self,"remote_load_gamedata",json_data)
+	return true
 
 remotesync func remote_load_game_data_finished(result:int):
 	var caller_id = cfc.get_rpc_sender_id()
@@ -3537,7 +3653,11 @@ remotesync func remote_load_gamedata(json_data:Dictionary):
 	_remote_load_requester  = caller_id
 	#TODO sanity check of the save file
 	cleanup_post_game()
-	
+	_load_in_progress = true
+	#the battle of this save (start_game keeps it)
+	var saved_session = json_data.get("game_session", {})
+	_loaded_game_session = saved_session.duplicate() if typeof(saved_session) == TYPE_DICTIONARY else {}
+
 	current_round = json_data.get("round", 1)
 
 	var hero_data:Array = json_data["heroes"]
@@ -3560,7 +3680,13 @@ remotesync func remote_load_gamedata(json_data:Dictionary):
 		hero_deck_data.loadstate_from_json(saved_item)
 		_team[i] = hero_deck_data
 	set_team_data(_team)
-	
+	#the first player token (saves without it: hero 1, as before). Before
+	#phaseContainer.reset below: the hero buttons show it when created
+	var first_player = int(json_data.get("first_player", 1))
+	if first_player < 1 or first_player > get_team_size():
+		first_player = 1
+	_first_player_hero_id = first_player
+
 	#Manapools
 #	for i in range(hero_data.size()):
 #		var saved_item:Dictionary = hero_data[i]
@@ -3592,8 +3718,12 @@ remotesync func remote_load_gamedata(json_data:Dictionary):
 
 	var rng = json_data.get("rng", "")
 	if rng:
-		var rng_state = int(json_data.get("rng_state", 0))
-		cfc.set_seed(rng, rng_state)
+		#a decimal text (exact), or the number of an older save (its last
+		#digits may already be lost: that state can't be the original one)
+		var rng_state = ContinueSnapshot.rng_state_from_json(json_data.get("rng_state", null))
+		if !rng_state["ok"]:
+			cfc.LOG("{error} load: invalid rng_state " + str(json_data.get("rng_state", null)) + ", seed only", true)
+		cfc.set_seed(rng, rng_state["value"])
 	
 	
 	cfc.set_game_paused(previous_pause_state)
