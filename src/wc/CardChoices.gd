@@ -105,14 +105,18 @@ func add_item(text):
 		}
 	)
 
+#UI 4-4-1: centered again when the panel's size changes after the first
+#frame (its content still being laid out), not only once
+var _centered_for = Vector2()
 func popup_centered():
-	if has_been_centered:
-		return	
 		
 	if !$Panel.rect_size:
 		return
 
 	var size = $Panel.rect_size * self.rect_scale
+	if has_been_centered and size == _centered_for:
+		return
+	_centered_for = size
 	var view_size =  get_viewport().size/cfc.screen_scale
 	self.rect_position = view_size/2	- size/2
 	has_been_centered = true

@@ -14,6 +14,7 @@ var available = true
 #UI 4-2-3: locked heroes are listed too (docs/MENU_SYSTEM.md)
 const Catalog = preload("res://src/wc/content/ContentCatalog.gd")
 const LockBadge = preload("res://src/wc/content/LockBadge.gd")
+const _TeamUI44 = preload("res://src/wc/ui/TeamUI44.gd")
 var locked = false
 var developer_temporary = false
 var badge = null
@@ -70,8 +71,13 @@ func _ready():
 			#this uses https://github.com/cashew-olddew/Universal-Transition-Shader
 			self.modulate.a = 1
 
-			hero_picture.modulate = CFConst.TRANSITION_HIGHLIGHT_COLORS["default"]
-			info_picture.modulate = CFConst.TRANSITION_HIGHLIGHT_COLORS["default"]
+			var flash = CFConst.TRANSITION_HIGHLIGHT_COLORS["default"]
+			#UI 4-4-2: the x10 tint under the grid wipe showed as pink / white
+			#checkered tiles; on the UI 4-4 screens a soft warm flash instead
+			if lobby and lobby.has_meta("ui44_frame"):
+				flash = Color(1.35, 1.25, 1.05)
+			hero_picture.modulate = flash
+			info_picture.modulate = flash
 
 			$Tween.interpolate_property(
 					hero_picture,'modulate', hero_picture.modulate,
@@ -190,7 +196,13 @@ func resize():
 	var image_width = grid_width / columns
 	var image_height = grid_height / rows - (CFConst.TEAM_SELECTION_GUI["HEROES_LARGE_GRID_NAME_HEIGHT"])
 	var image_size = min(image_width, image_height)
-	
+	#UI 4-4-1: large portraits in fixed columns, the grid scrolls
+	#(TeamUI44): the tile size is given by the lobby, the name below it in
+	#up to two lines, never cut
+	if lobby and lobby.has_meta("ui44_hero_tile"):
+		image_size = lobby.get_meta("ui44_hero_tile")
+		_TeamUI44.style_tile_name(hero_name_label, image_size)
+
 	hero_picture.rect_min_size = Vector2(image_size, image_size)
 
 	

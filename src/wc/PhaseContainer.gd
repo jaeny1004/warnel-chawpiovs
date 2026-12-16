@@ -6,6 +6,7 @@ extends Node2D
 
 var phaseLabel
 var heroesStatus = []
+const UI44_PORTRAIT_GAP := 8
 var heroPhaseScene = preload("res://src/wc/board/HeroPhase.tscn")
 onready var container = $MarginContainer/VBoxContainer
 var positioned = false
@@ -201,6 +202,9 @@ func reset(reset_phase:= true):
 		container.add_child(heroButton)
 		heroesStatus.append(heroButton)
 			
+	#UI 4-4-3: a small gap between the portraits, so that their gold / blue
+	#frames (HeroPhase) don't touch
+	container.add_constant_override("separation", UI44_PORTRAIT_GAP)
 	#Create label
 	phaseLabel = Label.new()
 	container.add_child(phaseLabel)

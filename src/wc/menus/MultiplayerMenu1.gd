@@ -2,6 +2,7 @@
 # warning-ignore-all:RETURN_VALUE_DISCARDED
 
 extends Panel
+const MenusUI44 = preload("res://src/wc/ui/MenusUI44.gd")
 
 # The time it takes to switch from one menu tab to another
 const menu_switch_time = 0.35
@@ -30,6 +31,8 @@ func _ready() -> void:
 		get_node("%JoinTests").visible = false
 
 	resize()
+	#UI 4-4 look (src/wc/ui/MenusUI44.gd)
+	MenusUI44.multiplayer_menu(self)
 
 
 func on_button_pressed(_button_name : String) -> void:

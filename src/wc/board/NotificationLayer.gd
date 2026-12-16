@@ -26,6 +26,7 @@ const FADE_TIME := 0.2
 const HINT_WIDTH := 360.0
 
 const _COMIC = preload("res://src/wc/ComicTheme.gd")
+const UI44 = preload("res://src/wc/ui/UI44.gd")
 const COLOR_BG := Color("1b2238")
 const COLOR_BORDER := Color("ffd23f")
 const COLOR_TITLE := Color("ffd23f")
@@ -97,9 +98,11 @@ func _ready():
 
 	_log_button = Button.new()
 	_log_button.name = "LogButton"
-	_log_button.text = "LOG" #HUD labels: English in every language
+	#UI 4-4: the HUD in the menu style and translated (round, phase, log,
+	#auto, settings, end turn); the printed card abbreviations stay
+	_log_button.text = UI44.t("UI44_HUD_LOG", "LOG")
 	_log_button.focus_mode = Control.FOCUS_NONE
-	_log_button.add_font_override("font", cfc.get_font("res://fonts/Bangers-Regular.ttf", 20))
+	UI44.style_button(_log_button, "normal", 22, 44)
 	_log_button.connect("pressed", self, "toggle_log")
 	#[Round | Phase] [LOG] [AUTO]: one row (a container), right next to the
 	#board's options button: each one as wide as its content, never over
@@ -110,29 +113,39 @@ func _ready():
 	_hud_row.add_constant_override("separation", HUD_GAP)
 	_hud_row.alignment = BoxContainer.ALIGN_END
 	_root.add_child(_hud_row)
-	_log_button.rect_min_size = Vector2(70, 34)
+	_log_button.rect_min_size = Vector2(96, 44)
 	_hud_row.add_child(_log_button)
 
 	_auto_button = Button.new()
 	_auto_button.name = "AutoButton"
 	_auto_button.focus_mode = Control.FOCUS_NONE
-	_auto_button.add_font_override("font", cfc.get_font("res://fonts/Bangers-Regular.ttf", 20))
 	_auto_button.connect("pressed", self, "toggle_auto")
-	_auto_button.rect_min_size = Vector2(118, 34)
+	_auto_button.rect_min_size = Vector2(130, 44)
 	_hud_row.add_child(_auto_button)
 	_update_auto_button()
+	#[Settings]: the board's options menu (the same as its gear button,
+	#which is hidden: this button takes its place)
+	_settings_button = Button.new()
+	_settings_button.name = "SettingsButton"
+	_settings_button.focus_mode = Control.FOCUS_NONE
+	_settings_button.text = UI44.t("UI44_HUD_SETTINGS", "Settings")
+	_settings_button.rect_min_size = Vector2(96, 44)
+	UI44.style_button(_settings_button, "normal", 22, 44)
+	_settings_button.connect("pressed", self, "_on_settings_pressed")
+	_hud_row.add_child(_settings_button)
+	_hide_board_gear()
 
 	_phase_label = Label.new()
 	_phase_label.name = "PhaseLabel"
 	_phase_label.align = Label.ALIGN_CENTER
 	_phase_label.valign = Label.VALIGN_CENTER
 	_phase_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_phase_label.add_font_override("font", cfc.get_font("res://fonts/Bangers-Regular.ttf", 24))
-	_phase_label.add_color_override("font_color", Color("ffd23f"))
-	_phase_label.add_color_override("font_color_shadow", Color(0, 0, 0, 0.8))
-	_phase_label.add_constant_override("shadow_offset_x", 2)
-	_phase_label.add_constant_override("shadow_offset_y", 2)
-	_phase_label.add_stylebox_override("normal", _COMIC.caption_box(_COMIC.GOLD, Vector2(12, 0)))
+	_phase_label.add_font_override("font", UI44.title_font(24))
+	_phase_label.add_color_override("font_color", UI44.IVORY)
+	var phase_box = UI44.flat(Color(0.035, 0.05, 0.11, 0.88), Color(0, 0, 0, 0), 0, Vector2(18, 0))
+	phase_box.border_width_bottom = 2
+	phase_box.border_color = UI44.GOLD
+	_phase_label.add_stylebox_override("normal", phase_box)
 	_hud_row.add_child(_phase_label)
 	_hud_row.move_child(_phase_label, 0)
 
@@ -141,7 +154,7 @@ func _ready():
 	_turn_button.focus_mode = Control.FOCUS_NONE
 	_turn_button.visible = false
 	_turn_button.clip_text = true
-	_turn_button.add_font_override("font", cfc.get_font("res://fonts/Bangers-Regular.ttf", 26))
+	UI44.style_button(_turn_button, "primary", 30, 64)
 	_turn_button.connect("pressed", self, "_on_turn_button_pressed")
 	_root.add_child(_turn_button)
 
@@ -176,7 +189,7 @@ func _layout():
 	_place_hud_row()
 	#phase button: left of the hero portraits (bottom right, 104 px wide
 	#each, see PhaseContainer), right of the hand
-	_turn_button.rect_size = Vector2(200, 58)
+	_turn_button.rect_size = Vector2(200, 64)
 	_turn_button.rect_position = Vector2(size.x * 0.925 - 200 - 16, size.y * 0.835)
 	var log_width = min(LOG_WIDTH, size.x * 0.4)
 	_log_panel.rect_position = Vector2(size.x - log_width - 12, size.y * 0.07)
@@ -256,7 +269,8 @@ func _place_hud_row() -> void:
 	if !_hud_row:
 		return
 	var size = get_viewport().get_visible_rect().size
-	var options_left = size.x * 0.952
+	#(UI 4-4: the gear is replaced by [Settings], the row ends at the right)
+	var options_left = size.x - 12 if _gear_hidden else size.x * 0.952
 	var row_size = _hud_row.get_combined_minimum_size()
 	_hud_row.rect_size = row_size
 	_hud_row.rect_position = Vector2(options_left - 12 - row_size.x, size.y * 0.012)
@@ -269,14 +283,14 @@ func _update_phase_label() -> void:
 	var step = phase_container.current_step
 	var step_string = phase_container.StepStrings[step] if step < phase_container.StepStrings.size() else ""
 	var phase = phase_name(step_string)
-	var text = "ROUND %d" % gameData.current_round
+	var text = UI44.t("UI44_HUD_ROUND", "ROUND %d") % gameData.current_round
 	if phase:
-		text += "  |  " + phase.to_upper()
+		text += "  /  " + UI44.t(PHASE_KEYS.get(phase, ""), phase.to_upper())
 	if text != _shown_phase:
 		_shown_phase = text
 		_phase_label.text = text
 		#(the row places it: as wide as its text, left of [LOG])
-		_phase_label.rect_min_size = Vector2(0, 34)
+		_phase_label.rect_min_size = Vector2(0, 44)
 
 #the hero phase button of the local player's current hero, or null
 func _local_hero_phase():
@@ -299,6 +313,20 @@ const HUD_BUTTON_TEXTS := {
 	"Waiting": "WAITING",
 	"Waiting for the other players": "WAITING FOR PLAYERS",
 }
+#UI 4-4: the HUD texts are translated (the English above as the fallback)
+const HUD_BUTTON_KEYS := {
+	"End Turn": "UI44_HUD_END_TURN",
+	"Pass": "UI44_HUD_PASS",
+	"Waiting": "UI44_HUD_WAITING",
+	"Waiting for the other players": "UI44_HUD_WAITING_PLAYERS",
+}
+const PHASE_KEYS := {
+	"Mulligan": "UI44_PHASE_MULLIGAN",
+	"Setup": "UI44_PHASE_SETUP",
+	"End of Round": "UI44_PHASE_ROUND_END",
+	"Player Phase": "UI44_PHASE_PLAYER",
+	"Villain Phase": "UI44_PHASE_VILLAIN",
+}
 
 #states shown by the button: [text key, enabled, style]
 func _turn_button_target() -> Array:
@@ -312,8 +340,25 @@ func _turn_button_target() -> Array:
 	if step != CFConst.PHASE_STEP.PLAYER_TURN:
 		return []
 	var can_end = hero_phase.current_state != HeroPhase.State.FINISHED \
-			and !hero_phase.can_hero_pass() and hero_phase.can_hero_phase_action()
+			and !hero_phase.can_hero_pass() and _can_act_shown(hero_phase)
 	return ["End Turn", can_end, "end"]
+
+#UI 4-4-1: HeroPhase.can_hero_phase_action() without the "cards still
+#moving" part (gameData.auto_gui_activity_ongoing: the hand's hover raise and
+#zoom count as moving cards), so that sweeping the mouse over the hand
+#doesn't switch the button off and on every few frames. A click still goes
+#through can_hero_phase_action() (_on_turn_button_pressed).
+func _can_act_shown(hero_phase) -> bool:
+	if !gameData.theStack.is_player_allowed_to_click():
+		return false
+	if gameData.user_input_ongoing or cfc.get_modal_menu():
+		return false
+	if gameData.is_ongoing_blocking_announce():
+		return false
+	if hero_phase.current_state == HeroPhase.State.FINISHED \
+			and gameData.phaseContainer.current_step != CFConst.PHASE_STEP.PLAYER_TURN:
+		return false
+	return true
 
 #left of the leftmost hero portrait (several in multiplayer), level with it
 func _place_turn_button() -> void:
@@ -345,24 +390,49 @@ func _update_turn_button() -> void:
 		_turn_button.visible = false
 		return
 	_turn_button.visible = true
-	_turn_button.text = HUD_BUTTON_TEXTS.get(target[0], target[0].to_upper())
+	_turn_button.text = UI44.t(HUD_BUTTON_KEYS.get(target[0], ""), HUD_BUTTON_TEXTS.get(target[0], target[0].to_upper()))
 	#fixed size (a longer text doesn't widen it)
-	_turn_button.rect_size = Vector2(200, 58)
+	_turn_button.rect_size = Vector2(200, 64)
 	_turn_button.disabled = !target[1]
-	#END TURN: red, PASS: gold, not usable now: grey (comic button)
-	var colors = {
-		"end": [_COMIC.RED, Color("ffffff")],
-		"pass": [_COMIC.GOLD, _COMIC.INK],
-	}.get(target[2], [_COMIC.RED, Color("ffffff")])
-	_COMIC.action_button(_turn_button, colors[0], colors[1], target[1])
+	#UI 4-4: the gold (primary) skin; not usable now: the disabled skin
+	UI44.style_button(_turn_button, "primary", 30, 64)
 
 #same as a click on the portrait: HeroPhase checks again that this player
 #may act, and sends the change to the other players as before
 func _on_turn_button_pressed() -> void:
 	var hero_phase = _local_hero_phase()
-	if hero_phase:
-		hero_phase.heroPhase_action()
+	if hero_phase and !hero_phase.heroPhase_action():
+		#cards still settling (hover raise...): the same click a moment later
+		#(through the same checks), instead of a click that does nothing
+		_turn_press_until = OS.get_ticks_msec() + 1000
+		#(UI 4-4-2: only for this same step / hero state: never carried
+		#over to the next phase or the next turn)
+		_turn_press_key = _turn_press_state(hero_phase)
 	_turn_button_state = ""
+
+var _turn_press_until := 0
+var _turn_press_key := ""
+func _turn_press_state(hero_phase) -> String:
+	var phases = gameData.phaseContainer
+	var step = phases.current_step if is_instance_valid(phases) else -1
+	return "%s/%s/%s" % [step, hero_phase.current_state, gameData.current_round]
+func _retry_turn_press() -> void:
+	if !_turn_press_until:
+		return
+	if OS.get_ticks_msec() > _turn_press_until:
+		_turn_press_until = 0
+		return
+	var target = _turn_button_target()
+	if !target or !target[1]:
+		_turn_press_until = 0
+		return
+	var hero_phase = _local_hero_phase()
+	if !hero_phase or _turn_press_state(hero_phase) != _turn_press_key:
+		_turn_press_until = 0
+		return
+	if hero_phase.heroPhase_action():
+		_turn_press_until = 0
+		_turn_button_state = ""
 
 #this client's notification style, switched from the board: saved at once
 #(cfc.set_setting, settings.json), never sent to the other players. The
@@ -378,14 +448,29 @@ func _update_auto_button() -> void:
 		return
 	_shown_style = style
 	var on = style == "auto"
-	_auto_button.text = "AUTO ON" if on else "AUTO OFF"
+	_auto_button.text = UI44.t("UI44_HUD_AUTO_ON", "AUTO ON") if on else UI44.t("UI44_HUD_AUTO_OFF", "AUTO OFF")
 	_auto_button.hint_tooltip = tr("Automatic (toasts, no OK)") if on else tr("Detailed (popups with OK)")
-	var box = _COMIC.toggle_box(on)
-	var text_color = _COMIC.INK if on else _COMIC.IVORY
-	for state in ["normal", "hover", "pressed", "focus"]:
-		_auto_button.add_stylebox_override(state, box)
-	for color_name in ["font_color", "font_color_hover", "font_color_pressed"]:
-		_auto_button.add_color_override(color_name, text_color)
+	#UI 4-4: ON: the selected (blue) skin, OFF: the normal skin
+	UI44.style_button(_auto_button, "selected" if on else "normal", 22, 44)
+
+var _settings_button: Button
+var _gear_hidden := false
+func _on_settings_pressed() -> void:
+	var board = get_parent()
+	if is_instance_valid(board) and board.has_method("show_options_menu"):
+		board.show_options_menu()
+
+#the board's gear (OptionsButton): kept in its place (its functions, the
+#rollback button under it) but not shown and not clickable
+func _hide_board_gear() -> void:
+	var board = get_parent()
+	if !is_instance_valid(board):
+		return
+	var gear = board.get_node_or_null("%OptionsButton")
+	if gear:
+		gear.self_modulate.a = 0.0
+		gear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_gear_hidden = true
 
 func _process(delta: float) -> void:
 	#same state as the options menu (changed there, or from another place)
@@ -395,6 +480,7 @@ func _process(delta: float) -> void:
 		_update_phase_label()
 		_place_hud_row()
 	if _turn_button:
+		_retry_turn_press()
 		_update_turn_button()
 	#hidden with the board (e.g. while the options menu is shown)
 	var board = get_parent()

@@ -21,6 +21,10 @@ const ASPECT_TO_ICON = {
 		
 }
 
+const _DeckManagementUI44 = preload("res://src/wc/ui/DeckManagementUI44.gd")
+#UI 4-4-1: the tile as its own panel (DeckManagementUI44.style_tile)
+var _ui44_drawer = null
+
 func _ready():
 	resize()
 	# warning-ignore:return_value_discarded
@@ -34,6 +38,9 @@ func _ready():
 
 	if color_tex:
 		deck_picture.texture_normal = color_tex
+	if main_screen and main_screen.has_meta("ui44_frame") and !_ui44_drawer:
+		_DeckManagementUI44.style_tile(self)
+		resize()
 	
 		
 func get_texture():
@@ -72,6 +79,8 @@ func resize():
 		pass
 	var columns = get_parent().columns
 	var image_size = grid_width / columns
+	if _ui44_drawer:
+		image_size = _DeckManagementUI44.TILE_W
 	
 	deck_picture.rect_min_size = Vector2(image_size, image_size / 2)
 
@@ -208,6 +217,9 @@ func gain_focus():
 #		show_highlights()
 
 func show_highlights():
+	if _ui44_drawer:
+		_DeckManagementUI44.set_tile_selected(self, true)
+		return
 	$Panel/VerticalHighlights.visible = true
 	$Panel/VerticalHighlights.modulate = Color(0.7, 0.7, 1.5) * 1.8
 	$Panel/HorizontalHighlights.visible = true
@@ -222,6 +234,9 @@ func lose_focus():
 #	hide_highlights()
 
 func hide_highlights():
+	if _ui44_drawer:
+		_DeckManagementUI44.set_tile_selected(self, false)
+		return
 #	$Panel/VerticalHighlights.visible = false
 #	$Panel/HorizontalHighlights.visible = false
 	$Panel/VerticalHighlights.modulate.a = 0

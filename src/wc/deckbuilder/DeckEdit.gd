@@ -23,7 +23,8 @@ var current_page = 0
 var CARDS_PER_PAGE = 0
  
 const DECK_CARD_SCALE = 1.12
-const COLLECTION_CARD_SCALE = 0.65
+var COLLECTION_CARD_SCALE = 0.65
+var COLLECTION_ROWS = 2
 const WAIT_BEFORE_PREVIEW = 0.7
 const PREVIEW_CARD_SIZE = Vector2(450, 630)
 const DECK_CARD_SPACING = 40
@@ -69,6 +70,7 @@ const Catalog = preload("res://src/wc/content/ContentCatalog.gd")
 const Rules = preload("res://src/wc/content/DeckRules.gd")
 const ContentUI = preload("res://src/wc/content/ContentUI.gd")
 const Details = preload("res://src/wc/content/ContentDetails.gd")
+const DeckEditUI44 = preload("res://src/wc/ui/DeckEditUI44.gd")
 const OWNED_FILTERS := ["CONTENT_ALL_CARDS", "CONTENT_OWNED", "CONTENT_NOT_OWNED"]
 var owned_filter: OptionButton = null
 var pack_filter: OptionButton = null
@@ -108,7 +110,9 @@ func _ready():
 	
 	
 
-	CARDS_PER_PAGE = collection_grid.columns * 2
+	#UI 4-4 look (src/wc/ui/DeckEditUI44.gd): 6 x 3 cards on the left
+	DeckEditUI44.apply(self)
+	CARDS_PER_PAGE = collection_grid.columns * COLLECTION_ROWS
 	#load data
 
 
@@ -210,6 +214,7 @@ func display_collection_card(card_id, position_id, direction):
 	card._control.connect("mouse_entered", card, "gain_focus")
 	card._control.connect("mouse_exited", card, "lose_focus")
 	card.monitoring = true	
+	card.remove_meta("ui44_leaving") if card.has_meta("ui44_leaving") else null
 	_update_in_deck_badge(card)
 
 func hide_collection_card(card, direction):
@@ -229,6 +234,12 @@ func hide_collection_card(card, direction):
 		dest_x = start_x + view_size.x
 	card.position = Vector2(start_x, start_y)
 	card.set_target_position(Vector2(dest_x, dest_y))			
+	#UI 4-4-3: a card leaving the page (kept in the grid until recycled,
+	#off the screen) shows no "x2" badge: its bottom edge reaches into view
+	card.set_meta("ui44_leaving", true)
+	var badge = card.get_node_or_null("InDeckBadge")
+	if badge:
+		badge.visible = false
 
 func recycle_collection_card(card):
 	if !card in collection_grid.get_children():
@@ -406,6 +417,7 @@ func reorganize_deck():
 	var avg_cmc:float = stepify(float(total_cost) / float(total_cards_counted_for_cost), 0.1)
 	stats_label.text += " - AVG Cost: " + str(avg_cmc)
 	_update_rules_status()
+	DeckEditUI44.refresh(self)
 func resize():
 	var stretch_mode = cfc.get_screen_stretch_mode()
 
@@ -423,6 +435,7 @@ func resize():
 		pass
 	else:	
 		pass
+	DeckEditUI44.after_resize(self)
 
 func show_preview(card):
 	if cfc.get_setting("disable_card_images"):
@@ -870,8 +883,8 @@ func _on_DoneButton_pressed():
 
 	var save_dialog:ConfirmationDialog = ConfirmationDialog.new()
 	save_dialog.window_title = "Deck might be invalid. Save anyway?"
-	save_dialog.get_ok().text = "Save anyway"
-	save_dialog.set_text("Your Deck has the following issues:\n" + deck_error_msg)
+	save_dialog.get_ok().text = tr("Save anyway")
+	save_dialog.set_text(tr("Your Deck has the following issues:") + "\n" + deck_error_msg)
 	save_dialog.connect("modal_closed", self, "_decline_save")
 	save_dialog.get_close_button().connect("pressed", self, "_decline_save")
 	save_dialog.get_cancel().connect("pressed", self, "_decline_save")
@@ -1017,6 +1030,7 @@ func _add_content_tools():
 	deck_info_button.rect_min_size.x = 220
 	deck_info_button.connect("pressed", self, "show_deck_info")
 	middle.add_child(deck_info_button)
+	DeckEditUI44.place_tools(self)
 	_update_rules_status()
 
 func _on_content_filter_selected(_index):
@@ -1031,6 +1045,8 @@ func _update_rules_status():
 	if !deck_data or !deck_info_button:
 		return
 	last_validation = Rules.validate(deck_data)
+	if !deck_info_button.has_meta("ui44_plain_font_color"):
+		deck_info_button.set_meta("ui44_plain_font_color", deck_info_button.get_color("font_color"))
 	var problems = last_validation["data_errors"].size() + last_validation["errors"].size()
 	if problems:
 		deck_info_button.text = tr("Deck info") + " (" + tr("%d problem(s)") % problems + ")"
@@ -1039,8 +1055,9 @@ func _update_rules_status():
 		deck_info_button.text = tr("Deck info") + " (" + tr("%d warning(s)") % last_validation["warnings"].size() + ")"
 		deck_info_button.add_color_override("font_color", ContentUI.COLOR_WARN)
 	else:
-		deck_info_button.text = tr("Deck info") + " (" + tr("CONTENT_OK") + ")"
-		deck_info_button.add_color_override("font_color", ContentUI.COLOR_OK)
+		#UI 4-4-3: a deck without problems: no "(OK)", the button's own colour
+		deck_info_button.text = tr("Deck info")
+		deck_info_button.add_color_override("font_color", deck_info_button.get_meta("ui44_plain_font_color"))
 	for card in collection_grid.get_children():
 		_update_in_deck_badge(card)
 
@@ -1059,23 +1076,56 @@ func _update_in_deck_badge(card):
 		return
 	var n = int(deck_data.get("slots", {}).get(card.canonical_id, 0)) if deck_data else 0
 	var badge = card.get_node_or_null("InDeckBadge")
-	if !n:
+	if !n or card.has_meta("ui44_leaving"):
 		if badge:
 			badge.visible = false
 		return
 	if !badge:
+		#UI 4-4-3: a short "x2" gold badge, in the card's bottom-right
+		#corner (over the footer line, away from the art and the name)
 		badge = Label.new()
 		badge.name = "InDeckBadge"
-		badge.add_font_override("font", cfc.get_font(ContentUI.BODY_FONT, 24))
+		badge.add_font_override("font", cfc.get_font("res://fonts/korean/NanumSquareB.ttf", 26))
 		badge.add_color_override("font_color", Color("141b2a"))
 		var style = StyleBoxFlat.new()
 		style.bg_color = Color("ffd54d")
 		style.set_corner_radius_all(6)
-		style.content_margin_left = 10
-		style.content_margin_right = 10
+		style.border_color = Color("141b2a")
+		style.set_border_width_all(2)
+		style.content_margin_left = 7
+		style.content_margin_right = 7
 		badge.add_stylebox_override("normal", style)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.rect_position = Vector2(8, CFConst.CARD_SIZE.y - 44)
 		card.add_child(badge)
-	badge.text = tr("In deck: %d") % n
+	badge.text = "x%d" % n
+	badge.rect_size = Vector2()
+	var badge_size = badge.get_minimum_size()
+	badge.rect_position = Vector2(CFConst.CARD_SIZE.x - badge_size.x - 4, CFConst.CARD_SIZE.y - badge_size.y - 4)
 	badge.visible = true
+
+
+# UI 4-4: the deck panel on the right (src/wc/ui/DeckEditUI44.gd)
+func ui44_type_toggled(pressed: bool, type: String):
+	var open = get_meta("ui44_open_types") if has_meta("ui44_open_types") else {}
+	open[type] = pressed
+	set_meta("ui44_open_types", open)
+	call_deferred("_ui44_refresh")
+
+func _ui44_refresh():
+	DeckEditUI44.refresh(self)
+
+#- / + of a card of the deck: the same as the quantity editor of the deck's
+#card (the rules check of can_add_card, card_quantity_changed)
+func ui44_change_quantity(card_id: String, delta: int):
+	var card = DeckEditUI44.find_deck_card(self, card_id)
+	if !card:
+		return
+	var quantity = int(deck_data["slots"].get(card_id, 0))
+	if delta > 0 and !can_add_card(card):
+		return
+	if quantity + delta < 0:
+		return
+	card.set_quantity(quantity + delta)
+
+func ui44_zoom_card(card_id: String):
+	ContentUI.zoom(self, card_id)

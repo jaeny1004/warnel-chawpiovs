@@ -24,6 +24,7 @@
 # Developer tool: English only, not translated.
 #
 extends Control
+const MenusUI44 = preload("res://src/wc/ui/MenusUI44.gd")
 
 signal run_tests_requested(filters)
 signal allow_all_changed
@@ -51,6 +52,8 @@ func _ready():
 	tabs = get_node("%Tabs")
 	tabs.add_font_override("font", cfc.get_font(ContentUI.BODY_FONT, 22))
 	get_node("%Close").connect("pressed", self, "close_me")
+	#UI 4-4 look (src/wc/ui/MenusUI44.gd)
+	MenusUI44.developer(self)
 	set_process(false)
 
 func is_available() -> bool:
@@ -398,7 +401,12 @@ func _ask_dangerous(action: Dictionary) -> ConfirmationDialog:
 	d.dialog_autowrap = true
 	d.rect_min_size = Vector2(900, 260)
 	d.get_ok().text = "Delete" if id != "DevClearCache" else "Clear"
-	d.theme = load("res://themes/darktheme/darktheme.theme")
+	#(UI 4-4: the menu theme; the buttons skinned, Delete in red)
+	d.theme = MenusUI44.UI44.menu_theme()
+	MenusUI44.UI44.style_button(d.get_ok(), "danger", 24, 56)
+	MenusUI44.UI44.style_button(d.get_cancel(), "normal", 24, 56)
+	#(a width for the wrapped text: else its height is computed one word a line)
+	d.get_label().rect_min_size.x = 860
 	d.connect("confirmed", self, "_run_dangerous", [action["method"]])
 	add_child(d)
 	_dialogs[id] = d

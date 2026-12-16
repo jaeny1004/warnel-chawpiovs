@@ -2,6 +2,7 @@
 # warning-ignore-all:RETURN_VALUE_DISCARDED
 
 extends Panel
+const MenusUI44 = preload("res://src/wc/ui/MenusUI44.gd")
 
 const ENABLE_HOLE_PUNCHING = false
 
@@ -37,6 +38,8 @@ func _ready() -> void:
 
 	launch_button.disabled = true
 	cfc.default_button_focus(v_buttons)
+	#UI 4-4 look (src/wc/ui/MenusUI44.gd)
+	MenusUI44.lobby(self)
 	resize()
 	
 	for option_button in v_buttons.get_children():
@@ -45,10 +48,9 @@ func _ready() -> void:
 			option_button.connect('mouse_entered', option_button, 'grab_focus')			
 	# warning-ignore:return_value_discarded
 	get_viewport().connect("size_changed", self, '_on_Menu_resized')
-	if cfc.game_settings.get("hide_folder_label", false):
-		v_folder_label.text = " "
-	else:
-		v_folder_label.text = "user folder:" + ProjectSettings.globalize_path("user://")
+	#UI 4-4-2: the user folder path is not shown to players (Settings >
+	#Advanced settings still shows it)
+	v_folder_label.text = " "
 	
 
 	

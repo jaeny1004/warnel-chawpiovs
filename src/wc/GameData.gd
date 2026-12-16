@@ -2809,6 +2809,11 @@ func character_died(card:Card, script = null):
 	var task_event = SimplifiedStackScript.new(character_died_script)
 	theStack.add_script(task_event)
 
+#the translation of a key, else the English text (a language without it)
+static func _translated_or(key: String, english: String) -> String:
+	var text = TranslationServer.translate(key)
+	return english if text == key else text
+
 func defeat():
 	erase_pending_scripts()
 
@@ -2818,8 +2823,11 @@ func defeat():
 		return
 	
 	_game_over = "defeat"
+	#(UI 4-4: context keys of their own; "Defeat" alone is the key of a
+	#villain defeat line elsewhere)
 	var announce_settings = {
-		"text": "Defeat Defeat",
+		"top_text": _translated_or("ANNOUNCE_DEFEAT_TOP", "Defeat"),
+		"bottom_text": " " + _translated_or("ANNOUNCE_DEFEAT_BOTTOM", "Defeat"),
 		"top_color": Color8(25,20,20,255),
 		"bottom_color": Color8(18,18,18,255)
 	}
@@ -2835,7 +2843,8 @@ func victory():
 	
 	_game_over = "victory"
 	var announce_settings = {
-		"text": "Victory Victory",
+		"top_text": _translated_or("ANNOUNCE_VICTORY_TOP", "Victory"),
+		"bottom_text": " " + _translated_or("ANNOUNCE_VICTORY_BOTTOM", "Victory"),
 		"top_color": Color8(50,50,200, 255),
 		"bottom_color": Color8(200,50,50,255)
 	}

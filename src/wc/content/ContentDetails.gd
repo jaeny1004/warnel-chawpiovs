@@ -45,6 +45,20 @@ static func _row(box: Container, text: String, size: int = 20, color = null) -> 
 	box.add_child(l)
 	return l
 
+const UI44 = preload("res://src/wc/ui/UI44.gd")
+
+#"Type:" (gold, the title font) | value (body font, wraps)
+static func _info_row(grid: GridContainer, caption: String, value: String) -> void:
+	var c = Label.new()
+	c.text = caption.trim_suffix(":").trim_suffix(" :")
+	c.add_font_override("font", UI44.title_font(21))
+	c.add_color_override("font_color", UI44.GOLD)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	grid.add_child(c)
+	var v = UI.label(value, 21, null, true)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_child(v)
+
 static func _section(box: Container, text: String) -> void:
 	var l = UI.title(text, 30)
 	l.add_color_override("font_color", UI.COLOR_GOLD)
@@ -149,29 +163,35 @@ static func fill_card(box: Container, card_id: String) -> void:
 	if !card:
 		_row(box, t("Some cards are not in the card database.") + " " + card_id, 20, UI.COLOR_ERROR)
 		return
-	_row(box, str(WCUtils.get_translated_property(card_id, "Name")), 28)
+	#UI 4-4-1: a bigger card picture, the information under it in a larger
+	#font (collection detail panel)
+	var name_label = _row(box, str(WCUtils.get_translated_property(card_id, "Name")), 32)
+	name_label.add_font_override("font", UI44.heavy_font(32, UI44.IVORY))
 	var state = Catalog.content_state("card", card_id)
 	_state_row(box, state)
-	var top = HBoxContainer.new()
-	top.add_constant_override("separation", 16)
-	box.add_child(top)
 	var horizontal = card.get("_horizontal", false)
-	top.add_child(UI.card_thumb(card_id, Vector2(350, 250) if horizontal else Vector2(250, 350), false))
-	var info = VBoxContainer.new()
+	var pic_row = CenterContainer.new()
+	pic_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(pic_row)
+	pic_row.add_child(UI.card_thumb(card_id, Vector2(470, 336) if horizontal else Vector2(336, 470), false))
+	var info = GridContainer.new()
+	info.columns = 2
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(info)
-	_row(info, t("Type:") + " " + str(card.get("type_name", card.get("type_code", ""))), 20)
-	_row(info, t("Cost:") + " " + Catalog.cost_bucket(card), 20)
-	_row(info, t("Aspect:") + " " + str(card.get("faction_name", card.get("faction_code", ""))), 20)
+	info.add_constant_override("hseparation", 14)
+	info.add_constant_override("vseparation", 4)
+	box.add_child(info)
+	_info_row(info, t("Type:"), str(card.get("type_name", card.get("type_code", ""))))
+	_info_row(info, t("Cost:"), Catalog.cost_bucket(card))
+	_info_row(info, t("Aspect:"), str(card.get("faction_name", card.get("faction_code", ""))))
 	var hero = Catalog.card_hero_id(card_id)
 	if hero:
-		_row(info, t("Hero:") + " " + Catalog.hero_display_name(hero), 20)
+		_info_row(info, t("Hero:"), Catalog.hero_display_name(hero))
 	if card.get("traits"):
-		_row(info, t("Traits:") + " " + str(card["traits"]), 20)
-	_row(info, t("Pack:") + " " + ", ".join(PoolStringArray(Catalog.card_packs(card_id))), 20)
+		_info_row(info, t("Traits:"), str(card["traits"]))
+	_info_row(info, t("Pack:"), ", ".join(PoolStringArray(Catalog.card_packs(card_id))))
 	var reprints = Catalog.card_reprints(card_id)
 	if reprints:
-		_row(info, t("Also printed as:") + " " + ", ".join(PoolStringArray(reprints)), 18, UI.COLOR_MUTED)
+		_row(box, t("Also printed as:") + " " + ", ".join(PoolStringArray(reprints)), 19, UI.COLOR_MUTED)
 	_section(box, t("How to unlock"))
 	_unlock(box, "card", card_id, state)
 
@@ -325,8 +345,7 @@ static func fill_deck_summary(box: Container, deck: Dictionary, result = null) -
 	return result
 
 static func fill_rules(box: Container, result: Dictionary) -> void:
-	if result["can_start_battle"] and !result["warnings"] and !result["unverified_rules"]:
-		_row(box, t("Deck rules: OK"), 20, UI.COLOR_OK)
+	#(UI 4-4-3: nothing shown for a deck without problems)
 	for issue in result["data_errors"] + result["errors"]:
 		_row(box, "× " + issue["message"] + _cards_text(issue), 20, UI.COLOR_ERROR)
 	for issue in result["warnings"]:

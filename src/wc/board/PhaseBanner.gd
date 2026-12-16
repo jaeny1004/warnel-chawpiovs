@@ -68,6 +68,8 @@ func _label(size: int, spacing: int, color: Color, outline: int) -> Label:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var font = DynamicFont.new()
 	font.font_data = load("res://fonts/Bangers-Regular.ttf")
+	#UI 4-4: translated texts; Hangul from the menu title font
+	font.add_fallback(load("res://fonts/korean/NanumSquareB.ttf"))
 	font.size = size
 	font.extra_spacing_char = spacing
 	font.use_filter = true
@@ -90,8 +92,8 @@ func _label(size: int, spacing: int, color: Color, outline: int) -> Label:
 func play(round_number: int, villain: bool) -> int:
 	var id = _next_id
 	_next_id += 1
-	_round.text = "ROUND %d" % round_number
-	_phase.text = "VILLAIN PHASE" if villain else "PLAYER PHASE"
+	_round.text = _t("UI44_HUD_ROUND", "ROUND %d") % round_number
+	_phase.text = _t("UI44_PHASE_VILLAIN", "VILLAIN PHASE") if villain else _t("UI44_PHASE_PLAYER", "PLAYER PHASE")
 	_current = {"id": id, "villain": villain, "start": OS.get_ticks_msec()}
 	visible = true
 	_place(0.0)
@@ -179,3 +181,8 @@ func _dot_texture(view: Vector2) -> Texture:
 		_dots = _COMIC.banner_halftone(PoolVector2Array(PANEL), REF, HALFTONE_STEP, 5.0)
 	var size = Vector2(view.x * WIDTH_RATIO, view.y * HEIGHT_RATIO)
 	return _COMIC.cached_dot_texture(_dot_textures, _dots, REF, size, HALFTONE_DOT)
+
+#the translated text of a key, English while a translation file lacks it
+static func _t(key: String, english: String) -> String:
+	var text = TranslationServer.translate(key)
+	return english if text == key else text

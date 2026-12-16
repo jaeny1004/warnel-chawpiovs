@@ -131,9 +131,15 @@ func _ready() -> void:
 func init_wallpaper():
 	var new_img = WCUtils.load_img("user://Gfx/wallpaper.png")
 	if not new_img:
-		#no wallpaper of the player's: the navy board background (drawn by a
-		#shader over the default picture, see BoardBackground.gd)
-		get_node("%wallpaper").material = preload("res://src/wc/board/BoardBackground.gd").make_material()
+		#no wallpaper of the player's: the UI 4-4 board background
+		#(assets/ui44/bg_board.res); the navy shader of before
+		#(BoardBackground.gd) if the picture is missing
+		var board_bg = preload("res://src/wc/ui/UI44.gd").texture("bg_board")
+		if board_bg:
+			get_node("%wallpaper").texture = board_bg
+			get_node("%wallpaper").material = null
+		else:
+			get_node("%wallpaper").material = preload("res://src/wc/board/BoardBackground.gd").make_material()
 		return
 	var imgtex = ImageTexture.new()
 	imgtex.create_from_image(new_img)
@@ -230,12 +236,16 @@ func load_next_step(next_step):
 			#start game
 			gameData.start_game()
 
+const SHOW_SCENARIO_DESCRIPTION := false
 func scenario_description():
 	var scenario = gameData.scenario
 	var description = scenario.get_description()
 	var msg_id = "scenario_description_" + scenario.scheme_card_id
 	#we skip the whole thing if testsuite is running
-	if !gameData.testSuite:
+	#UI 4-4-1: the scenario's story popup is no longer shown, for every
+	#scenario (only some had one). The text stays in the data; the game
+	#goes on to START_GAME at once, as when the popup was dismissed.
+	if SHOW_SCENARIO_DESCRIPTION and !gameData.testSuite:
 		if description and !cfc.get_setting("dont_show_msg/" + msg_id):
 			
 			description = cfc.convert_to_bbcode(description)

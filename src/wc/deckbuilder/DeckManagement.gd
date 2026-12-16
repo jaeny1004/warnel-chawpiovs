@@ -54,6 +54,7 @@ onready var deck_picture_highlight: TextureRect = get_node("%DeckPicture2")
 const Catalog = preload("res://src/wc/content/ContentCatalog.gd")
 const Rules = preload("res://src/wc/content/DeckRules.gd")
 const ContentUI = preload("res://src/wc/content/ContentUI.gd")
+const DeckManagementUI44 = preload("res://src/wc/ui/DeckManagementUI44.gd")
 const ASPECT_CHOICES := ["aggression", "justice", "leadership", "protection", "pool", "basic"]
 var deck_search: LineEdit = null
 var aspect_filter: OptionButton = null
@@ -96,7 +97,8 @@ func _ready():
 	export_button.connect("pressed", self, "_export_pressed")	
 	reset_all_button.connect("pressed", self, "_reset_all_pressed")
 	
-	
+	#UI 4-4 look (src/wc/ui/DeckManagementUI44.gd)
+	DeckManagementUI44.apply(self)
 	resize()
 	
 	_add_content_tools()
@@ -186,6 +188,7 @@ func resize():
 		pass
 	else:	
 		pass
+	DeckManagementUI44.after_resize(self)
 
 func _load_hero_base_cards(hero_id):
 	var deck_data = HeroDeckData.get_hero_base_deck(hero_id)
@@ -520,12 +523,12 @@ func ask_delete_deck():
 		
 	var dialog:ConfirmationDialog = ConfirmationDialog.new()
 	dialog.window_title = "Delete Deck?"
-	var text = "Delete Deck : " + get_current_deck_name() + "?"
+	var text = tr("Delete Deck : %s?") % get_current_deck_name()
 	
 	if cfc.res_deck_ids.has(current_selected_deck_id):
-		text+= "\n" + "Note that this is a Default deck: a clean copy will be recreated at startup"
+		text+= "\n" + tr("Note that this is a Default deck: a clean copy will be recreated at startup")
 	else:
-		text += " This can't be undone."
+		text += " " + tr("This can't be undone.")
 	dialog.set_text(text)
 	dialog.connect("confirmed", self, "delete_deck")
 	add_child(dialog)
@@ -595,7 +598,9 @@ func save_local_deck(data, new_id = true):
 func ask_reset_all_decks():
 	var dialog:ConfirmationDialog = ConfirmationDialog.new()
 	dialog.window_title = "Delete All Decks?"
-	var text = "This will delete all user-created decks\nand reload the default decks.\nAre you sure?"
+	var text = tr("DECKS_RESET_ALL_CONFIRM")
+	if text == "DECKS_RESET_ALL_CONFIRM":
+		text = "This will delete all user-created decks\nand reload the default decks.\nAre you sure?"
 
 	dialog.set_text(text)
 	dialog.connect("confirmed", self, "reset_all_decks")
@@ -762,9 +767,8 @@ func _deck_status_text(deck_data, full = true) -> String:
 	if !r["rules_valid"]:
 		parts.append(tr("rule problem"))
 	elif r["warnings"]:
-		parts.append(tr("rules OK, warning"))
-	else:
-		parts.append(tr("rules OK"))
+		#(UI 4-4-3: no "rules OK" for a deck without problems)
+		parts.append(DeckManagementUI44.UI44.t("UI44_RULE_WARNING", "rule warning"))
 	if full and r["missing_cards"] and !r["ownership_enforced"]:
 		parts.append(tr("ownership not enforced"))
 	var hero_id = Rules.hero_id_of(deck_data)

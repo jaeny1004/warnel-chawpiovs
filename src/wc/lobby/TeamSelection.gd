@@ -76,6 +76,7 @@ const ContentUI = preload("res://src/wc/content/ContentUI.gd")
 const Details = preload("res://src/wc/content/ContentDetails.gd")
 const Rules = preload("res://src/wc/content/DeckRules.gd")
 const DeckPicker = preload("res://src/wc/content/DeckPicker.gd")
+const TeamUI44 = preload("res://src/wc/ui/TeamUI44.gd")
 const FILTERS := ["All", "CONTENT_UNLOCKED", "CONTENT_LOCKED"]
 #height of the search / filter bar above each grid (the grids are that
 #much smaller, see HeroSelect.resize / ScenarioSelect.resize)
@@ -175,6 +176,8 @@ func _ready():
 	var style_box = WCUtils.theme_flatbox_1()
 	get_node("%PanelContainerYourTeam").add_stylebox_override("panel", style_box)
 	get_node("%ScenarioOptionsContainer").add_stylebox_override("panel", style_box)
+	#UI 4-4 look (src/wc/ui/TeamUI44.gd)
+	TeamUI44.apply(self)
 
 	var tween_h = h_tab.get_node("Tween")
 	var tween_s = s_tab.get_node("Tween")	
@@ -485,6 +488,7 @@ func resize():
 
 	scenario_picture.rect_pivot_offset = scenario_picture.rect_size / 2
 	scenario_picture.rect_rotation = _rotation
+	TeamUI44.after_resize(self)
 
 
 
@@ -507,6 +511,8 @@ func _load_scenarios():
 	var x2 = int( (-b +sqrt(delta))/(2*a)) 
 	var grid_columns = max(x1, x2) + 1
 	grid_columns = max(grid_columns, 3)
+	if has_meta("ui44_villain_columns"):
+		grid_columns = get_meta("ui44_villain_columns")
 	all_scenarios_container.columns = grid_columns
 	
 	scenarios_pipeline = {
@@ -563,6 +569,9 @@ func _create_hero_container():
 
 	var grid_columns = calc_columns(Vector2(x_size, y_size), Vector2(0,CFConst.TEAM_SELECTION_GUI["HEROES_LARGE_GRID_NAME_HEIGHT"]),  ordered_names.size())
 	grid_columns = max(grid_columns, 3)
+	#UI 4-4-1: fixed columns, the grid scrolls (TeamUI44)
+	if has_meta("ui44_hero_columns"):
+		grid_columns = get_meta("ui44_hero_columns")
 	all_heroes_container.columns = grid_columns
 
 	heroes_pipeline = {
@@ -677,9 +686,33 @@ func _update_modular_button():
 	button.text =  ""
 	var separator = ""
 	for modular in get_selected_modulars():
-		button.text+= separator + modular
-		separator = ","		
+		button.text+= separator + modular_display_name(modular)
+		separator = ", "
 	button.set_tooltip(button.text)
+
+#the name of a modular encounter set (its card_set_name, as printed on the
+#cards; names stay as they are, as the card names), else its code
+func modular_display_name(set_code) -> String:
+	var cards = cfc.modular_encounters.get(set_code, [])
+	for card_data in cards:
+		var set_name = str(card_data.get("card_set_name", ""))
+		if set_name and set_name != "ERROR":
+			return set_name
+	return str(set_code)
+
+#UI 4-4: normal / expert buttons (they press the existing ExpertMode box,
+#which does the rest as before)
+func ui44_set_expert(expert: bool):
+	var box: CheckBox = get_node("%ExpertMode")
+	if box.disabled or !cfc.is_game_master():
+		TeamUI44.sync_expert(self)
+		return
+	if box.pressed != expert:
+		box.pressed = expert
+	TeamUI44.sync_expert(self)
+
+func ui44_expert_changed(_pressed):
+	TeamUI44.sync_expert(self)
 
 #returns a dictionary with current state of the team selection
 func get_current_context():
@@ -732,6 +765,7 @@ remotesync func client_select_tab(tab_name):
 					0.3, Tween.TRANS_LINEAR, Tween.EASE_OUT)
 			tween_s.start()		
 	#get_node("%" + tab_name).visible = true
+	TeamUI44.on_tab(self, tab_name)
 	cfc.default_button_focus(get_node("%" + tab_name))
 	
 	verify_launch_button()
@@ -930,7 +964,7 @@ func load_scenario_options(_scenario_id):
 		var h_container := HBoxContainer.new()
 		
 		var label:= Label.new()
-		label.text = option_data.get("display_name",  option_data.get("name", "error") )
+		label.text = tr(option_data.get("display_name",  option_data.get("name", "error") ))
 		
 		var option_menu:= OptionButton.new()
 		var index = 0
@@ -957,6 +991,7 @@ func _scenario_villain_changed(index, option_button):
 puppet func expert_mode_toggle (button_pressed):
 	ack()
 	get_node("%ExpertMode").set_pressed_no_signal(button_pressed)
+	TeamUI44.sync_expert(self)
 
 func _on_ExpertMode_toggled(button_pressed):
 	if (not cfc.is_game_master()):
@@ -997,6 +1032,7 @@ mastersync func get_next_hero_slot(hero_id, remote_deck_data) -> int:
 	return -1			
 
 func _hero_count_changed():
+	TeamUI44.update_texts(self)
 	check_modulars_validity()
 
 func heroes_container_update(hero_id, slot):

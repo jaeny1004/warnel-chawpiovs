@@ -53,6 +53,7 @@ func _ready():
 	deckSelect.connect("item_selected", self, "_on_deck_changed")
 	deck_container.connect("resize_done", self, "_on_deck_container_resized")
 	_add_deck_tools()
+	_ui44_row()
 	_load_players()
 	set_players_mode()
 
@@ -111,6 +112,11 @@ func set_players_mode(value = 0):
 		hero_picture_12.visible = false
 		hero_picture.visible = true	
 		resize_hero_picture()	
+	if _ui44:
+		#UI 4-4-1: the portrait in every mode (the row layout)
+		hero_picture_12.visible = false
+		hero_picture.visible = true
+		resize_hero_picture()
 
 	_update_deck_status()
 	if deck_id:
@@ -128,6 +134,12 @@ func select_tab(tab_name):
 
 
 func _on_deck_container_resized(new_size):
+	if _ui44:
+		#UI 4-4-1: no card strip: the slot is the row's own size
+		$PanelContainer.rect_min_size = Vector2(0, 0)
+		$PanelContainer/Mode1/DeckContainer.rect_min_size = Vector2(0, 0)
+		rect_min_size = Vector2(0, 0)
+		return
 	if !enable_deck_container:
 		new_size = Vector2(0, 0)
 	rect_min_size = Vector2(0,0)
@@ -161,11 +173,17 @@ func _on_deck_container_resized(new_size):
 
 func resize_hero_picture():
 	var screen_size = get_viewport().size/cfc.screen_scale
+	if _ui44:
+		var side = UI44_PORTRAIT.get(players_mode, 110)
+		hero_picture.rect_min_size = Vector2(side, side)
+		hero_picture.rect_size = hero_picture.rect_min_size
+		return
 	#(UI 4-2-3: 34 pixels less in height for the "Deck details" button)
 	if screen_size.x > 1800:
 		hero_picture.rect_min_size = Vector2(140, 166)
 		if players_mode == 4:
-			hero_picture.rect_min_size = Vector2(100, 116)
+			#(UI 4-4: 4 heroes fit above the footer bar)
+			hero_picture.rect_min_size = Vector2(100, 84)
 	else:		
 		hero_picture.rect_min_size = Vector2(100, 66)
 		if players_mode == 4:
@@ -288,7 +306,8 @@ func load_deck_contents(deck_info):
 	}
 	match players_mode:
 		1:
-			pass
+			#(UI 4-4: the team panel is narrower, next to the larger hero grid)
+			settings["max_size_x"] = 700 * cfc.hardcoded_positions_modifier.x
 		2:
 			settings["columns"] = 7
 			settings["margin_top"] = 10
@@ -297,7 +316,8 @@ func load_deck_contents(deck_info):
 			settings["max_size_y"] = (hero_picture_12.rect_min_size.y + 300) * cfc.hardcoded_positions_modifier.y			
 		_:
 			settings["columns"] = 9
-			settings["max_size_x"] = 800 * cfc.hardcoded_positions_modifier.x
+			#(UI 4-4: inside the team panel, next to the hero grid)
+			settings["max_size_x"] = 480 * cfc.hardcoded_positions_modifier.x
 			settings["max_size_y"] = (hero_picture.rect_min_size.y + 50) * cfc.hardcoded_positions_modifier.y
 
 			
@@ -416,6 +436,8 @@ func load_hero(_hero_id, _decks_data = []):
 			item_id_to_deck_id[current_idx] = key 
 			deck_id_to_item_id[key] = current_idx
 			current_idx += 1				
+		#UI 4-4-2: decks that can't be used: warning icon, not selectable
+		_ui44_mark_decks()
 		#force refresh of selected data	
 		_on_deck_changed(deckSelect.selected)		
 	elif hero_id:
@@ -560,8 +582,16 @@ func _update_deck_status():
 	if deck_details_button:
 		deck_details_button.text = tr("Deck details") if decks_index or !hero_id else tr("Create a deck")
 		deck_details_button.visible = hero_id != ""
+	if _ui44_name:
+		_ui44_name.text = cfc.get_card_name_by_id(hero_id) if hero_id else ""
+		#(an empty slot: no row, no box)
+		_ui44_name.get_parent().get_parent().visible = hero_id != ""
+		$PanelContainer.self_modulate.a = 1.0 if hero_id else 0.0
+	if _ui44:
+		_ui44_status()
+		return
 	#3 or 4 heroes: no room for a status line, the button tells it
-	var compact = players_mode > 2
+	var compact = players_mode > 2 and !_ui44
 	deck_status.visible = !compact
 	if deck_details_button:
 		deck_details_button.add_color_override("font_color", Color(1, 1, 1))
@@ -588,10 +618,9 @@ func _update_deck_status():
 		text += "  " + tr("Deck rules: %d problem(s)") % (result["data_errors"].size() + result["errors"].size())
 		color = ContentUI.COLOR_ERROR
 	elif result["warnings"]:
-		text += "  " + tr("Deck rules: OK, %d warning(s)") % result["warnings"].size()
+		#(UI 4-4-3: no "rules OK" wording)
+		text += "  " + UI44.t("UI44_DECK_RULES_WARNINGS", "Deck rules: %d warning(s)") % result["warnings"].size()
 		color = ContentUI.COLOR_WARN
-	else:
-		text += "  " + tr("Deck rules: OK")
 	deck_status.text = text
 	deck_status.add_color_override("font_color", color)
 	deck_details_button.hint_tooltip = text
@@ -599,3 +628,118 @@ func _update_deck_status():
 		deck_details_button.add_color_override("font_color", color)
 		if !result["rules_valid"]:
 			deck_details_button.text = tr("Deck details") + " (" + tr("rule problem") + ")"
+
+
+#
+# UI 4-4-1: a team slot as one row: the portrait, then the hero's name, the
+# deck list, "Deck details" (the deck's cards, DeckPicker) and the deck's
+# status. The deck's cards are no longer laid out in the slot.
+#
+const UI44 = preload("res://src/wc/ui/UI44.gd")
+#portrait side by number of heroes
+const UI44_PORTRAIT := {1: 150, 2: 140, 3: 124, 4: 104}
+var _ui44 := false
+var _ui44_name: Label = null
+
+func _ui44_row():
+	_ui44 = true
+	enable_deck_container = false
+	deck_container.visible = false
+	var hero_box = deck_select.get_parent()
+	var panel = hero_picture.get_parent()
+	var row = HBoxContainer.new()
+	row.name = "UI44Row"
+	row.add_constant_override("separation", 16)
+	hero_box.add_child(row)
+	hero_box.move_child(row, panel.get_index())
+	UI44.reparent(panel, row)
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var info = VBoxContainer.new()
+	info.name = "UI44Info"
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.alignment = BoxContainer.ALIGN_CENTER
+	info.add_constant_override("separation", 6)
+	row.add_child(info)
+	_ui44_name = Label.new()
+	_ui44_name.name = "UI44HeroName"
+	_ui44_name.clip_text = true
+	_ui44_name.add_font_override("font", UI44.heavy_font(28, UI44.IVORY))
+	_ui44_name.add_color_override("font_color", UI44.IVORY)
+	info.add_child(_ui44_name)
+	var tools = HBoxContainer.new()
+	tools.name = "UI44Tools"
+	tools.add_constant_override("separation", 10)
+	info.add_child(tools)
+	UI44.reparent(deck_select, tools)
+	deck_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	deck_select.rect_min_size = Vector2(200, 50)
+	deck_select.clip_text = true
+	deck_select.add_font_override("font", UI44.body_font(20))
+	UI44.reparent(deck_details_button, tools)
+	deck_details_button.rect_min_size = Vector2(150, 50)
+	deck_details_button.size_flags_horizontal = 0
+	UI44.style_button(deck_details_button, "normal", 20, 50)
+	UI44.reparent(deck_status, info)
+	deck_status.rect_min_size.x = 0
+	deck_status.add_font_override("font", UI44.body_font(19))
+	$PanelContainer.add_stylebox_override("panel", UI44.flat(Color(UI44.SURFACE.r, UI44.SURFACE.g, UI44.SURFACE.b, 0.55), UI44.GOLD, 2, Vector2(14, 10)))
+
+
+#
+# UI 4-4-2: no "Cards: 40  Deck rules: OK" line in the slot. A deck that
+# can't be used gets a small warning icon (its reasons in the tooltip), in
+# the list and next to it when it is the chosen one. The rules and the
+# check before the next step are unchanged.
+#
+const _UI44_WARN_ICON = preload("res://assets/icons/cant_play.png")
+var _ui44_warn: TextureRect = null
+
+func _ui44_deck_problem(deck) -> String:
+	if !deck:
+		return tr("No deck chosen.")
+	var result = Rules.validate(deck)
+	if result["rules_valid"]:
+		return ""
+	var text = tr("Deck rules: %d problem(s)") % (result["data_errors"].size() + result["errors"].size())
+	var details = Rules.describe(result)
+	return text + ("\n" + details if details else "")
+
+func _ui44_mark_decks():
+	if !_ui44:
+		return
+	var selected_item = deck_select.get_selected_id()
+	for i in deck_select.get_item_count():
+		var item = deck_select.get_item_id(i)
+		var id = item_id_to_deck_id.get(item, null)
+		if id == null or typeof(id) == TYPE_STRING:
+			continue
+		var problem = _ui44_deck_problem(decks_index.get(id, {}))
+		if problem:
+			deck_select.set_item_icon(i, _UI44_WARN_ICON)
+			#(the deck already chosen stays chosen: the next step checks it)
+			deck_select.set_item_disabled(i, item != selected_item)
+
+func _ui44_status():
+	deck_status.visible = false
+	deck_status.text = ""
+	if !_ui44_warn:
+		_ui44_warn = TextureRect.new()
+		_ui44_warn.name = "UI44DeckWarning"
+		_ui44_warn.texture = _UI44_WARN_ICON
+		_ui44_warn.expand = true
+		_ui44_warn.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_ui44_warn.rect_min_size = Vector2(30, 30)
+		_ui44_warn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_ui44_warn.mouse_filter = Control.MOUSE_FILTER_STOP
+		var tools = deck_select.get_parent()
+		tools.add_child(_ui44_warn)
+		tools.move_child(_ui44_warn, deck_select.get_index() + 1)
+	var problem = ""
+	if hero_id:
+		if !decks_index:
+			problem = tr("No deck for this hero: create or download one to play.")
+		else:
+			problem = _ui44_deck_problem(decks_index.get(get_selected_deck_id(), {}))
+	_ui44_warn.visible = problem != ""
+	_ui44_warn.hint_tooltip = problem
+	deck_select.hint_tooltip = problem

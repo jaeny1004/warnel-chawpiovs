@@ -72,6 +72,11 @@ func _process(_delta):
 			ping_color = Color8(220, 150, 50)
 		else:
 			ping_color = Color8(255, 50, 50)
+	elif !cfc.game_settings.get("show_fps", false):
+		#UI 4-4: no FPS on the battle screen unless asked ("show_fps" in
+		#settings.json; the developer menu's Performance page shows it too)
+		ping_text = ""
+		ping_color = _ping_color
 	else:
 		var fps = Performance.get_monitor(Performance.TIME_FPS)
 		ping_text = str(fps) + " fps"
@@ -123,7 +128,12 @@ func _update_view_frame() -> void:
 	var viewing = false
 	var turn = false
 	var target = false
-	if gameData.get_team_size() > 1 and cfc.NMAP.has("board") and is_instance_valid(cfc.NMAP.board) \
+	#UI 4-4: the turn mark in a single player game too
+	if gameData.get_team_size() <= 1:
+		var phases1 = gameData.phaseContainer
+		if is_instance_valid(phases1):
+			turn = phases1.current_step == CFConst.PHASE_STEP.PLAYER_TURN and current_state != State.FINISHED
+	elif cfc.NMAP.has("board") and is_instance_valid(cfc.NMAP.board) \
 			and cfc.NMAP.board.has_method("get_viewed_hero_id"):
 		viewing = cfc.NMAP.board.get_viewed_hero_id() == hero_index
 		var phases = gameData.phaseContainer
@@ -144,6 +154,7 @@ func _update_view_frame() -> void:
 			var r = selected.get_rect()
 			_view_frame.rect_position = r.position
 			_view_frame.rect_size = r.size
+			_view_frame.mine = gameData.can_i_play_this_hero(hero_index)
 			if _view_frame.viewing != viewing or _view_frame.turn != turn or _view_frame.target != target:
 				_view_frame.viewing = viewing
 				_view_frame.turn = turn
@@ -151,40 +162,59 @@ func _update_view_frame() -> void:
 				_view_frame.update()
 
 class _ViewFrame extends Control:
-	#(the comic look: ComicTheme's colors)
-	const _COMIC = preload("res://src/wc/ComicTheme.gd")
+	#UI 4-4 (ui44_design_pack, docs/DESIGN_SYSTEM.md): the hero whose turn
+	#it is and the hero whose field is shown (see _draw); the villain's
+	#target: red frame and tag
+	const UI44 = preload("res://src/wc/ui/UI44.gd")
 	var viewing := false
 	var turn := false
 	var target := false
-	func _tag(text: String, at_right: bool, color: Color) -> void:
-		var font = cfc.get_font("res://fonts/Bangers-Regular.ttf", 15)
-		var w = font.get_string_size(text).x
-		var x = rect_size.x - w - 8 if at_right else 2
-		draw_rect(Rect2(Vector2(x - 2, 2), Vector2(w + 6, font.get_height())), Color(0.07, 0.09, 0.16, 0.92), true)
-		draw_rect(Rect2(Vector2(x - 2, 2), Vector2(w + 6, font.get_height())), color, false, 1.5)
-		draw_string(font, Vector2(x + 1, 2 + font.get_ascent()), text, color)
+	var mine := false
+	func _t(key: String, english: String) -> String:
+		var text = TranslationServer.translate(key)
+		return english if text == key else text
+	#UI 4-4-3: no text banners. Current turn: gold frame + a small gold
+	#arrow left of the portrait. Field shown (multiplayer): a small blue eye
+	#left of the portrait, and a blue frame when it isn't also the current
+	#turn (the gold frame then stays, the eye tells the rest). Outside the
+	#picture, no input (clicks reach the portrait), no animation
+	const MARK_X := -9.0
+	const EYE_X := -13.0
+	func _turn_arrow() -> void:
+		var cy = rect_size.y / 2
+		var pts = PoolVector2Array([Vector2(MARK_X - 5, cy - 8), Vector2(MARK_X + 4, cy), Vector2(MARK_X - 5, cy + 8)])
+		draw_colored_polygon(PoolVector2Array([pts[0] + Vector2(1, 1), pts[1] + Vector2(1, 1), pts[2] + Vector2(1, 1)]), Color(0, 0, 0, 0.5))
+		draw_colored_polygon(pts, UI44.GOLD)
+	func _view_eye() -> void:
+		var c = Vector2(EYE_X, rect_size.y - 13)
+		draw_circle(c, 12.5, UI44.INK)
+		draw_circle(c, 11.0, UI44.BLUE)
+		var eye = PoolVector2Array()
+		for i in 13:
+			var t = PI * i / 12.0
+			eye.append(c + Vector2(-8.0 * cos(t), -5.0 * sin(t)))
+		for i in range(1, 12):
+			var t = PI * i / 12.0
+			eye.append(c + Vector2(8.0 * cos(t), 5.0 * sin(t)))
+		draw_colored_polygon(eye, UI44.IVORY)
+		draw_circle(c, 2.8, UI44.INK)
 	func _draw():
-		#villain target: a red frame inside and a tag; still playing: a tag
 		if target:
 			draw_rect(Rect2(Vector2(2, 2), rect_size - Vector2(4, 4)), Color("ff4040"), false, 3.0)
-			_tag(tr("TARGET"), true, Color("ff6b6b"))
+			var font = UI44.title_font(15)
+			var text = tr("TARGET")
+			var w = font.get_string_size(text).x
+			draw_rect(Rect2(Vector2(rect_size.x - w - 10, 4), Vector2(w + 6, font.get_height())), Color(0.07, 0.09, 0.16, 0.92), true)
+			draw_string(font, Vector2(rect_size.x - w - 7, 4 + font.get_ascent()), text, Color("ff6b6b"))
 		if turn:
-			_tag(tr("TURN"), false, Color("5dde7a"))
-		if !viewing:
-			return
-		#(the comic look: ComicTheme's colors, its hard offset shadow)
-		var comic = _COMIC
-		var gold = comic.GOLD
-		draw_rect(Rect2(Vector2(-3, -3) + comic.BUTTON_SHADOW, rect_size + Vector2(6, 6)), comic.INK, false, 4.0)
-		draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), comic.INK, false, 7.0)
-		draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), gold, false, 4.0)
-		var font = cfc.get_font("res://fonts/Bangers-Regular.ttf", 18)
-		var text = tr("VIEWING")
-		var w = font.get_string_size(text).x
-		#a band at the bottom, inside the frame (never over another portrait)
-		var band = Rect2(Vector2(0, rect_size.y - font.get_height() - 2), Vector2(rect_size.x, font.get_height() + 2))
-		draw_rect(band, comic.NAVY_DEEP, true)
-		draw_string(font, Vector2(rect_size.x / 2 - w / 2, band.position.y + font.get_ascent() + 1), text, gold)
+			draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), UI44.INK, false, 6.0)
+			draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), UI44.GOLD, false, 3.0)
+			_turn_arrow()
+		elif viewing:
+			draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), UI44.INK, false, 6.0)
+			draw_rect(Rect2(Vector2(-3, -3), rect_size + Vector2(6, 6)), UI44.BLUE.lightened(0.25), false, 3.0)
+		if viewing:
+			_view_eye()
 
 #a click on a portrait: another player's field is shown (no control
 #change), and my portrait brings mine back. Otherwise (the field shown is

@@ -7,6 +7,7 @@ extends Panel
 const menu_switch_time = 0.35
 
 const ContinueGame = preload("res://src/wc/menus/ContinueGame.gd")
+const UI44 = preload("res://src/wc/ui/UI44.gd")
 
 onready var v_buttons := $Main/CenterContainer/VBox/VButtons
 onready var right_info := get_node("%RightInfo")
@@ -88,6 +89,7 @@ func _ready() -> void:
 	init_button_signals(get_node("%Credits"))
 	# warning-ignore:return_value_discarded
 	resize()
+	_apply_ui44()
 	_loading_text_prefix = "Loading Card Definitions - "
 	set_info_text(_loading_text_prefix)
 	main_title.text = "LOADING..."
@@ -128,6 +130,7 @@ const TEXTS := {
 	"Options": ["BTN_SETTINGS", "Settings"],
 	"Developer": ["BTN_DEVELOPER", "Developer"],
 	"SubtitleLabel": ["MENU_UNOFFICIAL_NOTICE", "Unofficial fan-made digital version"],
+	"LinkButton": ["MENU_WHATS_NEW", "What's New?"],
 }
 
 static func translated(key: String, english: String) -> String:
@@ -331,6 +334,7 @@ func _all_downloads_completed():
 		return
 			
 	_show_buttons()
+	_layout_ui44_buttons()
 	display_folder_info()
 
 	#text logo until the final logo (the old title pictures are kept, unused)
@@ -344,7 +348,7 @@ func _all_downloads_completed():
 #	texture_rect.get_parent().rect_min_size = texture_rect.rect_size * texture_rect.rect_scale
 #	texture_rect.get_parent().rect_size = texture_rect.rect_size * texture_rect.rect_scale
 	cfc.all_loaded = true
-	get_node("%VersionLabel").text = "v. " + CFConst.GAME_VERSION + " (" + str(cfc.count_unique_cards()) +" cards)"
+	get_node("%VersionLabel").text = "v. " + CFConst.GAME_VERSION + " (" + UI44.t("MENU_CARD_COUNT", "%d cards") % cfc.count_unique_cards() + ")"
 	gameData.play_music("menu")
 	_update_dev_indicator()
 	var _recovery = _progress_recovery_notice()
@@ -638,3 +642,119 @@ func _start_test_run(test_filters:Array, parallelized = true):
 	gameData.set_scenario_data(launch_data)
 	get_tree().change_scene(CFConst.PATH_CUSTOM + 'menus/GetReady.tscn')
 	self.queue_free()
+
+
+# ---------------------------------------------------------------- UI 4-4
+# The main menu of the approved A design (ui44_design_pack/mockups/
+# 01_main_menu.png): background with the city and gold corners, the
+# MARVEL CHAMPIONS text logo (Bangers, gold offset), the unofficial notice
+# between two gold lines, the menu buttons in the skinned style (760 wide,
+# 90 high, 15 apart; smaller when the conditional buttons are shown) and the
+# footer links on the right. Every button, condition and signal is the
+# scene's own (nothing added or removed).
+const UI44_BUTTON_W := 760
+#UI 4-4-1: the logo 1.35x the size of UI 4-4 (104 -> 140 px), the buttons a
+#little lower so that the whole column still fits above the footer
+const UI44_LOGO_PX := 140
+const UI44_BUTTON_H := 84
+const UI44_BUTTON_GAP := 15
+
+func _apply_ui44() -> void:
+	add_stylebox_override("panel", UI44.background_box("main"))
+	main_title.add_font_override("font", UI44.font("logo", UI44_LOGO_PX))
+	main_title.add_color_override("font_color", UI44.IVORY)
+	main_title.add_color_override("font_color_shadow", UI44.GOLD)
+	main_title.add_constant_override("shadow_offset_x", -12)
+	main_title.add_constant_override("shadow_offset_y", 4)
+	main_title.add_constant_override("shadow_as_outline", 0)
+	var subtitle = get_node("%SubtitleLabel")
+	subtitle.add_font_override("font", UI44.body_font(28))
+	subtitle.add_color_override("font_color", UI44.MUTED)
+	subtitle.rect_min_size.y = 44
+	if !subtitle.is_connected("draw", self, "_draw_subtitle_lines"):
+		subtitle.connect("draw", self, "_draw_subtitle_lines", [subtitle])
+	var vbox = $Main/CenterContainer/VBox
+	vbox.add_constant_override("separation", 8)
+	$Main/CenterContainer/VBox/Spacer.rect_min_size.y = 22
+	v_buttons.rect_min_size.x = UI44_BUTTON_W
+	if !vbox.has_node("UI44BottomSpacer"):
+		var bottom = Control.new()
+		bottom.name = "UI44BottomSpacer"
+		bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bottom.rect_min_size.y = 96
+		vbox.add_child(bottom)
+	_layout_ui44_buttons()
+	#footer: links and version on the right, quiet
+	for link in ["Developer", "Credits"]:
+		UI44.style_link(get_node("%" + link), 24)
+	var whats_new = get_node("%LinkButton")
+	whats_new.add_font_override("font", UI44.body_font(24))
+	whats_new.add_color_override("font_color", UI44.MUTED)
+	whats_new.add_color_override("font_color_hover", UI44.GOLD)
+	whats_new.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
+	var version = get_node("%VersionLabel")
+	version.add_font_override("font", UI44.body_font(24))
+	version.add_color_override("font_color", UI44.MUTED)
+	#separators between the visible footer entries
+	var right = get_node("%RightInfo")
+	right.add_constant_override("separation", 14)
+	for after in ["Developer", "Credits", "LinkButton"]:
+		var sep_name = "UI44Sep" + after
+		if right.has_node(sep_name):
+			continue
+		var sep = Label.new()
+		sep.name = sep_name
+		sep.text = "|"
+		sep.add_font_override("font", UI44.body_font(24))
+		sep.add_color_override("font_color", Color(UI44.GOLD.r, UI44.GOLD.g, UI44.GOLD.b, 0.7))
+		sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		right.add_child(sep)
+		right.move_child(sep, get_node("%" + after).get_index() + 1)
+	_update_footer_separators()
+	for label in ["FolderLabel", "DownloadInfo"]:
+		get_node("%" + label).add_font_override("normal_font", UI44.body_font(18))
+	get_node("%DevIndicator").add_font_override("font", UI44.body_font(20))
+
+func _draw_subtitle_lines(subtitle: Label) -> void:
+	var font = subtitle.get_font("font")
+	var text_w = font.get_string_size(subtitle.text).x
+	var y = subtitle.rect_size.y / 2.0
+	var mid = subtitle.rect_size.x / 2.0
+	var gap = text_w / 2.0 + 40
+	var line_w = 330.0
+	var color = Color(UI44.GOLD.r, UI44.GOLD.g, UI44.GOLD.b, 0.75)
+	subtitle.draw_line(Vector2(mid - gap - line_w, y), Vector2(mid - gap, y), color, 2.0)
+	subtitle.draw_line(Vector2(mid + gap, y), Vector2(mid + gap + line_w, y), color, 2.0)
+
+#the menu buttons: 90 high when they fit (6 entries), smaller with the
+#conditional ones (continue, multiplayer off...), never under the footer
+func _layout_ui44_buttons() -> void:
+	var visible_count = 0
+	for button in v_buttons.get_children():
+		if button is BaseButton and button.visible:
+			visible_count += 1
+	var h = UI44_BUTTON_H
+	var gap = UI44_BUTTON_GAP
+	if visible_count > 6:
+		h = 76
+		gap = 12
+	v_buttons.add_constant_override("separation", gap)
+	for button in v_buttons.get_children():
+		if button is BaseButton:
+			button.rect_min_size = Vector2(UI44_BUTTON_W, h)
+			UI44.style_button(button, "normal", UI44.MAIN_BUTTON_PX, h)
+	_update_footer_separators()
+
+func _update_footer_separators() -> void:
+	var right = get_node("%RightInfo")
+	var shown = []
+	for child in right.get_children():
+		if child.name.begins_with("UI44Sep"):
+			continue
+		if child.visible:
+			shown.append(child.name)
+	for after in ["Developer", "Credits", "LinkButton"]:
+		var sep = right.get_node_or_null("UI44Sep" + after)
+		if sep:
+			var index = shown.find(after)
+			sep.visible = index >= 0 and index < shown.size() - 1

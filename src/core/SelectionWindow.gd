@@ -41,6 +41,7 @@ var hide_ok_on_zero = false
 var show_cards_with_zero_value: = false
 var can_select_cards_with_zero_value: = false
 
+const _DialogUI44 = preload("res://src/wc/ui/DialogUI44.gd")
 onready var _card_grid = get_node("%GridContainer")
 onready var _tween = get_node("%Tween")
 onready var cancel_button:Button = get_node("%cancel")
@@ -112,6 +113,8 @@ func init_default_focus():
 func _process(_delta):
 	popup_centered()
 	var _result = check_ok_button()
+	#UI 4-4: header, translated instruction, chosen count (display only)
+	_DialogUI44.update(self)
 
 var _force_compressed_view = false
 func _compute_columns():
@@ -310,26 +313,57 @@ func initiate_selection(_card_array: Array) -> void:
 #		print("DEBUG INFO:SelectionWindow: Started Card Display with a %s card selection" % [_card_grid.get_child_count()])
 
 func popup_centered():
-	if has_been_centered:
-		return	
-		
 	if !$Panel.rect_size:
 		return
 
 	var viewport = get_viewport()
 	var view_size = viewport.size/cfc.screen_scale
-	
-	var size = $Panel.rect_size * self.rect_scale
-	#we've had cases where this display is bigger than the screen,
-	#this is to accomodate for that
-	while size.x > view_size.x or size.y > view_size.y:
-		self.rect_scale *= .9
-		size = $Panel.rect_size * self.rect_scale
+	var panel_size = $Panel.rect_size
+	#UI 4-4-1: centered on the panel's final size, not only on the first
+	#frame it had a size: the panel still grows after that (cards laid out,
+	#title and instruction row), which left the window left of center (the
+	#mulligan). Centered again whenever the panel or the screen size changes.
+	#A display scale (UI 4-4-1: larger cards, DialogUI44) bounded by the
+	#screen (94%), as before when the window was bigger than the screen
+	var wanted = get_meta("ui44_scale") if has_meta("ui44_scale") else 1.0
+	#UI 4-4-2: on the board, the card zoom's usual place (right side, under
+	#the top buttons) is kept free from the start, whether a card is
+	#hovered or not: the window is enlarged only as long as it stays
+	#centered left of that place, a wider one is moved left (never under the
+	#zoom), a still wider one is scaled down. Nothing here depends on the
+	#hovered card: the window doesn't move or resize while hovering.
+	var reserve = ZOOM_RESERVE if cfc.NMAP.has("board") and is_instance_valid(cfc.NMAP.board) else 0.0
+	var right_limit = view_size.x - reserve
+	var outer = Vector2(EDGE, EDGE)
+	if wanted > 1.0:
+		var centered_w = 2.0 * (right_limit - view_size.x / 2.0) - 2.0 * EDGE
+		wanted = max(1.0, min(wanted, centered_w / panel_size.x))
+	var s = min(wanted, min((right_limit - 2.0 * EDGE) / panel_size.x, view_size.y * 0.94 / panel_size.y))
+	var key = [panel_size, $Panel.rect_position, view_size, s, reserve]
+	if key == _centered_for:
+		return
+	_centered_for = key
+	self.rect_scale = Vector2(s, s)
+	#(the panel's own offset in the window counts too: the panel, not the
+	#window, goes in the middle of the screen)
+	var size = panel_size * s
+	var pos = view_size / 2 - size / 2
+	pos.y += DROP if reserve else 0.0
+	pos.x = min(pos.x, right_limit - EDGE - size.x)
+	pos.x = max(pos.x, outer.x)
+	pos.y = clamp(pos.y, outer.y, view_size.y - size.y - outer.y)
+	self.rect_position = (pos - $Panel.rect_position * s).floor()
+	if !has_been_centered:
+		has_been_centered = true
+		call_deferred("init_default_focus")	
 
-	self.rect_position = view_size/(2)	- size/2
-	has_been_centered = true
-
-	call_deferred("init_default_focus")	
+var _centered_for = []
+#UI 4-4-2: room kept for the card zoom on the right of the board (an
+#upright card zoomed, ViewportCardFocus: 268 x 1.5 + margin), the margin
+#to the screen edges, and how much lower than the middle the window sits
+const ZOOM_RESERVE := 450.0
+const EDGE := 24.0
+const DROP := 24.0
 
 func add_cancel(text) -> Button:
 	if cancel_button.visible:

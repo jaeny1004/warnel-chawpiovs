@@ -15,16 +15,19 @@
 extends Reference
 
 const Catalog = preload("res://src/wc/content/ContentCatalog.gd")
-const TITLE_FONT := "res://themes/darktheme/fonts/Bangers/Bangers-Regular.ttf"
+const UI44 = preload("res://src/wc/ui/UI44.gd")
+#UI 4-4: the titles in the menu title font (NanumSquare Bold), the colors of
+#the design tokens (src/wc/ui/UI44.gd, docs/DESIGN_SYSTEM.md)
+const TITLE_FONT := "res://fonts/korean/NanumSquareB.ttf"
 const BODY_FONT := "res://fonts/korean/NanumGothic-Regular.ttf"
 
 const COLOR_LOCK := Color(0.02, 0.03, 0.08, 0.62)
-const COLOR_GOLD := Color("ffd54d")
-const COLOR_OK := Color("8ee08e")
+const COLOR_GOLD := Color("ffd23f")
+const COLOR_OK := Color("8dd5aa")
 const COLOR_ERROR := Color("ff7b6e")
-const COLOR_WARN := Color("ffd54d")
-const COLOR_MUTED := Color(0.75, 0.78, 0.85)
-const COLOR_PANEL := Color("19263d")
+const COLOR_WARN := Color("ffd23f")
+const COLOR_MUTED := Color("a9b9d0")
+const COLOR_PANEL := Color("14243c")
 
 static func t(text: String) -> String:
 	return TranslationServer.translate(text)
@@ -50,8 +53,9 @@ static func title(text: String, size: int = 40) -> Label:
 static func button(text: String, size: int = 22) -> Button:
 	var b = Button.new()
 	b.text = text
-	b.add_font_override("font", cfc.get_font(BODY_FONT, size))
 	b.rect_min_size = Vector2(0, size + 18)
+	UI44.style_button(b, "normal", size, size + 18)
+	b.add_font_override("font", cfc.get_font(BODY_FONT, size))
 	return b
 
 static func line_edit(placeholder: String, size: int = 20) -> LineEdit:
@@ -69,7 +73,7 @@ static func option_button(items: Array, size: int = 20) -> OptionButton:
 		o.add_item(str(items[i]), i)
 	return o
 
-static func panel_style(color: Color = COLOR_PANEL, border: Color = Color(0.85, 0.85, 0.9, 0.5)) -> StyleBoxFlat:
+static func panel_style(color: Color = COLOR_PANEL, border: Color = Color("526783")) -> StyleBoxFlat:
 	var s = StyleBoxFlat.new()
 	s.bg_color = color
 	s.border_color = border

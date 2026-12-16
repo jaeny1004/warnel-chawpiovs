@@ -889,3 +889,145 @@ TRAIT_UNDERLING,"부하"
 TRAIT_UNMASKED,"정체 노출"
 TRAIT_WEATHER,"날씨"
 TRAIT_X_FORCE,"X-Force"
+MENU_CARD_COUNT,카드 %d장
+MENU_WHATS_NEW,업데이트 소식
+SETTINGS_CATEGORIES,카테고리
+MENU_RESUME_GAME,게임 계속하기
+MENU_SAVE,저장
+MENU_LOAD,불러오기
+MENU_RESTART,다시 시작
+MENU_MAIN_MENU,메인 메뉴
+BTN_MAIN_MENU,메인 메뉴
+CREDITS_HEADER,== 제작 ==
+CREDITS_DISCLAIMER_HEADER,== 고지 ==
+CREDITS_GODOT,* [url=https://godotengine.org/]Godot 엔진[/url] 사용
+CREDITS_SWITCH,"* [url=https://github.com/Homebrodot]Godot Switch 포트[/url]: fhidalgosola/utnad, Stary2001, cpasjuste, halotroop2288 님께 특별히 감사드립니다"
+CREDITS_CGF,* [url=https://github.com/db0/godot-card-game-framework]Card Game Framework[/url]를 크게 수정하여 사용
+CREDITS_CARDS,* 카드 데이터베이스와 이미지: 다음 분들의 훌륭한 작업에 감사드립니다 
+CREDITS_FONTS,"* 한국어 글꼴: 나눔고딕, 나눔스퀘어 (NAVER, SIL Open Font License 1.1)"
+CREDITS_DISCLAIMER,"이 게임은 무료 팬 제작물이며 Fantasy Flight Games와 관련이 없고, 승인이나 후원을 받지 않았습니다. 모든 캐릭터, 설정 및 관련 요소의 권리는 각 소유자에게 있습니다."
+UI44_DIFFICULTY,난이도
+UI44_NORMAL,일반
+UI44_EXPERT,전문가
+UI44_TEAM_STEP,팀 구성
+UI44_SCENARIO_STEP,시나리오 선택
+UI44_TEAM_TITLE,팀 구성
+UI44_SCENARIO_TITLE,시나리오 선택
+UI44_NEXT_STEP,다음 단계
+UI44_START_GAME,게임 시작
+UI44_MY_TEAM,나의 팀
+UI44_SCENARIO_OPTIONS,시나리오 설정
+UI44_MODULAR_SETS,모듈러 조우 세트
+UI44_SELECTED_TEAM,선택한 팀
+Adventure mode: you will progressively unlock heroes/villains as you win games.,모험 모드: 게임에서 승리할수록 히어로와 악당이 하나씩 해금됩니다.
+Standard Set,표준 세트
+UI44_AVAILABLE_CARDS,사용 가능한 카드
+UI44_DECK_LIST,덱 목록
+UI44_SAVE_DECK,덱 저장
+UI44_SHOW_HERO_CARDS,히어로 카드 표시
+UI44_MY_DECK,나의 덱
+UI44_AVERAGE_COST,평균 비용 %s
+UI44_DECK_RULES_PROBLEMS,덱 규칙: 문제 %d개
+UI44_DECK_RULES_WARNINGS,덱 규칙: 경고 %d개
+UI44_DECK_RULES_OK,덱 규칙 정상
+UI44_COST_CURVE,비용 분포
+UI44_MY_DECKS,나의 덱
+UI44_EDIT,편집
+UI44_CLONE,복제
+UI44_EXPORT,내보내기
+UI44_DELETE,삭제
+UI44_RESET_ALL_DECKS,모든 덱 초기화
+UI44_IMPORT_MARVELCDB,MarvelCDB 가져오기
+UI44_MARVELCDB_PROMPT,MarvelCDB 덱 번호 (예: 103)
+UI44_PREVIOUS_PAGE,이전 페이지
+UI44_NEXT_PAGE,다음 페이지
+UI44_HERO_LIST,히어로 목록
+UI44_VILLAIN_LIST,빌런 목록
+UI44_CARD_LIST,카드 목록
+UI44_CHALLENGE_LIST,도전 과제 목록
+UI44_DETAILS,상세 정보
+UI44_HUD_LOG,기록
+UI44_HUD_AUTO_ON,자동 ON
+UI44_HUD_AUTO_OFF,자동 OFF
+UI44_HUD_SETTINGS,설정
+UI44_HUD_ROUND,라운드 %d
+UI44_HUD_END_TURN,턴 종료
+UI44_HUD_PASS,패스
+UI44_HUD_WAITING,대기 중
+UI44_HUD_WAITING_PLAYERS,다른 플레이어 대기 중
+UI44_PHASE_MULLIGAN,멀리건
+UI44_PHASE_SETUP,게임 준비
+UI44_PHASE_ROUND_END,라운드 종료
+UI44_PHASE_PLAYER,플레이어 단계
+UI44_PHASE_VILLAIN,빌런 단계
+UI44_VIEWING,보는 중
+UI44_MY_TURN,내 차례
+UI44_TURN,차례
+Enforce Deckbuilding rules,덱 구성 규칙 적용
+ANNOUNCE_DEFEAT_TOP,패배
+ANNOUNCE_DEFEAT_BOTTOM,DEFEAT
+ANNOUNCE_VICTORY_TOP,승리!
+ANNOUNCE_VICTORY_BOTTOM,VICTORY
+GAMEOVER_VICTORY_TITLE,승리!
+GAMEOVER_DEFEAT_TITLE,패배
+GAMEOVER_VICTORY_SUB,시나리오 클리어
+GAMEOVER_DEFEAT_SUB,시나리오 실패
+GAMEOVER_NEW_HERO,새로운 히어로 해금!
+GAMEOVER_NEW_HEROES,새로운 히어로들 해금!
+GAMEOVER_NEW_VILLAIN,새로운 빌런 해금: %s
+GAMEOVER_RETRY_QUESTION,다시 도전하시겠습니까?
+GAMEOVER_RETRY,다시 도전
+GAMEOVER_NEW_GAME,새 게임
+UI44_OK,확인
+UI44_CANCEL,취소
+UI44_PAY_TITLE,자원 지불
+UI44_PAY_PROMPT,자원을 %s개 이상 선택하세요%s.
+UI44_DEFENDER_TITLE,방어자 선택
+UI44_DEFENDER_PROMPT,"방어할 캐릭터 1명을 선택하거나, 취소하면 방어 없이 공격을 받습니다."
+UI44_DISCARD_TITLE,버리기
+UI44_DISCARD_PROMPT,플레이어 단계 종료: 버릴 카드를 선택하세요.
+UI44_DISCARD_KEEP,취소하면 손패를 그대로 유지합니다.
+UI44_SELECT_TITLE,카드 선택
+UI44_SEL_MIN,카드를 %s장 이상 선택하세요.
+UI44_SEL_MAX,카드를 최대 %s장 선택하세요.
+UI44_SEL_EQUAL,카드를 정확히 %s장 선택하세요.
+UI44_SEL_ASSIGN,%s점을 배정하세요.
+UI44_SEL_MANY,"가능한 한 많이, 최대 %s장 선택하세요."
+UI44_SEL_EVENLY,최대 %s장까지 최대한 고르게 선택하세요.
+UI44_SEL_DISPLAY,확인을 눌러 계속하세요.
+UI44_SEL_ALL,모든 카드를 선택하세요 (순서가 중요합니다).
+Select,선택
+PASS,패스
+Finished?,종료?
+Your Friend,동료 플레이어
+Ready for Villain,빌런 대기
+UI44_MULTIPLAYER_NOTE,안내: 멀티플레이 모드는 대부분 테스트되지 않았습니다. 이론상 동작하지만 게임 진행을 막는 버그가 많을 수 있습니다.
+UI44_HOST,방 만들기
+UI44_JOIN,참가하기
+UI44_JOIN_GAME,게임 참가
+UI44_LOBBY,로비
+Refresh,새로고침
+Direct IP Join:,IP로 직접 참가:
+Host IP: ,호스트 IP: 
+Fetching Rooms - Please wait...,방 목록을 불러오는 중입니다...
+Launch,시작
+OK,확인
+Join,참가
+"Failed to get rooms list, please use Direct IP",방 목록을 불러오지 못했습니다. IP로 직접 참가하세요.
+Delete Deck?,덱을 삭제할까요?
+Delete Deck : %s?,덱 삭제: %s?
+Note that this is a Default deck: a clean copy will be recreated at startup,기본 덱입니다. 다음 실행 시 원본이 다시 만들어집니다.
+This can't be undone.,되돌릴 수 없습니다.
+Delete All Decks?,모든 덱을 삭제할까요?
+DECKS_RESET_ALL_CONFIRM,사용자가 만든 덱을 모두 삭제하고\n기본 덱을 다시 불러옵니다.\n계속할까요?
+Deck might be invalid. Save anyway?,덱이 규칙에 맞지 않을 수 있습니다. 그래도 저장할까요?
+Save anyway,그래도 저장
+Your Deck has the following issues:,덱에 다음 문제가 있습니다:
+UI44_ATTACK_ON,공격: %s → %s.
+UI44_ATTACK_BY,공격: %s.
+UI44_SEARCH,검색
+UI44_ATTACKS,{a}{as} {t}{ts} 공격합니다.
+UI44_ATTACKS_NO_TARGET,{a}{as} 공격합니다.
+UI44_JOSA_SUBJECT,이|가
+UI44_JOSA_OBJECT,을|를
+UI44_RULE_WARNING,규칙 경고

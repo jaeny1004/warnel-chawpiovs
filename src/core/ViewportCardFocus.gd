@@ -108,9 +108,11 @@ func add_card(card, parent_card):
 		left_card_container.rect_size = left_card_container.rect_min_size
 		left_card_container.add_child(card)
 
+	#UI 4-4-1: the reasons a card in hand can't be played ("Must be in hero
+	#form"...) are no longer shown under the zoomed card (the panel, its
+	#icon and its space). The check itself is unchanged: the card still
+	#can't be played, and playable cards keep their highlight.
 	var msg = ""
-	if parent_card.get_state_exec() == "hand":
-		msg = parent_card.get_cant_pay_cost_status()
 
 	if msg:
 		left_text_container.visible = true
@@ -506,7 +508,9 @@ func _protected_rects(view_size: Vector2) -> Array:
 	if modal and modal is Control and modal.visible:
 		var panel = modal.get_node_or_null("Panel")
 		var target = panel if panel else modal
-		rects.append(Rect2(target.get_global_position(), target.rect_size * target.rect_scale).grow(8))
+		#(UI 4-4-2: with the window's own scale too: a scaled selection
+		#window was taken for smaller than it is and the zoom covered it)
+		rects.append(Rect2(target.get_global_position(), target.rect_size * target.get_global_transform().get_scale()).grow(8))
 	return rects
 
 #where and how big the closeup is shown: {position, scale}, or {} when it

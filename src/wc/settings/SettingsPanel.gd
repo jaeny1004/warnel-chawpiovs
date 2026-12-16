@@ -22,6 +22,7 @@ const Model = preload("res://src/wc/settings/SettingsModel.gd")
 const ContentUI = preload("res://src/wc/content/ContentUI.gd")
 const RecoveryNotice = preload("res://src/wc/settings/RecoveryNotice.gd")
 const CardBacks = preload("res://src/wc/CardBacks.gd")
+const UI44 = preload("res://src/wc/ui/UI44.gd")
 
 const TAB_TITLES := {
 	"gameplay": "SETTINGS_TAB_GAMEPLAY",
@@ -54,6 +55,7 @@ const TAB_ENGLISH := {
 	"SETTINGS_YOURS": "yours",
 	"SETTINGS_BACK": "Back",
 	"CONTENT_CLOSE": "Close",
+	"SETTINGS_CATEGORIES": "Categories",
 }
 const LABEL_WIDTH := 560
 const FONT_SIZE := 24
@@ -63,6 +65,9 @@ var in_game := false
 var tabs: TabContainer = null
 var title: Label = null
 var back_button: Button = null
+var close_button: Button = null
+var page_header: Control = null
+var category_buttons := {}
 var controls := {}
 var value_labels := {}
 var _dialogs := {}
@@ -97,7 +102,9 @@ func select_category(category: String) -> void:
 	for i in tabs.get_tab_count():
 		if tabs.get_tab_control(i).name == category:
 			tabs.current_tab = i
-			return
+			break
+	#(a category button pressed again stays pressed)
+	_on_tab_changed(tabs.current_tab)
 
 func build(category := "") -> void:
 	if !category:
@@ -105,31 +112,126 @@ func build(category := "") -> void:
 	ContentUI.clear(self)
 	controls = {}
 	value_labels = {}
-	title = ContentUI.title(tx("BTN_SETTINGS") if tx("BTN_SETTINGS") != "BTN_SETTINGS" else "Settings", 52)
+	category_buttons = {}
+	#UI 4-4 (ui44_design_pack/mockups/06_settings.png): the screen title in
+	#the top bar, the categories on the left (about 25%), the settings of
+	#the category on the right (its name as the panel header), the back
+	#and close buttons in the bottom bar. The pages are still the tabs of a
+	#TabContainer (its tab bar hidden): select_category, current_category
+	#and the tab titles are unchanged
+	add_constant_override("separation", 0)
+	title = UI44.title_label(tx("BTN_SETTINGS") if tx("BTN_SETTINGS") != "BTN_SETTINGS" else "Settings", UI44.SCREEN_TITLE_PX)
 	title.name = "Title"
-	title.align = Label.ALIGN_CENTER
+	title.rect_min_size = Vector2(0, UI44.HEADER_H)
+	title.add_stylebox_override("normal", _bar_style(true))
 	add_child(title)
+	var body = HBoxContainer.new()
+	body.name = "Body"
+	body.size_flags_vertical = SIZE_EXPAND_FILL
+	body.add_constant_override("separation", UI44.GAP)
+	var body_margin = MarginContainer.new()
+	body_margin.name = "BodyMargin"
+	body_margin.size_flags_vertical = SIZE_EXPAND_FILL
+	body_margin.add_constant_override("margin_left", UI44.MARGIN)
+	body_margin.add_constant_override("margin_right", UI44.MARGIN)
+	body_margin.add_constant_override("margin_top", 22)
+	body_margin.add_constant_override("margin_bottom", 40)
+	body_margin.add_child(body)
+	add_child(body_margin)
+	#categories
+	var left = VBoxContainer.new()
+	left.name = "Categories"
+	left.rect_min_size.x = 470
+	left.add_constant_override("separation", 0)
+	left.add_child(UI44.panel_header(tx("SETTINGS_CATEGORIES")))
+	var left_panel = PanelContainer.new()
+	left_panel.size_flags_vertical = SIZE_EXPAND_FILL
+	left_panel.add_stylebox_override("panel", UI44.panel_box(22))
+	var left_list = VBoxContainer.new()
+	left_list.add_constant_override("separation", 22)
+	left_panel.add_child(left_list)
+	left.add_child(left_panel)
+	body.add_child(left)
+	#pages
+	var right = VBoxContainer.new()
+	right.name = "Pages"
+	right.size_flags_horizontal = SIZE_EXPAND_FILL
+	right.add_constant_override("separation", 0)
+	page_header = UI44.panel_header("")
+	right.add_child(page_header)
 	tabs = TabContainer.new()
 	tabs.name = "Tabs"
+	tabs.tabs_visible = false
 	tabs.size_flags_vertical = SIZE_EXPAND_FILL
 	tabs.size_flags_horizontal = SIZE_EXPAND_FILL
-	tabs.add_font_override("font", cfc.get_font(ContentUI.BODY_FONT, 24))
-	add_child(tabs)
+	tabs.add_stylebox_override("panel", UI44.panel_box(14))
+	tabs.add_font_override("font", UI44.title_font(24))
+	right.add_child(tabs)
+	body.add_child(right)
 	for c in Model.CATEGORIES:
 		if c == "mods" and cfc.get_internal_setting("disable_mods"):
 			continue
 		var page = _page(c)
 		tabs.add_child(page)
 		tabs.set_tab_title(tabs.get_tab_count() - 1, tx(TAB_TITLES[c]))
+		var b = Button.new()
+		b.name = "Category_" + c
+		b.text = tx(TAB_TITLES[c])
+		b.rect_min_size = Vector2(0, 66)
+		b.toggle_mode = true
+		b.connect("pressed", self, "select_category", [c])
+		UI44.style_button(b, "tab", 26, 66)
+		left_list.add_child(b)
+		category_buttons[c] = b
+	tabs.connect("tab_changed", self, "_on_tab_changed")
+	#bottom bar: back (left), close (right)
 	var footer = HBoxContainer.new()
-	footer.alignment = BoxContainer.ALIGN_CENTER
-	add_child(footer)
-	back_button = ContentUI.button(tx("SETTINGS_BACK") if in_game else tx("CONTENT_CLOSE"), 28)
+	footer.name = "Footer"
+	footer.rect_min_size.y = UI44.FOOTER_H
+	footer.add_constant_override("separation", 0)
+	var footer_panel = PanelContainer.new()
+	footer_panel.name = "FooterBar"
+	footer_panel.add_stylebox_override("panel", _bar_style(false))
+	footer_panel.add_child(footer)
+	add_child(footer_panel)
+	back_button = Button.new()
 	back_button.name = "BackButton"
-	back_button.rect_min_size.x = 320
+	back_button.text = "<  " + (tx("SETTINGS_BACK") if in_game else tx("SETTINGS_BACK"))
+	back_button.rect_min_size = Vector2(270, 56)
+	back_button.size_flags_vertical = SIZE_SHRINK_CENTER
 	back_button.connect("pressed", self, "request_back")
+	UI44.style_button(back_button, "normal", 26, 56)
 	footer.add_child(back_button)
+	var spacer = Control.new()
+	spacer.size_flags_horizontal = SIZE_EXPAND_FILL
+	spacer.mouse_filter = MOUSE_FILTER_IGNORE
+	footer.add_child(spacer)
+	close_button = Button.new()
+	close_button.name = "CloseButton"
+	close_button.text = tx("CONTENT_CLOSE")
+	close_button.rect_min_size = Vector2(320, 64)
+	close_button.size_flags_vertical = SIZE_SHRINK_CENTER
+	close_button.connect("pressed", self, "request_back")
+	UI44.style_button(close_button, "primary", 28, 64)
+	footer.add_child(close_button)
 	select_category(category)
+	_on_tab_changed(tabs.current_tab)
+
+#(the top and bottom bars, with the side margins of the screen)
+func _bar_style(top: bool) -> StyleBox:
+	var box = UI44.bar_box(top)
+	box.content_margin_left = 50 if top else UI44.MARGIN
+	box.content_margin_right = UI44.MARGIN
+	return box
+
+func _on_tab_changed(index: int) -> void:
+	var page = tabs.get_tab_control(index) if tabs and index >= 0 else null
+	if !page:
+		return
+	if page_header:
+		page_header.get_node("Title").text = tabs.get_tab_title(index)
+	for c in category_buttons:
+		category_buttons[c].pressed = c == page.name
 
 func _page(category: String) -> Control:
 	var scroll = ScrollContainer.new()
@@ -155,12 +257,18 @@ func _row(parent: Node, key: String, text: String, control: Control) -> HBoxCont
 	var h = HBoxContainer.new()
 	h.name = "Row_" + key
 	h.add_constant_override("separation", 24)
+	h.rect_min_size.y = 76
 	var l = ContentUI.label(text, FONT_SIZE)
+	l.add_font_override("font", UI44.title_font(28))
 	l.rect_min_size.x = LABEL_WIDTH
+	l.size_flags_horizontal = SIZE_EXPAND_FILL
+	l.autowrap = true
 	h.add_child(l)
 	control.name = key
+	control.size_flags_vertical = SIZE_SHRINK_CENTER
 	h.add_child(control)
 	parent.add_child(h)
+	parent.add_child(HSeparator.new())
 	controls[key] = control
 	return h
 
@@ -170,7 +278,7 @@ func _note(parent: Node, text: String, color = ContentUI.COLOR_MUTED) -> Label:
 	return l
 
 func _section(parent: Node, text: String) -> void:
-	var l = ContentUI.title(text, 32)
+	var l = UI44.title_label(text, 30)
 	l.add_color_override("font_color", ContentUI.COLOR_GOLD)
 	parent.add_child(l)
 
@@ -179,7 +287,7 @@ func _choice(parent: Node, key: String, text: String, item_texts: Array) -> Opti
 	var values = s["values"].duplicate()
 	var current = cfc.game_settings.get(key, Model.default_value(key))
 	var o = ContentUI.option_button([], FONT_SIZE)
-	o.rect_min_size.x = 520
+	o.rect_min_size = Vector2(430, 62)
 	for i in values.size():
 		o.add_item(item_texts[i], i)
 	var index = _index_of(values, current)
@@ -219,7 +327,7 @@ func _slider(parent: Node, key: String, text: String) -> HSlider:
 	slider.max_value = s["range"][1]
 	slider.step = 1
 	slider.rounded = true
-	slider.rect_min_size = Vector2(520, 40)
+	slider.rect_min_size = Vector2(430, 40)
 	slider.value = float(cfc.game_settings.get(key, Model.default_value(key)))
 	var h = _row(parent, key, text, slider)
 	var value_label = ContentUI.label("", FONT_SIZE)
@@ -238,8 +346,9 @@ func _show_slider_value(key: String, value: float) -> void:
 func _button(parent: Node, node_name: String, text: String, method: String) -> Button:
 	var b = ContentUI.button(text, FONT_SIZE)
 	b.name = node_name
-	b.rect_min_size.x = 520
+	b.rect_min_size = Vector2(520, 60)
 	b.size_flags_horizontal = 0
+	UI44.style_button(b, "normal", FONT_SIZE, 60)
 	b.connect("pressed", self, method)
 	parent.add_child(b)
 	controls[node_name] = b
@@ -295,7 +404,7 @@ func _fill_language(v: VBoxContainer) -> void:
 	for code in codes:
 		names.append(Model.LANGUAGE_NAMES[code])
 	var o = ContentUI.option_button(names, FONT_SIZE)
-	o.rect_min_size.x = 520
+	o.rect_min_size = Vector2(430, 62)
 	var index = codes.find(current)
 	if index >= 0:
 		o.select(index)

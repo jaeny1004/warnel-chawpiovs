@@ -18,6 +18,7 @@ const Catalog = preload("res://src/wc/content/ContentCatalog.gd")
 const UI = preload("res://src/wc/content/ContentUI.gd")
 const Details = preload("res://src/wc/content/ContentDetails.gd")
 const LockBadge = preload("res://src/wc/content/LockBadge.gd")
+const UI44 = preload("res://src/wc/ui/UI44.gd")
 
 const TABS := ["heroes", "villains", "cards", "challenges"]
 const TAB_NAMES := {"heroes": "CONTENT_TAB_HEROES", "villains": "CONTENT_TAB_VILLAINS", "cards": "CONTENT_TAB_CARDS", "challenges": "CONTENT_TAB_CHALLENGES"}
@@ -27,6 +28,8 @@ const KIND_FILTERS := ["Hero and aspect cards", "Hero cards", "Aspect and basic 
 const CHALLENGE_FILTERS := ["All", "CONTENT_IN_PROGRESS", "CONTENT_COMPLETED"]
 const CARDS_PER_PAGE := 40
 const DETAIL_WIDTH := 640
+#UI 4-4-1: bigger card thumbnails (6 a row, the list scrolls)
+const CARD_THUMB := Vector2(162, 226)
 
 var current_tab := ""
 var selected_id := ""
@@ -46,6 +49,8 @@ var next_button: Button
 var detail_scroll: ScrollContainer
 var detail_box: VBoxContainer
 var back_button: Button
+var list_header: Control
+var detail_header: Control
 
 # filters (rebuilt with the tab)
 var search: LineEdit
@@ -67,113 +72,159 @@ func _ready():
 	_on_size_changed()
 
 func _build():
-	var bg = ColorRect.new()
-	bg.color = Color("0d1424")
-	bg.anchor_right = 1.0
-	bg.anchor_bottom = 1.0
-	bg.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(bg)
+	#UI 4-4 (ui44_design_pack/mockups/08_collection.png): background, top
+	#bar (title, summary), tabs, the list and the details as panels, bottom
+	#bar (back, pages). Same nodes and behaviour as before
+	theme = UI44.menu_theme()
+	add_stylebox_override("panel", UI44.flat(UI44.INK))
+	var frame = UI44.add_screen_frame(self, tr("BTN_COLLECTION"), "", "menu", true)
 	var margin = MarginContainer.new()
 	margin.name = "Margin"
 	margin.anchor_right = 1.0
 	margin.anchor_bottom = 1.0
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_constant_override("margin_" + side, 24)
+	margin.add_constant_override("margin_left", UI44.MARGIN)
+	margin.add_constant_override("margin_right", UI44.MARGIN)
+	margin.add_constant_override("margin_top", UI44.HEADER_H + 16)
+	margin.add_constant_override("margin_bottom", UI44.FOOTER_H + 14)
+	margin.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(margin)
 	var root = VBoxContainer.new()
-	root.add_constant_override("separation", 10)
+	root.add_constant_override("separation", 12)
 	margin.add_child(root)
 
-	var head = HBoxContainer.new()
-	head.add_constant_override("separation", 30)
-	root.add_child(head)
-	var title = UI.title(tr("BTN_COLLECTION"), 56)
-	head.add_child(title)
-	summary_label = UI.label("", 20, null, true)
+	summary_label = frame.crumb
 	summary_label.name = "Summary"
-	summary_label.size_flags_horizontal = SIZE_EXPAND_FILL
-	summary_label.size_flags_vertical = SIZE_SHRINK_CENTER
-	head.add_child(summary_label)
+	summary_label.add_font_override("font", UI44.body_font(22))
 
 	var tabs = HBoxContainer.new()
-	tabs.add_constant_override("separation", 8)
+	tabs.add_constant_override("separation", 18)
 	root.add_child(tabs)
 	var group = ButtonGroup.new()
 	for tab in TABS:
-		var b = UI.button(tr(TAB_NAMES[tab]), 26)
+		var b = Button.new()
+		b.text = tr(TAB_NAMES[tab])
 		b.name = "Tab_" + tab
 		b.toggle_mode = true
 		b.group = group
-		b.rect_min_size = Vector2(220, 50)
+		b.rect_min_size = Vector2(220, 60)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		UI44.style_button(b, "gold_tab", 28, 60)
 		b.connect("pressed", self, "show_tab", [tab])
 		tabs.add_child(b)
 		tab_buttons[tab] = b
 
-	filter_bar = HBoxContainer.new()
-	filter_bar.add_constant_override("separation", 12)
-	root.add_child(filter_bar)
-	notice_label = UI.label("", 18, UI.COLOR_MUTED, true)
-	notice_label.name = "Notice"
-	root.add_child(notice_label)
-
 	var columns = HBoxContainer.new()
 	columns.size_flags_vertical = SIZE_EXPAND_FILL
-	columns.add_constant_override("separation", 20)
+	columns.add_constant_override("separation", UI44.GAP)
 	root.add_child(columns)
 	var left = VBoxContainer.new()
+	left.name = "ListPanel"
 	left.size_flags_horizontal = SIZE_EXPAND_FILL
+	left.add_constant_override("separation", 10)
 	columns.add_child(left)
+	UI44.draw_panel_behind(left)
+	list_header = UI44.panel_header("", 26)
+	left.add_child(list_header)
+	var left_inner = MarginContainer.new()
+	left_inner.size_flags_vertical = SIZE_EXPAND_FILL
+	for side in ["left", "right"]:
+		left_inner.add_constant_override("margin_" + side, UI44.PANEL_PADDING)
+	left_inner.add_constant_override("margin_bottom", 12)
+	left.add_child(left_inner)
+	var left_box = VBoxContainer.new()
+	left_box.add_constant_override("separation", 10)
+	left_inner.add_child(left_box)
+	filter_bar = HBoxContainer.new()
+	filter_bar.add_constant_override("separation", 12)
+	left_box.add_child(filter_bar)
+	notice_label = UI.label("", 18, UI.COLOR_MUTED, true)
+	notice_label.name = "Notice"
+	left_box.add_child(notice_label)
 	list_scroll = ScrollContainer.new()
 	list_scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	list_scroll.size_flags_horizontal = SIZE_EXPAND_FILL
 	list_scroll.scroll_horizontal_enabled = false
-	left.add_child(list_scroll)
+	left_box.add_child(list_scroll)
+	left_box.size_flags_vertical = SIZE_EXPAND_FILL
 	list_flow = HFlowContainer.new()
 	list_flow.name = "List"
 	list_flow.size_flags_horizontal = SIZE_EXPAND_FILL
-	list_flow.add_constant_override("hseparation", 10)
-	list_flow.add_constant_override("vseparation", 10)
+	list_flow.add_constant_override("hseparation", 12)
+	list_flow.add_constant_override("vseparation", 12)
 	list_scroll.add_child(list_flow)
 	empty_label = UI.label("", 22, UI.COLOR_MUTED, true)
 	empty_label.name = "Empty"
-	left.add_child(empty_label)
-	page_bar = HBoxContainer.new()
-	page_bar.alignment = BoxContainer.ALIGN_CENTER
-	page_bar.add_constant_override("separation", 16)
-	left.add_child(page_bar)
-	prev_button = UI.button("<", 22)
-	prev_button.rect_min_size.x = 80
-	prev_button.connect("pressed", self, "_on_page", [-1])
-	page_bar.add_child(prev_button)
-	page_label = UI.label("", 20)
-	page_bar.add_child(page_label)
-	next_button = UI.button(">", 22)
-	next_button.rect_min_size.x = 80
-	next_button.connect("pressed", self, "_on_page", [1])
-	page_bar.add_child(next_button)
+	left_box.add_child(empty_label)
 
-	var right = PanelContainer.new()
-	right.add_stylebox_override("panel", UI.panel_style())
+	var right = VBoxContainer.new()
+	right.name = "DetailPanel"
 	right.rect_min_size.x = DETAIL_WIDTH
+	right.add_constant_override("separation", 10)
 	columns.add_child(right)
+	UI44.draw_panel_behind(right)
+	detail_header = UI44.panel_header("", 26)
+	right.add_child(detail_header)
+	var right_inner = MarginContainer.new()
+	right_inner.size_flags_vertical = SIZE_EXPAND_FILL
+	for side in ["left", "right"]:
+		right_inner.add_constant_override("margin_" + side, UI44.PANEL_PADDING)
+	right_inner.add_constant_override("margin_bottom", 12)
+	right.add_child(right_inner)
 	detail_scroll = ScrollContainer.new()
 	detail_scroll.scroll_horizontal_enabled = false
-	right.add_child(detail_scroll)
+	right_inner.add_child(detail_scroll)
 	detail_box = VBoxContainer.new()
 	detail_box.name = "Details"
 	detail_box.size_flags_horizontal = SIZE_EXPAND_FILL
 	detail_box.add_constant_override("separation", 6)
 	detail_scroll.add_child(detail_box)
 
-	back_button = UI.button(tr("BTN_BACK_TO_MAIN_MENU"), 30)
+	#bottom bar: back (left), pages (middle)
+	var footer = HBoxContainer.new()
+	footer.name = "UI44FooterRow"
+	footer.anchor_right = 1
+	footer.anchor_bottom = 1
+	footer.margin_left = UI44.MARGIN
+	footer.margin_right = -UI44.MARGIN
+	frame.footer.add_child(footer)
+	back_button = Button.new()
+	back_button.text = "<  " + UI44.t("MENU_MAIN_MENU", "Main menu")
 	back_button.name = "Back"
-	back_button.rect_min_size.y = 60
+	back_button.rect_min_size = Vector2(280, 58)
+	back_button.size_flags_vertical = SIZE_SHRINK_CENTER
+	UI44.style_button(back_button, "normal", 24, 58)
 	back_button.connect("pressed", self, "back")
-	root.add_child(back_button)
+	footer.add_child(back_button)
+	var middle = CenterContainer.new()
+	middle.size_flags_horizontal = SIZE_EXPAND_FILL
+	footer.add_child(middle)
+	page_bar = HBoxContainer.new()
+	page_bar.alignment = BoxContainer.ALIGN_CENTER
+	page_bar.add_constant_override("separation", 20)
+	middle.add_child(page_bar)
+	prev_button = Button.new()
+	prev_button.text = "<  " + UI44.t("UI44_PREVIOUS_PAGE", "Previous page")
+	prev_button.rect_min_size = Vector2(250, 58)
+	UI44.style_button(prev_button, "normal", 24, 58)
+	prev_button.connect("pressed", self, "_on_page", [-1])
+	page_bar.add_child(prev_button)
+	page_label = UI.label("", 24)
+	page_label.add_color_override("font_color", UI44.IVORY)
+	page_bar.add_child(page_label)
+	next_button = Button.new()
+	next_button.text = UI44.t("UI44_NEXT_PAGE", "Next page") + "  >"
+	next_button.rect_min_size = Vector2(250, 58)
+	UI44.style_button(next_button, "primary", 24, 58)
+	next_button.connect("pressed", self, "_on_page", [1])
+	page_bar.add_child(next_button)
+	var balance = Control.new()
+	balance.rect_min_size.x = 280
+	balance.mouse_filter = MOUSE_FILTER_IGNORE
+	footer.add_child(balance)
 
 func _on_size_changed():
 	var w = get_viewport_rect().size.x
-	detail_scroll.get_parent().rect_min_size.x = clamp(w * 0.36, 420, DETAIL_WIDTH)
+	detail_header.get_parent().rect_min_size.x = clamp(w * 0.36, 420, DETAIL_WIDTH)
 
 # ------------------------------------------------------------- summary
 
@@ -205,12 +256,16 @@ func _update_summary():
 		tr("Cards owned: %d / %d") % [c, cards.size()],
 		tr("Challenges: %d / %d") % [done, ids.size()],
 	]
-	summary_label.text = "   ".join(PoolStringArray(parts))
+	summary_label.text = "   ·   ".join(PoolStringArray(parts))
 
 # ---------------------------------------------------------------- tabs
 
 func show_tab(tab: String):
 	current_tab = tab
+	var list_titles = {"heroes": ["UI44_HERO_LIST", "Heroes"], "villains": ["UI44_VILLAIN_LIST", "Villains"],
+			"cards": ["UI44_CARD_LIST", "Cards"], "challenges": ["UI44_CHALLENGE_LIST", "Challenges"]}
+	list_header.get_node("Title").text = UI44.t(list_titles[tab][0], list_titles[tab][1])
+	detail_header.get_node("Title").text = UI44.t("UI44_DETAILS", "Details")
 	selected_id = ""
 	card_page = 0
 	tab_buttons[tab].pressed = true
@@ -346,7 +401,7 @@ func _fill_cards():
 		var id = _cards[i]
 		var state = Catalog.content_state("card", id)
 		var card_name = str(WCUtils.get_translated_property(id, "Name"))
-		list_flow.add_child(_tile(id, id, "", Vector2(130, 182), false, state["developer_temporary"], card_name))
+		list_flow.add_child(_tile(id, id, "", CARD_THUMB, false, state["developer_temporary"], card_name))
 		_shown_ids.append(id)
 	page_bar.visible = pages > 1
 	page_label.text = tr("Page %d / %d (%d cards)") % [card_page + 1, pages, _cards.size()]

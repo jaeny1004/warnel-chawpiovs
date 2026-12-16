@@ -16,6 +16,7 @@ extends Node2D
 const SettingsPanel = preload("res://src/wc/settings/SettingsPanel.gd")
 const DeveloperMenuScene = preload("res://src/wc/menus/DeveloperMenu.tscn")
 const SettingsModel = preload("res://src/wc/settings/SettingsModel.gd")
+const UI44 = preload("res://src/wc/ui/UI44.gd")
 
 onready var v_box_container = $PanelContainer/general/VBoxContainer
 onready var file_dialog = get_node("%FileDialog")
@@ -53,6 +54,7 @@ func _ready():
 	$PanelContainer.add_child(settings_panel)
 	settings_panel.visible = false
 	settings_panel.connect("back_requested", self, "_on_settings_back")
+	_apply_ui44()
 	select_tab("general")
 	_update_title()
 	cfc.connect("locale_changed", self, "_update_title")
@@ -87,6 +89,7 @@ func select_tab(tab_name):
 		tab.visible = false
 	var tab = $PanelContainer.get_node(tab_name)
 	tab.visible = true
+	_ui44_tab_style(tab_name)
 	cfc.default_button_focus(tab)
 
 func show_settings(category := ""):
@@ -246,16 +249,21 @@ func show_me(container_to_disable = null, subpage = ""):
 	if !board_mode:
 		for button_name in ["%LoadSave", "%RestartButton", "%MainMenuButton", "%DeveloperButton"]:
 			get_node(button_name).visible = false
+		for button in [_load_button, _save_button]:
+			if button:
+				button.visible = false
 		$PanelContainer.self_modulate.a = 1
 
 	visible = true
 	cfc.set_game_paused(true)
 	if cfc.NMAP.has("board"):
+		_ui44_capture_board()
 		cfc.NMAP.board.disable_focus_mode()
 		cfc.NMAP.board.visible = false
 
 	if board_mode and !subpage:
 		select_tab("general")
+		_ui44_layout_general()
 		cfc.default_button_focus(v_box_container)
 	else:
 		#the main menu's "Settings": the settings screen itself
@@ -351,3 +359,133 @@ func _on_FileDialog_popup_hide():
 
 func resize():
 	self.scale = cfc.hardcoded_positions_modifier
+
+
+# ---------------------------------------------------------------- UI 4-4
+# The game menu (ui44_design_pack/mockups/10_pause_menu.png): a centered
+# panel (600 wide) over the dimmed board, "Game menu" as its header, the
+# buttons in the skinned style: Resume (primary, first), Settings, Save,
+# Load, Restart, Main menu (+ Controls, Force resync and Developer when
+# shown, as before). The settings screen (SettingsPanel) is full screen on
+# the menu background. Same buttons, names and signals as before (Load and
+# Save are moved out of their row to be one per line).
+const GENERAL_W := 600
+const GENERAL_TOP := 145
+const GENERAL_BOTTOM := 135
+var _load_button: Button = null
+var _save_button: Button = null
+
+func _apply_ui44() -> void:
+	var pc = $PanelContainer
+	pc.theme = UI44.menu_theme()
+	var general = $PanelContainer/general
+	var margin_x = int((1920 - GENERAL_W) / 2)
+	general.add_constant_override("margin_left", margin_x)
+	general.add_constant_override("margin_right", margin_x)
+	general.add_constant_override("margin_top", GENERAL_TOP)
+	general.add_constant_override("margin_bottom", GENERAL_BOTTOM)
+	if !general.is_connected("draw", self, "_draw_general_panel"):
+		general.connect("draw", self, "_draw_general_panel")
+	var vbox = v_box_container
+	vbox.alignment = BoxContainer.ALIGN_BEGIN
+	vbox.add_constant_override("separation", 30)
+	var label = get_node("%Label")
+	label.add_font_override("font", UI44.title_font(30))
+	label.add_color_override("font_color", UI44.IVORY)
+	label.add_stylebox_override("normal", UI44.panel_header_box())
+	label.align = Label.ALIGN_LEFT
+	label.rect_min_size.y = 58
+	label.valign = Label.VALIGN_CENTER
+	#Load and Save: one per line (Save first, as in the design)
+	var load_save = get_node("%LoadSave")
+	_load_button = load_save.get_node_or_null("LoadButton")
+	_save_button = load_save.get_node_or_null("SaveButton")
+	for button in [_save_button, _load_button]:
+		if button:
+			load_save.remove_child(button)
+			vbox.add_child(button)
+	vbox.move_child(load_save, vbox.get_child_count() - 1)
+	load_save.rect_min_size = Vector2()
+	#order: title, resume, controls, settings, save, load, restart, resync,
+	#developer, main menu
+	var order = ["Label", "BackButton", "Controls", "SettingsButton", "SaveButton", "LoadButton",
+			"RestartButton", "ForceResyncButton", "DeveloperButton", "MainMenuButton"]
+	for i in order.size():
+		var node = vbox.get_node_or_null(order[i])
+		if node:
+			vbox.move_child(node, i)
+	for button in vbox.get_children():
+		if button is Button:
+			button.size_flags_vertical = 0
+			button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			button.rect_min_size = Vector2(520, 76)
+			button.add_font_override("font", UI44.title_font(30))
+			UI44.style_button(button, "primary" if button.name == "BackButton" else "normal", 30, 76)
+	get_node("%BackButton").text = UI44.t("MENU_RESUME_GAME", "Resume game")
+	for button_key in [["SaveButton", "MENU_SAVE", "Save"], ["LoadButton", "MENU_LOAD", "Load"],
+			["RestartButton", "MENU_RESTART", "Restart"], ["MainMenuButton", "MENU_MAIN_MENU", "Main menu"]]:
+		var b = vbox.get_node_or_null(button_key[0])
+		if b:
+			b.text = UI44.t(button_key[1], button_key[2])
+	if !cfc.is_connected("locale_changed", self, "_ui44_texts"):
+		cfc.connect("locale_changed", self, "_ui44_texts")
+
+func _ui44_texts(_locale = "") -> void:
+	get_node("%BackButton").text = UI44.t("MENU_RESUME_GAME", "Resume game")
+	for button_key in [["SaveButton", "MENU_SAVE", "Save"], ["LoadButton", "MENU_LOAD", "Load"],
+			["RestartButton", "MENU_RESTART", "Restart"], ["MainMenuButton", "MENU_MAIN_MENU", "Main menu"]]:
+		var b = v_box_container.get_node_or_null(button_key[0])
+		if b:
+			b.text = UI44.t(button_key[1], button_key[2])
+
+#the game menu: dimmed board behind; settings: the menu background
+func _ui44_tab_style(tab_name: String) -> void:
+	var pc = $PanelContainer
+	if tab_name == "general":
+		pc.add_stylebox_override("panel", UI44.flat(Color(0.02, 0.03, 0.07, 0.72) if _board_picture and _board_picture.visible else UI44.INK))
+		pc.self_modulate.a = 1
+	else:
+		pc.add_stylebox_override("panel", UI44.background_box("menu"))
+		pc.self_modulate.a = 1
+
+#fewer gaps when more buttons are shown (developer, resync, controls)
+func _ui44_layout_general() -> void:
+	var shown = 0
+	for button in v_box_container.get_children():
+		if button is Button and button.visible:
+			shown += 1
+	v_box_container.add_constant_override("separation", 30 if shown <= 6 else (20 if shown == 7 else 10))
+
+#the board is hidden while the menu is open (as before: its cards and
+#windows would be drawn over the menu); a picture of it taken when the menu
+#opens is shown dimmed behind the game menu instead
+var _board_picture: TextureRect = null
+func _ui44_capture_board() -> void:
+	if !cfc.NMAP.has("board") or !cfc.NMAP.board.visible:
+		return
+	var image = get_viewport().get_texture().get_data()
+	if !image or image.is_empty():
+		return
+	image.flip_y()
+	var tex = ImageTexture.new()
+	tex.create_from_image(image, Texture.FLAG_FILTER)
+	if !_board_picture:
+		_board_picture = TextureRect.new()
+		_board_picture.name = "UI44BoardPicture"
+		_board_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_board_picture.expand = true
+		_board_picture.stretch_mode = TextureRect.STRETCH_SCALE
+		add_child(_board_picture)
+		move_child(_board_picture, 0)
+	_board_picture.texture = tex
+	_board_picture.rect_position = Vector2()
+	_board_picture.rect_size = $PanelContainer.rect_size
+	_board_picture.visible = true
+
+func _draw_general_panel() -> void:
+	var general = $PanelContainer/general
+	var rect = Rect2(v_box_container.rect_position, v_box_container.rect_size)
+	var box = UI44.panel_box(0)
+	box.shadow_color = Color(0, 0, 0, 0.6)
+	box.shadow_size = 24
+	general.draw_style_box(box, rect)

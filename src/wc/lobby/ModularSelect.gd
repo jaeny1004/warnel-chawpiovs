@@ -41,6 +41,10 @@ func grab_focus():
 func load_modular(modular_string) -> bool:
 	modular_id = modular_string
 	button.text = modular_string
+	#the set's name (UI 4-4), its code as the tooltip
+	if lobby and lobby.has_method("modular_display_name"):
+		button.text = lobby.modular_display_name(modular_string)
+		button.hint_tooltip = modular_string
 	return true
 
 func get_modular_id():

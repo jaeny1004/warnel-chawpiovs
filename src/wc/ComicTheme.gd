@@ -22,15 +22,18 @@
 extends Reference
 
 #colors
-const INK := Color("0a0e1f")
-const NAVY := Color("16224d")
+#UI 4-4: the shared design tokens (src/wc/ui/UI44.gd, design_tokens.json,
+#docs/DESIGN_SYSTEM.md): the same colors in the menus and in the battle
+const UI44 = preload("res://src/wc/ui/UI44.gd")
+const INK = UI44.INK
+const NAVY = UI44.NAVY
 const NAVY_DEEP := Color("0e1636")
-const GOLD := Color("ffd23f")
-const GOLD_DEEP := Color("f2b705")
-const RED := Color("e23636")
+const GOLD = UI44.GOLD
+const GOLD_DEEP = UI44.WARNING
+const RED = UI44.RED
 const SKY := Color("5fd0ff")
-const BLUE := Color("2456c8")
-const IVORY := Color("fff6dc")
+const BLUE = UI44.BLUE
+const IVORY = UI44.IVORY
 const DISABLED_BG := Color("283050")
 const DISABLED_BORDER := Color("465073")
 const DISABLED_TEXT := Color(0.82, 0.85, 0.93, 0.42)
@@ -86,9 +89,9 @@ static func get_theme() -> Theme:
 			theme.set_stylebox(state, type, button_box(state, original))
 		theme.set_color("font_color", type, IVORY)
 		theme.set_color("font_color_focus", type, IVORY)
-		theme.set_color("font_color_hover", type, INK)
-		theme.set_color("font_color_pressed", type, INK)
-		theme.set_color("font_color_disabled", type, DISABLED_TEXT)
+		theme.set_color("font_color_hover", type, IVORY)
+		theme.set_color("font_color_pressed", type, IVORY)
+		theme.set_color("font_color_disabled", type, UI44.DISABLED_TEXT)
 	cfc.set_meta("comic_theme", theme)
 	return theme
 
@@ -134,18 +137,36 @@ static func _shadow(box: StyleBoxFlat, offset: Vector2) -> void:
 	box.shadow_offset = offset
 
 #a panel: deep navy, ivory outline, hard shadow
-static func panel_box(original = null, border := IVORY) -> StyleBoxFlat:
+static func panel_box(original = null, border = null) -> StyleBoxFlat:
 	var box = _flat_from(original)
-	box.bg_color = Color(NAVY.r, NAVY.g, NAVY.b, 0.97)
-	box.border_color = border
+	#UI 4-4: the menu panels' colors (panel, line border), a soft shadow
+	box.bg_color = Color(UI44.PANEL.r, UI44.PANEL.g, UI44.PANEL.b, 0.97)
+	box.border_color = border if border != null else UI44.LINE
 	if !(original is StyleBoxFlat):
-		box.set_border_width_all(OUTLINE)
+		box.set_border_width_all(2)
 	box.set_corner_radius_all(CORNER)
-	_shadow(box, PANEL_SHADOW)
+	box.shadow_color = Color(0, 0, 0, 0.5)
+	box.shadow_size = 14
+	box.shadow_offset = Vector2(0, 4)
 	return box
 
-#a button in one of its states (same look for every choice)
-static func button_box(state: String, original = null) -> StyleBoxFlat:
+#a button in one of its states: the UI 4-4 button skins (the 56 px ones),
+#with the content margins of the original box (the same size as before)
+const SKIN_STATES := {"normal": "normal", "hover": "hover", "pressed": "pressed", "focus": "hover", "disabled": "disabled"}
+static func button_box(state: String, original = null) -> StyleBox:
+	var skin = UI44.skin_box(SKIN_STATES.get(state, "normal"), 56)
+	if !(skin is StyleBoxTexture):
+		return _flat_button_box(state, original)
+	var box: StyleBoxTexture = skin.duplicate()
+	if original is StyleBox:
+		for side in [MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, MARGIN_BOTTOM]:
+			var m = original.get_default_margin(side)
+			if m >= 0:
+				box.set_default_margin(side, max(m, box.get_default_margin(side)) if side in [MARGIN_LEFT, MARGIN_RIGHT] else m)
+	return box
+
+#(the comic flat boxes of before: when the skins are missing)
+static func _flat_button_box(state: String, original = null) -> StyleBoxFlat:
 	var box = _flat_from(original)
 	if !(original is StyleBoxFlat):
 		box.set_border_width_all(OUTLINE)
@@ -216,9 +237,12 @@ static func title_box() -> StyleBox:
 	return box
 
 static func style_title(label: Label) -> void:
-	label.add_stylebox_override("normal", title_box())
-	label.add_color_override("font_color", INK)
+	#UI 4-4: the menu panels' header (surface, gold line on top, ivory text)
+	label.add_stylebox_override("normal", UI44.panel_header_box())
+	label.add_color_override("font_color", UI44.IVORY)
 	label.add_color_override("font_color_shadow", Color(0, 0, 0, 0))
+	if !label.has_font_override("font"):
+		label.add_font_override("font", UI44.title_font(28))
 
 #a window opened over the board (cfc's modal menus): its panels and buttons
 #given the in-game theme's boxes (the same shared boxes), its "Title" label
@@ -270,6 +294,10 @@ static func _give_boxes(node, theme: Theme) -> void:
 		for state in BUTTON_STATES:
 			if !node.has_stylebox_override(state):
 				node.add_stylebox_override(state, theme.get_stylebox(state, "Button"))
+		#UI 4-4: the menu title font (Hangul included) for the window's
+		#buttons that had the theme's comic font
+		if !node.has_font_override("font"):
+			node.add_font_override("font", UI44.title_font(28))
 		for color_name in ["font_color", "font_color_focus", "font_color_hover", "font_color_pressed", "font_color_disabled"]:
 			if !node.has_color_override(color_name):
 				node.add_color_override(color_name, theme.get_color(color_name, "Button"))

@@ -1,4 +1,5 @@
 extends Panel
+const MenusUI44 = preload("res://src/wc/ui/MenusUI44.gd")
 
 # The time it takes to switch from one menu tab to another
 const menu_switch_time = 0.35
@@ -19,6 +20,8 @@ var http_request: HTTPRequest = null
 func _ready() -> void:
 	v_host_ip_box.text = ""
 	v_join_button.disabled = true
+	#UI 4-4 look (src/wc/ui/MenusUI44.gd)
+	MenusUI44.join_menu(self)
 
 	fetch_list_rooms()
 		

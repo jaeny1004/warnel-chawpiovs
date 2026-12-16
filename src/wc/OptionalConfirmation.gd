@@ -93,9 +93,10 @@ func simple_message(title, message, msg_id = ""):
 func _process(_delta):
 	popup_centered()
 
+#UI 4-4-1: centered again when the panel's size changes after the first
+#frame (its content still being laid out), not only once
+var _centered_for = Vector2()
 func popup_centered():
-	if has_been_centered:
-		return	
 	
 	var container = $Panel
 		
@@ -103,6 +104,9 @@ func popup_centered():
 		return
 
 	var size = container.rect_size * self.rect_scale
+	if has_been_centered and size == _centered_for:
+		return
+	_centered_for = size
 	var view_size =  get_viewport().size/cfc.screen_scale
 	self.rect_position = view_size/2	- size/2
 	
@@ -113,9 +117,9 @@ func popup_centered():
 	$VerticalHighlights.rect_size = container.rect_size
 	$VerticalHighlights.rect_position = Vector2(0,0)	
 	
-	has_been_centered = true
-
-	call_deferred("init_default_focus")	
+	if !has_been_centered:
+		call_deferred("init_default_focus")
+	has_been_centered = true	
 
 
 func _on_OptionalConfirmation_confirmed() -> void:
